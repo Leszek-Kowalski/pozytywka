@@ -245,3 +245,35 @@ export function hub(s) {
   b.cyl(0.24 * s, 0.24 * s, 0.07 * s, P.brass, { at: [0, -0.12 * s, 0], seg: 24, ...m });
   return b.build();
 }
+
+/** The painted drum the planet stands in. Unit: planet radius. y = 0 is its lid. */
+export function musicBox(R, cols) {
+  const b = new Builder(), [c1, c2, c3] = cols, W = '#6d3a1f', g = { metal: 0.85 };
+  b.push(0, 0, 0, 0, 0, 0, R);
+  b.lathe([[0, 0.02], [0.16, 0.02], [0.2, -0.02], [0.58, -0.035], [0.64, -0.06], [0.655, -0.1], [0.62, -0.125]].reverse(), W, { seg: 48 });
+  b.lathe([[0.62, -0.12], [0.6, -0.14], [0.6, -0.42], [0.62, -0.44]].reverse(), c1, { seg: 48 });
+  b.lathe([[0.62, -0.43], [0.7, -0.45], [0.74, -0.5], [0.74, -0.55], [0.7, -0.57], [0, -0.57]].reverse(), W, { seg: 48 });
+  for (const [r, y, t] of [[0.655, -0.1, 0.012], [0.612, -0.145, 0.012], [0.612, -0.415, 0.012], [0.742, -0.525, 0.014], [0.21, 0.0, 0.012]]) b.torus(r, t, P.gold, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], seg: 56, ...g });
+  const n = 14;
+  for (let i = 0; i < n; i++) {
+    b.push(0, -0.28, 0, 0, (i / n) * Math.PI * 2, 0).push(0, 0, 0.602);
+    const big = i % 2 === 0;
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, r = big ? 0.062 : 0.04; b.ball(big ? 0.034 : 0.022, k % 2 ? P.cream : c3, { at: [Math.sin(a) * r, Math.cos(a) * r, 0], rot: [0, 0, -a], scale: [0.62, 1.15, 0.3], seg: 8 }); }
+    b.ball(big ? 0.034 : 0.022, big ? c2 : P.cream, { at: [0, 0, 0.004], scale: [1, 1, 0.45], seg: 8 });
+    for (const s of [-1, 1]) for (const [x, y, r] of [[0.105, 0.045, 1.1], [0.1, -0.05, 2.0]]) b.ball(0.03, '#2fa878', { at: [s * x, y, 0], rot: [0, 0, -s * r], scale: [0.45, 1.4, 0.3], seg: 8 });
+    if (big) for (const y of [-0.108, 0.108]) b.ball(0.016, P.gold, { at: [0, y, 0], ...g, seg: 6 });
+    b.pop().pop();
+  }
+  for (let i = 0; i < 6; i++) { const a = ((i + 0.5) / 6) * Math.PI * 2; b.ball(0.065, P.gold, { at: [Math.sin(a) * 0.6, -0.61, Math.cos(a) * 0.6], ...g, seg: 12 }); }
+  b.pop();
+  return b.build();
+}
+/** Hand crank; spins round its own z axis. */
+export function crank(R) {
+  const b = new Builder(), g = { metal: 1 };
+  b.push(0, 0, 0, 0, 0, 0, R);
+  b.cyl(0.022, 0.022, 0.2, P.brass, { at: [0, 0, 0.06], rot: [Math.PI / 2, 0, 0], ...g }).cyl(0.055, 0.055, 0.03, P.brass, { at: [0, 0, 0], rot: [Math.PI / 2, 0, 0], seg: 16, ...g });
+  b.box(0.035, 0.24, 0.025, P.brass, { at: [0, 0.1, 0.16], ...g }).cyl(0.018, 0.018, 0.14, P.brass, { at: [0, 0.2, 0.22], rot: [Math.PI / 2, 0, 0], ...g }).ball(0.052, P.ruby, { at: [0, 0.2, 0.31], scale: [1, 1, 1.5], seg: 12 });
+  b.pop();
+  return b.build();
+}

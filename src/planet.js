@@ -242,6 +242,10 @@ export class Planet {
     this.key = new THREE.Mesh(M.key(s), this.combMat); this.key.position.y = this.R - 1.5 + 0; this.key.scale.setScalar(1);
     this.hub = new THREE.Mesh(M.hub(s), this.combMat); this.hub.position.y = -this.R + 1;
     this.group.add(this.key, this.hub);
+    // the drum and its crank belong to the comb: the planet turns, they stand still
+    const cols = { pines: [P.emerald, P.ruby, P.gold], szopka: ['#5a2a86', P.ruby, P.gold], meadow: ['#1f6f96', P.coral, P.gold], alps: [P.sapphire, P.ruby, P.gold], tatry: [P.ruby, P.sapphire, P.gold], blizzard: ['#1c5a6e', P.ruby, '#7cc4e8'] }[this.song.biome];
+    this.boxMat = toyMaterial({ space: true }); this.disposables.push(this.boxMat); this.box = new THREE.Group(); const box = new THREE.Mesh(M.musicBox(this.R, cols), this.boxMat); this.crank = new THREE.Mesh(M.crank(this.R), this.boxMat);
+    this.box.position.y = -this.R * 1.2; this.crank.position.set(Math.sin(0.35) * this.R * 0.6, -this.R * 0.28, Math.cos(0.35) * this.R * 0.6); this.crank.rotation.order = 'YXZ'; this.crank.rotation.y = 0.35; box.frustumCulled = this.crank.frustumCulled = false; this.box.add(box, this.crank); this.comb.add(this.box);
   }
   setLit(i, v = 1) { this.houses[i].target = v; }
   hit(i, amt = 1) { this.houses[i].pulse = amt; const t = this.houses[i].note.step + 1; if (this.vibe[t] !== undefined) this.vibe[t] = 1; }
@@ -251,7 +255,7 @@ export class Planet {
   update(dt, time, lonComb, target) {
     const m4 = this._m4 ??= new THREE.Matrix4(), v = this._v ??= new THREE.Vector3();
     this.comb.rotation.y = lonComb; U.uCombDir.value.set(Math.sin(lonComb), 0, Math.cos(lonComb));
-    this.key.rotation.y = lonComb * 2;
+    this.key.rotation.y = lonComb * 2; this.crank.rotation.z = -lonComb * 4;
     this.tines.forEach((t, i) => {
       this.vibe[i] *= Math.exp(-dt * 4.2); const a = this.vibe[i];
       t.rotation.z = Math.sin(time * 62) * a * 0.02; t.position.x = Math.sin(time * 58) * a * 0.32; t.rotation.y = Math.sin(time * 58) * a * 0.035;

@@ -48,7 +48,7 @@ vec3 applyFog(vec3 c, float dist){ float f = 1.-exp(-pow(dist*uFog,1.6)); return
 vec3 envMap(vec3 r, vec3 up){           // a painted studio for brass and foil
   float h = dot(r, up);
   vec3 c = mix(vec3(.05,.05,.13), vec3(.30,.34,.62), smoothstep(-.4,.9,h));
-  c += vec3(1.,.72,.38)*smoothstep(.10,.0,abs(h-.02))*.9;
+  c += vec3(1.,.72,.38)*smoothstep(.10,.0,abs(h-.02))*.5;
   c += vec3(1.,.96,.86)*smoothstep(.86,.97,dot(r,uLight))*1.25;
   c += vec3(.55,.6,1.)*smoothstep(.75,.9,dot(r,normalize(cross(up,uLight)+up*.4)))*.8;
   return c;
@@ -97,7 +97,7 @@ void main(){
   float sky = .5+.5*dot(n,up);
   vec3 lightv = uShade*(.6+.4*sky) + uSky*.36*sky + uMoon*wrap*.78;
   vec3 g = uSpace>.5 ? vec3(0.) : glowAt(up);
-  lightv += g*(.75-.45*dot(n,up))*1.5;
+  lightv += g*(.72-.5*dot(n,up))*1.35;
   vec3 c = col*lightv;
   if(vM.y>.01){
     vec3 crinkle = (hash33(floor(vW*3.1)+floor(n*4.))-.5)*.35*step(vM.y,.75);

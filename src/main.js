@@ -145,8 +145,8 @@ function orbitPose(dt, lonComb) {
   let d = mod(follow - G.lonCam + Math.PI, TAU) - Math.PI; const k = G.mode === 'home' || G.mode === 'compose' ? 6 : 0.9; G.lonCam += d * (1 - Math.exp(-k * dt)) * (G.drag ? 0 : 1);
   if (G.mode === 'compose' && !G.follow) { G.lonCam = G.lonFree ??= follow; } else if (G.mode === 'compose') G.lonFree = G.lonCam;
   const lat = G.lat, half = Math.tan((stage.camera.fov * Math.PI) / 360), fit = Math.min(1, a * (a > 1 ? 1 : 1.0));
-  const D = (R * 1.98) / (half * fit) * (G.zoom ?? 1);
-  dirOf(lat, G.lonCam, v1); orbPose.p.copy(v1).multiplyScalar(D); orbPose.l.set(0, 0, 0); orbPose.u.set(0, 1, 0);
+  const D = (R * 2.12) / (half * fit) * (G.zoom ?? 1);
+  dirOf(lat, G.lonCam, v1); orbPose.p.copy(v1).multiplyScalar(D); orbPose.l.set(0, -R * 0.17, 0); orbPose.u.set(0, 1, 0);
   G.orbD = D;
 }
 
@@ -193,7 +193,7 @@ export function frame(dt) {
   updateGifts(dt); fx.update(dt);
   U.uJoy.value = damp(U.uJoy.value, G.joyWant, 0.8, dt); G.aurora = damp(G.aurora, G.mode === 'compose' ? 0 : G.joyWant > 0.9 ? 1 : G.joyWant * 0.35, 0.7, dt);
   stage.mEnd.uniforms.flash.value *= Math.exp(-dt * 3);
-  p.houseMat.uniforms.uBig.value = 1 + 0.75 * smooth(0.3, 1, G.orbit); p.groundMat.uniforms.uMoonAmt.value = lerp(0.5, 0.3, G.orbit);
+  p.box.visible = G.orbit > 0.02; p.houseMat.uniforms.uBig.value = 1 + 0.75 * smooth(0.3, 1, G.orbit); p.groundMat.uniforms.uMoonAmt.value = lerp(0.5, 0.3, G.orbit);
   p.update(dt, G.time, lonComb, G.mode === 'fly' ? G.target : G.mode === 'compose' ? G.composer.hover : null);
   ui.frame?.(dt, beat);
 
@@ -217,7 +217,7 @@ export function frame(dt) {
   v1.copy(sleigh.p).multiplyScalar(0.62).addScaledVector(G.lightT, 0.78).normalize();
   v2.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(-0.62).addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 1), 0.62).addScaledVector(v3.setFromMatrixColumn(cam.matrixWorld, 2), 0.55).normalize();
   U.uLight.value.lerpVectors(v1, v2, k).normalize();
-  if (k > 0.5) stage.aimLight(v1.set(0, 0, 0), p.R + 26, U.uLight.value); else stage.aimLight(v1.copy(sleigh.p).multiplyScalar(p.R).addScaledVector(G.camF, 22), 52, U.uLight.value);
+  if (k > 0.5) stage.aimLight(v1.set(0, -p.R * 0.2, 0), p.R * 1.3 + 26, U.uLight.value); else stage.aimLight(v1.copy(sleigh.p).multiplyScalar(p.R).addScaledVector(G.camF, 22), 52, U.uLight.value);
   U.uFog.value = lerp(0.0105, 0, smooth(0, 0.35, k)) * (p.biome.storm ? 1.35 : 1);
   const up = v2.copy(cam.position).normalize().lerp(v4.setFromMatrixColumn(cam.matrixWorld, 1), k).normalize();
   if (!fly) sky.dome.rotation.y = G.lonCam; else sky.dome.rotation.y = 0;

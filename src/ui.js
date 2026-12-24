@@ -46,9 +46,9 @@ export class UI {
     if (this.busy) return; this.busy = true; const u = this.G.stage.mEnd.uniforms.fade, t0 = performance.now();
     const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); u.value = k; if (k < 1) return requestAnimationFrame(step); requestAnimationFrame(() => { fn(); const t1 = performance.now(); const out = () => { const q = Math.min(1, (performance.now() - t1) / (ms * 1.6)); u.value = 1 - q; if (q < 1) requestAnimationFrame(out); }; requestAnimationFrame(() => requestAnimationFrame(out)); this.busy = false; }); }; step();
   }
-  layout() { const wide = innerWidth > innerHeight; const m = this.G.mode; this.G.viewOff = this.booting ? [0, -0.15] : m === 'home' ? (wide ? [0.2, -0.05] : [0, -0.2]) : m === 'finale' ? [0, wide ? -0.03 : -0.1] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
+  layout() { const wide = innerWidth > innerHeight; const m = this.G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : m === 'home' ? (wide ? [0.2, -0.045] : [0, -0.2]) : m === 'finale' ? [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
 
-  boot(got) { this.got = got; if (got) this.texts(); this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.layout(); this.onBoot?.(); }
+  boot(got) { this.got = got; if (got) this.texts(); this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.G.zoom = innerWidth > innerHeight ? 1.42 : 1.1; this.layout(); this.onBoot?.(); }
   wind() {
     if (this.winding) return; this.winding = true; const G = this.G, b = $('#wind'); b.textContent = t('loading');
     G.sound().then(() => {
@@ -88,7 +88,7 @@ export class UI {
     c.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { G.stage.scale = 1; G.stage.setQuality(+b.dataset.q); G.store.set('quality', +b.dataset.q); c.querySelectorAll('[data-q]').forEach((o) => o.setAttribute('aria-pressed', o === b)); }));
     $('#rs').onclick = () => G.setPaused(false); $('#ro').onclick = () => { G.tr.setRate(1); this.go(() => G.startFlight(G.song)); }; $('#qt').onclick = () => { G.tr.setRate(1); this.go(() => (G.song.custom ? G.openComposer(G.song) : G.home())); }; $('#rs').focus({ preventScroll: true });
   }
-  finale(s) { this.show(); this.layout(); }
+  finale(s) { this.show(); this.G.zoom = innerWidth > innerHeight ? 1.3 : 1.12; this.layout(); }
   result(r, s) {
     if (this.G.mode !== 'finale') return; const G = this.G, mm = `${Math.floor(r.time / 60)}:${String(r.time % 60).padStart(2, '0')}`, last = SONGS.indexOf(s) === SONGS.length - 1;
     $('#result .box').innerHTML = `<h2></h2>${s.custom && s.msg ? '<p class="it msg" style="font-size:1.5rem;margin-top:.6rem"></p>' : ''}<div class="stars">${[0, 1, 2].map((i) => I.star.replace('<svg', `<svg style="--i:${i}" class="${i < r.stars ? 'on' : ''}"`)).join('')}</div><p>${t('time')} ${mm}, ${t('intimeN').toLowerCase()} ${r.inTime} / ${r.n}</p><div class="row"><button class="btn main" id="nx"></button><button class="btn" id="ag">${t('again')}</button><button class="link" id="hm">${t('home')}</button></div>`;
