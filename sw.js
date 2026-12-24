@@ -16,6 +16,7 @@ const FILES = [
  "fonts/brygada-1918-latin-ext-400-normal.woff2",
  "fonts/brygada-1918-latin-ext-700-normal.woff2",
  "src/audio.js",
+ "src/card.js",
  "src/composer.js",
  "src/draught.js",
  "src/fx.js",

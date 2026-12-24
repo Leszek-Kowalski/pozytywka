@@ -247,10 +247,12 @@ export class Stage {
   setQuality(q) {            // 2 high, 1 normal, 0 light
     this.quality = q; this.resize();
   }
+  get w() { return this.dim?.[0] ?? innerWidth; }
+  get h() { return this.dim?.[1] ?? innerHeight; }
   resize() {
-    const w = innerWidth, h = innerHeight;
+    const w = this.w, h = this.h;
     const cap = [1, 1.5, 2][this.quality];
-    const pr = Math.min(devicePixelRatio || 1, cap) * this.scale;
+    const pr = this.dim ? 1 : Math.min(devicePixelRatio || 1, cap) * this.scale;
     this.renderer.setPixelRatio(1); this.renderer.setSize(Math.round(w * pr), Math.round(h * pr), false);
     const W = Math.round(w * pr), H = Math.round(h * pr);
     this.W = W; this.H = H;

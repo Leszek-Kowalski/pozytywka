@@ -79,7 +79,7 @@ export class UI {
     if (this.booting) return; if (this.G.concert) return this.concertStart(s); this.show('home'); this.G.zoom = 1; this.G.lonOff = 0; this.songText(s); this.layout(); const sh = $('.shelf'); sh.innerHTML = '';
     SONGS.forEach((q, i) => {
       const b = document.createElement('button'), c = document.createElement('canvas'), best = this.G.best[q.id]; c.width = c.height = 170; medallion(c.getContext('2d'), 85, 85, 80, seedOf(q.id), q.biome); if (!best) c.style.filter = 'saturate(.75) brightness(.7)';
-      b.append(c); b.setAttribute('aria-label', q.title[code()]); b.setAttribute('aria-pressed', !s.custom && i === this.G.idx); if (best) { const d = document.createElement('span'); d.className = 'st'; d.textContent = '★'.repeat(best.stars); b.append(d); }
+      b.append(c); b.setAttribute('aria-label', q.title[code()]); b.setAttribute('aria-pressed', !s.custom && i === this.G.idx); if (best) { const d = document.createElement('span'); d.className = 'st'; d.textContent = '★'.repeat(best.stars); b.append(d); } if (this.G.guests.found[q.id]) { const d = document.createElement('span'); d.className = 'gs'; b.append(d); }
       b.onclick = () => this.pick(i); sh.append(b);
     });
   }
@@ -115,6 +115,7 @@ export class UI {
   pad(a) {
     const G = this.G; if (this.booting) { if (a === 'ok') this.wind(); return; }
     if (G.mode === 'home' && this.shown.includes('home')) { if (a === 'next') this.pick(G.idx + 1); else if (a === 'prev') this.pick(G.idx - 1); else if (a === 'ok') $('#fly').click(); return; }
+    if (G.concert) { if (a === 'ok' || a === 'back') this.concert(false); return; }
     if (G.paused && (a === 'ok' || a === 'back')) return G.setPaused(false); if (this.shown.includes('result')) { if (a === 'ok') $('#nx').click(); if (a === 'back') $('#hm').click(); }
   }
 }

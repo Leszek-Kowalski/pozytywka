@@ -2,9 +2,19 @@
 
 *A small planet that is also a music box.* Play it: **https://leszek-kowalski.github.io/pozytywka/**
 
+![A small snowy planet standing in a painted music box](cover.jpg)
+
 A carol is written on a planet. The staff is wrapped round it like sledge tracks: longitude is time, latitude is pitch, and every house is a note. A brass comb sweeps round and plucks the houses that have their lights on. Fly the sleigh, light the houses, and the carol comes back, one group of instruments at a time.
 
 *Pozytywka* is Polish for "music box".
+
+**The empty seat.** At a Polish Christmas Eve supper one place is always laid for an unexpected guest. Somebody is lost in the snow on each of the first eight planets, under a thread of light. Fly low past them and they climb into the sleigh, whistle along with the carol, and take their chair at the table on the ninth planet.
+
+**Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
+
+**Just listen.** The planets wake up and play one after another. Good for a big screen in a dark room.
+
+It also works offline after the first visit.
 
 ## Controls
 
@@ -27,7 +37,7 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 ## Music
 
-All melodies are traditional or in the public domain: *Jingle Bells* (J. L. Pierpont, 1857), *Dzisiaj w Betlejem*, *Lulajże, Jezuniu*, *Silent Night* (F. X. Gruber, 1818), *Bóg się rodzi*, *Shchedryk* (M. Leontovych, 1916). The arrangements were written for this game.
+All melodies are traditional or in the public domain: *Jingle Bells* (J. L. Pierpont, 1857), *Dzisiaj w Betlejem*, *Przybieżeli do Betlejem*, *Lulajże, Jezuniu*, *Silent Night* (F. X. Gruber, 1818), *Gdy się Chrystus rodzi*, *Bóg się rodzi*, *Shchedryk* (M. Leontovych, 1916), *Wśród nocnej ciszy*. The arrangements were written for this game.
 
 ## Third-party parts
 

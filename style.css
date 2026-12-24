@@ -102,7 +102,7 @@ button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:
 
 /* composer */
 #comp .pan{position:absolute;left:calc(2rem + var(--sl));top:calc(1.6rem + var(--st));width:min(21rem,34vw);display:grid;gap:.95rem}
-#comp h2{font-size:clamp(1.9rem,3vw,2.7rem);color:var(--paper2);margin-bottom:.1rem}
+#comp .pan h2{font-size:clamp(1.9rem,3vw,2.7rem);color:var(--paper2);margin-bottom:.1rem}
 .fld{display:grid;gap:.35rem}.fld>span,.fld>label{color:var(--dim);font-size:.98rem}
 .seg2{display:flex;flex-wrap:wrap;gap:.3rem}
 .seg2 button{padding:.62rem .8rem .68rem;border-radius:.4rem;background:#1c2558cc;font-weight:400;font-size:1rem}
@@ -149,3 +149,5 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 @keyframes cap{0%{opacity:0;transform:translateY(.6rem)}14%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
 #home .row .link{padding-inline:0}
 @media(max-width:560px){.shelf{left:.4rem;right:.4rem;gap:0;justify-content:space-between}.shelf button{width:10.2vw}}
+@media(min-aspect-ratio:1/1){.tines{left:auto;right:calc(2rem + var(--sr));translate:none;width:min(56rem,calc(100vw - 27rem))}}
+.shelf .gs{position:absolute;right:2%;top:2%;width:32%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 60%,#14162a 0 9%,transparent 10%),radial-gradient(circle at 66% 60%,#14162a 0 9%,transparent 10%),linear-gradient(#c81e3a 34%,#fff3dc 34% 44%,#f3c49b 44%);box-shadow:0 1px 4px #000a}

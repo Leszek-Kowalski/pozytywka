@@ -26,7 +26,7 @@ const T = {
   lost: ['Someone is out there in the snow. Fly to the thread of light', 'Ktoś stoi tam na śniegu. Leć do świetlnej nitki'], left: ['Someone is still standing out in the snow here', 'Ktoś tu jeszcze stoi na śniegu'], came: ['Your guest is on the way to supper', 'Twój gość jedzie na Wigilię'],
   table: ['{n} of 8 guests have come to supper', 'Na Wigilię przyszło {n} z 8 gości'], seats0: ['The table is laid. The guests are lost out on the other planets', 'Stół nakryty, a goście pobłądzili na innych planetach'], seats: ['Some chairs are still empty. Look for the others on their planets', 'Kilka krzeseł jest pustych. Poszukaj reszty na ich planetach'],
   all: ['Everyone is here. One place is always left empty, and tonight it is yours.', 'Są już wszyscy. Jedno miejsce zawsze zostaje puste, a dziś jest twoje.'],
-  concert: ['Just listen', 'Tylko posłuchaj'], stop: ['Stop the concert', 'Zakończ koncert'], stol: ['Christmas Eve table', 'Stół wigilijny'],
+  concert: ['Just listen', 'Tylko posłuchaj'], stop: ['Stop the concert', 'Zakończ koncert'], card: ['Save a picture card', 'Zapisz kartkę'], stol: ['Christmas Eve table', 'Stół wigilijny'],
   gotT: ['Someone sent you a planet', 'Ktoś przysłał ci planetę'], unnamed: ['A planet without a name', 'Planeta bez nazwy'], change: ['Change it', 'Przerób ją'], close: ['Close', 'Zamknij'],
   dawn: ['3 stars under {t}', '3 gwiazdki poniżej {t}'],
 };

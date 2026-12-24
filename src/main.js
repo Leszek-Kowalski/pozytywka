@@ -77,7 +77,7 @@ const parOf = (s) => Math.round(40 + s.notes.length * 1.35);
 function setPaused(p) { if (G.mode !== 'fly') return; G.paused = p; input.enabled = !p; tr.setRate(p ? 0.0001 : 1); ui.pause(p); }
 input.onPause = () => { if (G.mode === 'fly') setPaused(!G.paused); else if (G.mode === 'compose') G.composer.escape(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'fly' && !G.paused) setPaused(true); tr.orch?.ctx.suspend(); } else if (!G.muted) tr.orch?.ctx.resume(); });
-Object.assign(G, { home, startFlight, finale, setPaused });
+Object.assign(G, { home, startFlight, finale, setPaused, frame });
 
 // ------------------------------------------------------------------ sound
 
@@ -133,7 +133,7 @@ function clearDraught() { draught.hide(); }
 
 const camPose = { p: V(), l: V(), u: V() }, orbPose = { p: V(), l: V(), u: V() };
 function flyPose(dt) {
-  const R = G.planet.R, s = sleigh; const a = innerWidth / innerHeight, tall = a < 0.8;
+  const R = G.planet.R, s = sleigh; const a = stage.w / stage.h, tall = a < 0.8;
   G.camF.addScaledVector(s.p, -G.camF.dot(s.p)).normalize(); G.camF.lerp(s.f, 1 - Math.exp(-4.2 * dt)).normalize();
   const back = (tall ? 17 : 14.5) + s.boost * 2.5, high = (tall ? 12.5 : 10.6) - s.boost * 0.8, ahead = 9;
   v1.crossVectors(s.p, G.camF).normalize(); q1.setFromAxisAngle(v1, -back / R); v2.copy(s.p).applyQuaternion(q1);
@@ -143,7 +143,7 @@ function flyPose(dt) {
   camPose.u.copy(s.p).addScaledVector(v4.crossVectors(G.camF, s.p), s.bank * 0.16).normalize();
 }
 function orbitPose(dt, lonComb) {
-  const R = G.planet.R, a = innerWidth / innerHeight;
+  const R = G.planet.R, a = stage.w / stage.h;
   const follow = lonComb - (a > 1 ? 0.62 : 0.35) + (G.lonOff ?? 0);
   if (G.lonCam === undefined) G.lonCam = follow;
   let d = mod(follow - G.lonCam + Math.PI, TAU) - Math.PI; const k = G.mode === 'home' || G.mode === 'compose' ? 6 : 0.9; G.lonCam += d * (1 - Math.exp(-k * dt)) * (G.drag ? 0 : 1);
@@ -213,7 +213,7 @@ export function frame(dt) {
   cam.lookAt(v3); const fov = lerp(60 + sleigh.boost * 9, 42, k); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; }
   // leave room for the words next to the planet
   const off = G.viewOff ?? [0, 0]; G.vo = [damp(G.vo?.[0] ?? off[0], off[0] * k, 5, dt), damp(G.vo?.[1] ?? off[1], off[1] * k, 5, dt)];
-  cam.setViewOffset(innerWidth, innerHeight, -G.vo[0] * innerWidth, -G.vo[1] * innerHeight, innerWidth, innerHeight);
+  cam.setViewOffset(stage.w, stage.h, -G.vo[0] * stage.w, -G.vo[1] * stage.h, stage.w, stage.h);
   cam.updateMatrixWorld();
 
   // moonlight: carried along with the sleigh so that shadows never spin when you turn
@@ -245,7 +245,7 @@ addEventListener('resize', () => { stage.resize(); ui.layout(); });
 canvas.addEventListener('pointerdown', (e) => { if ((G.mode !== 'home' && G.mode !== 'finale') || ui.busy) return; G.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0 }; tr.setManual(true); canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => {
   const d = G.drag; if (!d || d.id !== e.pointerId) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
-  const ang = (-dx / Math.min(innerWidth, innerHeight)) * 2.6; tr.crank((ang / TAU) * G.song.beats); G.lonCam += ang; G.lat = clamp(G.lat + dy * 0.004, -0.6, 1.1);
+  const ang = (-dx / Math.min(stage.w, stage.h)) * 2.6; tr.crank((ang / TAU) * G.song.beats); G.lonCam += ang; G.lat = clamp(G.lat + dy * 0.004, -0.6, 1.1);
 });
 const drop = (e) => { if (G.drag?.id !== e.pointerId) return; G.drag = null; tr.setManual(false); };
 canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
