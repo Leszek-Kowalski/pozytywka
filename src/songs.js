@@ -201,7 +201,7 @@ export function encodePlanet(s) {
   const te = new TextEncoder();
   for (const t of [s.name || '', s.msg || '']) { const u = te.encode(t).slice(0, 250); b.push(u.length, ...u); }
   let c = 0;
-  for (const [col, step] of s.cells) { b.push(col - c, step + 20); c = col; }
+  for (const [col, step] of [...s.cells].sort((p, q) => p[0] - q[0] || p[1] - q[1])) { b.push(col - c, step + 20); c = col; }
   return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 

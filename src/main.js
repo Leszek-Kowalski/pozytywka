@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Stage, U, toyMaterial } from './gfx.js';
-import { SONGS, buildCustom } from './songs.js';
+import { SONGS, buildCustom, decodePlanet } from './songs.js';
 import { Planet } from './planet.js';
 import { Sky } from './sky.js';
 import { Sleigh } from './sleigh.js';
@@ -10,6 +10,7 @@ import { Input } from './input.js';
 import { giftBox, PAL } from './models.js';
 import { UI } from './ui.js';
 import { t } from './i18n.js';
+import { Composer } from './composer.js';
 import { TAU, clamp, lerp, damp, smooth, mod, dirOf, lonOf, latOf } from './util.js';
 
 const canvas = document.getElementById('c');
@@ -37,10 +38,10 @@ function loadPlanet(song, lit) {
 }
 G.loadPlanet = loadPlanet;
 tr.onNote = (n, lit) => {
-  const p = G.planet, h = p.houses[n.i]; if (!h) return;
-  p.pluckTine(n.step); p.hit(n.i, lit ? 1 : 0.5);
+  const p = G.planet, h = G.mode === 'compose' ? p.houses.find((q) => q.note === n) : p.houses[n.i]; if (!h) return;
+  p.pluckTine(n.step); p.hit(h.i, lit ? 1 : 0.5);
   if (lit) { v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.9); fx.burst(v1, h.dir, h.tint, 5, 3.2, 0.75, 0.9, { grav: 2 }); if (Math.random() < 0.7) fx.emit(v1.x, v1.y, v1.z, h.dir.x * 2, h.dir.y * 2, h.dir.z * 2, SNOW, 1.6, 1.8, { soft: 1 }); }
-  if (G.mode === 'fly') ui.strip.ping(n.i, lit);
+  if (G.mode === 'fly') ui.strip.ping(n.i, lit); if (G.mode === 'compose') G.composer.plucked(n.step);
 };
 
 // ------------------------------------------------------------------ flow
@@ -49,7 +50,7 @@ const level = () => { const f = G.planet.litCount / G.planet.houses.length; let 
 
 export function home(idx = G.idx) {
   G.mode = 'home'; G.idx = mod(idx, SONGS.length); G.paused = false; input.enabled = false; const s = SONGS[G.idx];
-  if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
+  tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
   G.orbitWant = 1; G.orbit = 1; sleigh.visible(false); clearDraught(); ui.home(s);
 }
 export function startFlight(song) {
@@ -68,7 +69,7 @@ function finale() {
 }
 const parOf = (s) => Math.round(40 + s.notes.length * 1.35);
 function setPaused(p) { if (G.mode !== 'fly') return; G.paused = p; input.enabled = !p; tr.setRate(p ? 0.0001 : 1); ui.pause(p); }
-input.onPause = () => { if (G.mode === 'fly') setPaused(!G.paused); else if (G.mode === 'compose') ui.back?.(); };
+input.onPause = () => { if (G.mode === 'fly') setPaused(!G.paused); else if (G.mode === 'compose') G.composer.escape(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'fly' && !G.paused) setPaused(true); tr.orch?.ctx.suspend(); } else if (!G.muted) tr.orch?.ctx.resume(); });
 Object.assign(G, { home, startFlight, finale, setPaused });
 
@@ -139,7 +140,7 @@ function orbitPose(dt, lonComb) {
   const follow = lonComb - (a > 1 ? 0.62 : 0.35) + (G.lonOff ?? 0);
   if (G.lonCam === undefined) G.lonCam = follow;
   let d = mod(follow - G.lonCam + Math.PI, TAU) - Math.PI; const k = G.mode === 'home' || G.mode === 'compose' ? 6 : 0.9; G.lonCam += d * (1 - Math.exp(-k * dt)) * (G.drag ? 0 : 1);
-  if (G.mode === 'compose' && !G.follow) { G.lonCam = G.lonFree ??= follow; }
+  if (G.mode === 'compose' && !G.follow) { G.lonCam = G.lonFree ??= follow; } else if (G.mode === 'compose') G.lonFree = G.lonCam;
   const lat = G.lat, half = Math.tan((stage.camera.fov * Math.PI) / 360), fit = Math.min(1, a * (a > 1 ? 1 : 1.0));
   const D = (R * 1.98) / (half * fit) * (G.zoom ?? 1);
   dirOf(lat, G.lonCam, v1); orbPose.p.copy(v1).multiplyScalar(D); orbPose.l.set(0, 0, 0); orbPose.u.set(0, 1, 0);
@@ -187,10 +188,10 @@ export function frame(dt) {
   } else { p.lantern = null; G.target = null; }
   if (G.mode !== 'finale') G.shown = false;
   updateGifts(dt); fx.update(dt);
-  U.uJoy.value = damp(U.uJoy.value, G.joyWant, 0.8, dt); G.aurora = damp(G.aurora, G.joyWant > 0.9 ? 1 : G.joyWant * 0.35, 0.7, dt);
+  U.uJoy.value = damp(U.uJoy.value, G.joyWant, 0.8, dt); G.aurora = damp(G.aurora, G.mode === 'compose' ? 0 : G.joyWant > 0.9 ? 1 : G.joyWant * 0.35, 0.7, dt);
   stage.mEnd.uniforms.flash.value *= Math.exp(-dt * 3);
   p.houseMat.uniforms.uBig.value = 1 + 0.75 * smooth(0.3, 1, G.orbit); p.groundMat.uniforms.uMoonAmt.value = lerp(0.5, 0.3, G.orbit);
-  p.update(dt, G.time, lonComb, G.mode === 'fly' ? G.target : null);
+  p.update(dt, G.time, lonComb, G.mode === 'fly' ? G.target : G.mode === 'compose' ? G.composer.hover : null);
   ui.frame?.(dt, beat);
 
   // camera: slide between the chase view and the view from space
@@ -218,7 +219,7 @@ export function frame(dt) {
   const up = v2.copy(cam.position).normalize().lerp(v4.setFromMatrixColumn(cam.matrixWorld, 1), k).normalize();
   if (!fly) sky.dome.rotation.y = G.lonCam; else sky.dome.rotation.y = 0;
   const md = k > 0.5 ? v3.setFromMatrixColumn(cam.matrixWorld, 2).negate().addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 0), -0.52 * Math.min(1.4, cam.aspect) * 0.8).addScaledVector(v1.setFromMatrixColumn(cam.matrixWorld, 1), 0.24).normalize() : v3.copy(U.uLight.value);
-  sky.update(dt, cam, up, md, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, 70, k) });
+  sky.update(dt, cam, up, md, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
   stage.mEnd.uniforms.tilt.value = lerp(1, 0.0, k);
   if (tr.orch) tr.orch.setWind(G.mode === 'fly' && !G.paused ? 0.35 + sleigh.boost * 0.6 + (p.biome.storm ? 0.25 : 0) : 0.12, 0.2 + sleigh.boost * 0.7);
   stage.render(G.time);
@@ -234,7 +235,7 @@ addEventListener('resize', () => { stage.resize(); ui.layout(); });
 
 // ------------------------------------------------------------------ turning the planet by hand
 
-canvas.addEventListener('pointerdown', (e) => { if (G.mode !== 'home' && G.mode !== 'finale') return; G.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0 }; tr.setManual(true); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerdown', (e) => { if ((G.mode !== 'home' && G.mode !== 'finale') || ui.busy) return; G.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0 }; tr.setManual(true); canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => {
   const d = G.drag; if (!d || d.id !== e.pointerId) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
   const ang = (-dx / Math.min(innerWidth, innerHeight)) * 2.6; tr.crank((ang / TAU) * G.song.beats); G.lonCam += ang; G.lat = clamp(G.lat + dy * 0.004, -0.6, 1.1);
@@ -243,8 +244,13 @@ const drop = (e) => { if (G.drag?.id !== e.pointerId) return; G.drag = null; tr.
 canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
 
 const ui = new UI(G); G.ui = ui;
+G.composer = new Composer(G, canvas); G.openComposer = (s) => ui.go(() => G.composer.open(s)); ui.texts();
 stage.setQuality(store.get('quality', 1)); 
-home(store.get('last', 0)); ui.boot();
+{
+  const m = /[#&]p=([\w-]+)/.exec(location.hash); let got = null;
+  if (m) try { got = buildCustom(decodePlanet(m[1])); if (!got.notes.length) got = null; } catch { got = null; }
+  if (got) { G.mode = 'home'; G.received = got; loadPlanet(got, true); G.homeLit = true; sleigh.visible(false); ui.boot(got); } else { home(store.get('last', 0)); ui.boot(); }
+  addEventListener('hashchange', () => { if (/p=/.test(location.hash)) location.reload(); });
+}
 window.__G = G; window.__frame = frame;
 requestAnimationFrame(loop);
-export { buildCustom };

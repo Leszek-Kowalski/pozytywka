@@ -23,8 +23,8 @@ export class UI {
       <div class="top"><button class="ic" id="lang"></button><button class="ic" id="snd"></button><button class="ic" id="pz" hidden>${I.pause}</button></div>`;
     this.views = ['home', 'hud', 'result', 'pausev', 'boot'];
     this.strip = new Strip($('#strip'), G);
-    $('#fly').onclick = () => { G.sound(); this.go(() => G.startFlight(SONGS[G.idx])); };
-    $('#mk').onclick = () => { G.sound(); G.openComposer?.(); };
+    $('#fly').onclick = () => { G.sound(); this.go(() => G.startFlight(G.song.custom ? G.song : SONGS[G.idx])); };
+    $('#mk').onclick = () => { G.sound(); G.openComposer?.(G.song.custom ? G.song : undefined); };
     $('#lang').onclick = () => { setLang(lang ? 0 : 1); this.texts(); };
     $('#snd').onclick = () => { G.sound(); G.setMuted(!G.muted); this.icons(); };
     $('#pz').onclick = () => G.setPaused(!G.paused);
@@ -37,10 +37,10 @@ export class UI {
   show(...ids) { this.shown = ids; for (const v of this.views) $('#' + v)?.classList.toggle('off', !ids.includes(v)); $('#pz').hidden = !ids.includes('hud'); this.root.classList.toggle('touch', this.G.input.kind === 'touch'); }
   icons() { const s = $('#snd'); s.innerHTML = this.G.muted ? I.mute : I.sound; s.setAttribute('aria-label', t('sound')); s.setAttribute('aria-pressed', !this.G.muted); }
   texts() {
-    $('#boot .tag').textContent = $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
+    $('#boot .tag').textContent = this.got ? t('gotT') : t('tagline'); $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
     if (this.G.song) this.songText(this.G.song); this.extraTexts?.();
   }
-  songText(s) { $('#home h2').textContent = s.title[code()]; $('#home .song p').textContent = s.origin[code()]; }
+  songText(s) { $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#home h1').hidden = $('#home .tag').hidden = !!s.custom; }
   /** Fade to night, do the heavy work, fade back in. */
   go(fn, ms = 260) {
     if (this.busy) return; this.busy = true; const u = this.G.stage.mEnd.uniforms.fade, t0 = performance.now();
@@ -48,7 +48,7 @@ export class UI {
   }
   layout() { const wide = innerWidth > innerHeight; const m = this.G.mode; this.G.viewOff = this.booting ? [0, -0.15] : m === 'home' ? (wide ? [0.2, -0.05] : [0, -0.2]) : m === 'finale' ? [0, wide ? -0.03 : -0.1] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
 
-  boot() { this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.layout(); this.onBoot?.(); }
+  boot(got) { this.got = got; if (got) this.texts(); this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.layout(); this.onBoot?.(); }
   wind() {
     if (this.winding) return; this.winding = true; const G = this.G, b = $('#wind'); b.textContent = t('loading');
     G.sound().then(() => {
@@ -58,12 +58,12 @@ export class UI {
   }
   loading(k) { if (this.booting && this.winding) $('#wind').style.backgroundImage = `linear-gradient(90deg,#e8a82488 ${k * 100}%,transparent 0)`; }
 
-  pick(i) { const n = mod(i, SONGS.length); if (n === this.G.idx && this.G.mode === 'home') return; this.go(() => { this.G.store.set('last', n); this.G.home(n); }); }
+  pick(i) { const n = mod(i, SONGS.length); if (n === this.G.idx && this.G.mode === 'home' && !this.G.song.custom) return; if (this.G.song.custom) history.replaceState(null, '', location.pathname); this.go(() => { this.G.store.set('last', n); this.G.home(n); }); }
   home(s) {
     if (this.booting) return; this.show('home'); this.G.zoom = 1; this.G.lonOff = 0; this.songText(s); this.layout(); const sh = $('.shelf'); sh.innerHTML = '';
     SONGS.forEach((q, i) => {
       const b = document.createElement('button'), c = document.createElement('canvas'), best = this.G.best[q.id]; c.width = c.height = 170; medallion(c.getContext('2d'), 85, 85, 80, seedOf(q.id), q.biome); if (!best) c.style.filter = 'saturate(.75) brightness(.7)';
-      b.append(c); b.setAttribute('aria-label', q.title[code()]); b.setAttribute('aria-pressed', i === this.G.idx); if (best) { const d = document.createElement('span'); d.className = 'st'; d.textContent = '★'.repeat(best.stars); b.append(d); }
+      b.append(c); b.setAttribute('aria-label', q.title[code()]); b.setAttribute('aria-pressed', !s.custom && i === this.G.idx); if (best) { const d = document.createElement('span'); d.className = 'st'; d.textContent = '★'.repeat(best.stars); b.append(d); }
       b.onclick = () => this.pick(i); sh.append(b);
     });
   }
@@ -92,8 +92,8 @@ export class UI {
   result(r, s) {
     if (this.G.mode !== 'finale') return; const G = this.G, mm = `${Math.floor(r.time / 60)}:${String(r.time % 60).padStart(2, '0')}`, last = SONGS.indexOf(s) === SONGS.length - 1;
     $('#result .box').innerHTML = `<h2></h2>${s.custom && s.msg ? '<p class="it msg" style="font-size:1.5rem;margin-top:.6rem"></p>' : ''}<div class="stars">${[0, 1, 2].map((i) => I.star.replace('<svg', `<svg style="--i:${i}" class="${i < r.stars ? 'on' : ''}"`)).join('')}</div><p>${t('time')} ${mm}, ${t('intimeN').toLowerCase()} ${r.inTime} / ${r.n}</p><div class="row"><button class="btn main" id="nx"></button><button class="btn" id="ag">${t('again')}</button><button class="link" id="hm">${t('home')}</button></div>`;
-    $('#result h2').textContent = t('done', { t: s.title[code()] }); if (s.custom && s.msg) $('#result .msg').textContent = s.msg;
-    $('#nx').textContent = s.custom ? t('compose') : last ? t('compose') : t('next'); $('#nx').onclick = () => (s.custom || last ? G.openComposer?.() : this.go(() => { G.idx++; G.store.set('last', G.idx); G.startFlight(SONGS[G.idx]); }));
+    $('#result h2').textContent = t('done', { t: s.custom ? s.name || t('unnamed') : s.title[code()] }); if (s.custom && s.msg) $('#result .msg').textContent = s.msg;
+    $('#nx').textContent = s.custom ? t('compose') : last ? t('compose') : t('next'); $('#nx').onclick = () => (s.custom ? G.openComposer(s) : last ? G.openComposer?.() : this.go(() => { G.idx++; G.store.set('last', G.idx); G.startFlight(SONGS[G.idx]); }));
     $('#ag').onclick = () => this.go(() => G.startFlight(s)); $('#hm').onclick = () => this.go(() => G.home()); this.show('result');
   }
   pad(a) {
@@ -109,14 +109,16 @@ class Strip {
   resize() { const d = Math.min(2, devicePixelRatio || 1), r = this.c.getBoundingClientRect(); this.w = r.width; this.h = r.height; this.c.width = r.width * d; this.c.height = r.height * d; this.d = d; }
   set(s) { this.s = s; this.pings = new Array(s.notes.length).fill(0); this.resize(); }
   ping(i, lit) { this.pings[i] = lit ? 1 : 0.35; }
-  px(lon) { const l = this.h * 0.62; return l + mod(lon / TAU, 1) * (this.w - l - 8); }
+  /** On a narrow screen only the part around the sleigh is shown. */
+  px(lon) { const l = this.h * 0.62, W = this.w - l - 8; if (this.w >= 620) return l + mod(lon / TAU, 1) * W; const span = Math.max(0.28, 0.42 * (40 / Math.max(40, this.s.notes.length))), d = mod((lon - lonOf(this.G.sleigh.p)) / TAU + 0.5, 1) - 0.5; return l + W * (0.42 + d / span); }
   py(step) { return this.h * 0.52 - (step - 6) * this.u; }
   draw() {
     const { x, w, h, d, s, G } = this; if (!w || !s) return; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); this.u = Math.min(h * 0.062, 5.6);
-    x.strokeStyle = '#f7e6c4aa'; x.lineWidth = 1; x.beginPath(); for (const k of [2, 4, 6, 8, 10]) { x.moveTo(4, this.py(k)); x.lineTo(w - 4, this.py(k)); } const nb = s.beats / s.bar; for (let b = 1; b <= nb; b++) { const q = this.px((b / nb) * TAU * 0.99999) - 3; x.moveTo(q, this.py(2)); x.lineTo(q, this.py(10)); } x.stroke();
+    x.strokeStyle = '#f7e6c4aa'; x.lineWidth = 1; x.beginPath(); for (const k of [2, 4, 6, 8, 10]) { x.moveTo(4, this.py(k)); x.lineTo(w - 4, this.py(k)); } const nb = s.beats / s.bar; for (let b = 1; b <= nb; b++) { const q = this.px((b / nb) * TAU * 0.99999) - 3; if (q < h * 0.5) continue; x.moveTo(q, this.py(2)); x.lineTo(q, this.py(10)); } x.stroke();
     x.strokeStyle = '#f0b93a'; x.lineWidth = 1.9; x.lineJoin = 'round'; x.beginPath(); CLEF.forEach(([a, b], i) => { const X = h * 0.24 + a * this.u, Y = this.py(b + 2); if (!i) x.moveTo(X, Y); else { const [pa, pb] = CLEF[i - 1]; x.quadraticCurveTo(h * 0.24 + pa * this.u, this.py(pb + 2), (X + h * 0.24 + pa * this.u) / 2, (Y + this.py(pb + 2)) / 2); } }); x.stroke();
-    const cb = mod(G.tr.beatAt() / s.beats, 1) * TAU, cx = this.px(cb); const g = x.createLinearGradient(cx - 34, 0, cx, 0); g.addColorStop(0, '#ffb84e00'); g.addColorStop(1, '#ffb84e55'); x.fillStyle = g; x.fillRect(cx - 34, 2, 34, h - 4); x.fillStyle = '#ffd77a'; x.fillRect(cx - 1, 2, 2, h - 4);
+    const cb = mod(G.tr.beatAt() / s.beats, 1) * TAU, cx = this.px(cb); const cv = cx > h * 0.5 && cx < w; const g = x.createLinearGradient(cx - 34, 0, cx, 0); g.addColorStop(0, '#ffb84e00'); g.addColorStop(1, '#ffb84e55'); if (cv) { x.fillStyle = g; x.fillRect(cx - 34, 2, 34, h - 4); x.fillStyle = '#ffd77a'; x.fillRect(cx - 1, 2, 2, h - 4); }
     for (const n of s.notes) {
+      if (w < 620) { const q = this.px(n.lon) + 4; if (q < h * 0.5 || q > w + 8) continue; }
       const H = G.planet.houses[n.i], lit = H.target > 0.5, X = this.px(n.lon) + 4, Y = this.py(n.step); this.pings[n.i] *= 0.92; const p = this.pings[n.i], r = this.u * (1.02 + p * 0.7);
       x.globalAlpha = lit ? 1 : 0.85; x.fillStyle = x.strokeStyle = lit ? '#' + tintOf(n.step).getHexString() : '#8d97cf'; x.save(); x.translate(X, Y); x.rotate(-0.35); x.beginPath(); x.ellipse(0, 0, r * 1.22, r * 0.88, 0, 0, TAU); if (n.dur >= 2) { x.lineWidth = 1.6; x.stroke(); } else x.fill(); x.restore();
       if (n.dur < 4) { const up = n.step < 6 ? -1 : 1; x.lineWidth = 1.3; x.beginPath(); x.moveTo(X - up * r * 1.05, Y); x.lineTo(X - up * r * 1.05, Y + up * this.u * 5.4); if (n.dur < 1) x.quadraticCurveTo(X - up * r * 1.05 + 5, Y + up * this.u * 4, X - up * r * 1.05 + 5, Y + up * this.u * 2.6); x.stroke(); }

@@ -143,10 +143,12 @@ export class Orchestra {
 export class Transport {
   constructor() { this.song = null; this.beat0 = 0; this.t0 = performance.now() / 1000; this.rate = 1; this.orch = null; this.queue = []; this.level = 0; this.isLit = () => true; this.onNote = () => {}; this.onBeat = () => {}; this.manual = false; this.ghost = 1; }
   now() { return this.orch ? this.orch.ctx.currentTime : performance.now() / 1000; }
-  get bps() { return (this.song.bpm / 60) * this.rate; }
+  get bps() { return ((this.song?.bpm ?? 120) / 60) * this.rate; }
   /** absolute beat, never wrapped */
   beatAt(t = this.now()) { return this.manual ? this.beat0 : this.beat0 + (t - this.t0) * this.bps; }
   setSong(song, beat = 0) { this.song = song; this.events = arrange(song); this.orch?.trim(song); this.jump(beat); }
+  /** Swap the notes under a running comb. */
+  reSong(song) { this.song = song; this.events = arrange(song); }
   jump(beat) { this.beat0 = beat; this.t0 = this.now(); this.done = beat - 1e-4; this.queue.length = 0; }
   setRate(r) { const b = this.beatAt(); this.beat0 = b; this.t0 = this.now(); this.rate = r; }
   attach(orch) { const b = this.beatAt(); this.orch = orch; if (this.song) orch.trim(this.song); this.beat0 = b; this.t0 = this.now(); this.done = b; }

@@ -17,7 +17,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 #ui button,#ui label,#ui input,#ui textarea,#ui a,#ui .hit{pointer-events:auto}
 h1,h2,h3{font-family:Bona,Georgia,serif;line-height:1.02;font-weight:700;text-wrap:balance}
 .it{font-family:Bona,Georgia,serif;font-style:italic;font-weight:400}
-button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:none;border:0;cursor:pointer;touch-action:manipulation}
+button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:none;border:0;cursor:pointer;touch-action:manipulation;padding:0}
 .btn{position:relative;min-height:3.1rem;padding:.95rem 1.7rem 1rem;border-radius:.55rem;background:#1c2558;box-shadow:0 .2rem 0 #0a0f2c,0 .8rem 1.6rem #03051655;transition:transform .16s var(--out),background-color .16s,box-shadow .16s var(--out)}
 .btn::after{content:"";position:absolute;inset:.28rem;border:1.5px dashed #f7e6c455;border-radius:.36rem;pointer-events:none}
 .btn.main{background:var(--ruby);box-shadow:0 .2rem 0 #6d0f22,0 .8rem 1.8rem #03051677}.btn.main::after{border-color:#ffd98acc}
@@ -95,3 +95,43 @@ button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:
 @media(max-width:560px){.btn{padding-inline:1.25rem}#ui{padding-inline:1rem}#hud .cnt canvas{width:3.4rem;height:3.4rem}}
 @media(max-height:480px){#home .copy{transform:translateY(-62%)}#home h1{font-size:3rem}#home .tag{display:none}#home .song{min-height:0;margin:.6rem 0 1rem}.shelf button{width:3.2rem}#strip{height:3.9rem}#boot h1{font-size:4rem}.tbtn{bottom:5rem}}
 @media(prefers-reduced-motion:reduce){.btn,.shelf button{transition:none}#toast.in,#pop.in{animation-timing-function:linear}}
+
+/* composer */
+#comp .pan{position:absolute;left:calc(2rem + var(--sl));top:calc(1.6rem + var(--st));width:min(21rem,34vw);display:grid;gap:.95rem}
+#comp h2{font-size:clamp(1.9rem,3vw,2.7rem);color:var(--paper2);margin-bottom:.1rem}
+.fld{display:grid;gap:.35rem}.fld>span,.fld>label{color:var(--dim);font-size:.98rem}
+.seg2{display:flex;flex-wrap:wrap;gap:.3rem}
+.seg2 button{padding:.62rem .8rem .68rem;border-radius:.4rem;background:#1c2558cc;font-weight:400;font-size:1rem}
+.seg2 button[aria-pressed=true]{background:var(--gold);color:#2a1a2e;font-weight:700}
+@media(hover:hover){.seg2 button:not([aria-pressed=true]):hover{background:#31409a}}
+.lands{display:flex;gap:.3rem}.lands button{width:2.9rem;height:2.9rem;border-radius:50%;opacity:.6;transition:opacity .2s,transform .25s var(--out);transform:scale(.88)}.lands canvas{width:100%;height:100%;display:block}.lands button[aria-pressed=true]{opacity:1;transform:scale(1.08)}
+@media(hover:hover){.lands button:hover{opacity:1}}
+#comp .tools{gap:.1rem .9rem}#comp .tools .link{padding:.5rem 0}
+input[type=range]{appearance:none;width:100%;height:2rem;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:.35rem;border-radius:1rem;background:#f7e6c455}
+input[type=range]::-moz-range-track{height:.35rem;border-radius:1rem;background:#f7e6c455}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:1.4rem;height:1.4rem;margin-top:-.53rem;border-radius:50%;background:var(--gold);border:0}
+input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%;background:var(--gold);border:0}
+#comp .dock{position:absolute;right:calc(2rem + var(--sr));bottom:calc(8.4rem + var(--sb));display:flex;gap:.7rem}
+#comp .set,#comp .cls{display:none}
+.tines{position:absolute;left:50%;translate:-50% 0;bottom:0;display:flex;align-items:flex-start;gap:clamp(.12rem,.5vw,.4rem);width:min(56rem,96vw);height:calc(6.9rem + var(--sb))}
+.tines button{flex:1;height:var(--h);border-radius:0 0 .5rem .5rem;translate:0 0;background:linear-gradient(90deg,#b27a26,#ffdf94 38%,#d9a441 60%,#8e5d17);display:grid;align-items:end;justify-items:center;padding:0 0 .5rem;touch-action:none;transform-origin:50% 0;box-shadow:0 .4rem .9rem #03051688}
+.tines{align-items:flex-start}
+.tines span{width:min(1.8rem,88%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#2a1a2e;font:700 .95rem/1 Brygada,serif}
+.tines button.on{animation:tine .55s linear}
+@keyframes tine{0%{transform:rotateX(0) scaleY(1)}8%{transform:scaleY(1.09)}20%{transform:scaleY(.95)}34%{transform:scaleY(1.04)}50%{transform:scaleY(.98)}70%{transform:scaleY(1.01)}100%{transform:none}}
+#c-say{position:absolute;left:50%;top:calc(4.6rem + var(--st));translate:-50% 0;width:min(90vw,34rem);text-align:center;font-size:clamp(1.2rem,2.3vw,1.65rem);line-height:1.2;color:var(--paper2);text-shadow:0 2px 12px #0b1030,0 0 3px #0b1030;opacity:0;transition:opacity .4s}#c-say.on{opacity:1}
+.sheet{position:absolute;inset:0;display:grid;place-items:center;background:#0b103088;pointer-events:auto;transition:opacity .25s}.sheet.off{opacity:0;visibility:hidden;pointer-events:none}
+.card label{display:block;margin:.9rem 0 .3rem;font-weight:700}
+.card input:not([type]),.card textarea{width:100%;font:inherit;font-size:1.1rem;color:#2a1a2e;background:#fffaf0;border:1.5px solid #2a1a2e55;border-radius:.4rem;padding:.65rem .75rem;resize:none;user-select:text;-webkit-user-select:text}
+.card .small{font-size:.95rem;margin:.8rem 0 1.2rem;color:#5a4650}
+#home .msg{font-size:1.45rem;line-height:1.3;margin-top:.7rem;color:var(--paper2);overflow-wrap:anywhere}
+#home h2,#result h2{overflow-wrap:anywhere}
+@media(max-aspect-ratio:1/1){
+  #comp .pan{display:none;pointer-events:auto;left:1rem;right:1rem;width:auto;top:auto;bottom:calc(1rem + var(--sb));background:#0f1740f2;border-radius:.8rem;padding:1.4rem 1.2rem;z-index:3;max-height:88dvh;overflow:auto}
+  #comp .pan.open{display:grid}#comp .set{display:block}#comp .cls{display:block;justify-self:start}
+  #comp .dock{left:0;right:0;justify-content:center;gap:.5rem;bottom:calc(8rem + var(--sb))}#comp .dock .btn{padding-inline:1rem}
+  .tines{height:calc(6.4rem + var(--sb))}
+}
+@media(max-width:560px){.tines span{font-size:.8rem}}
+@media(max-height:560px){#comp .pan{gap:.4rem;top:.7rem}#comp h2{display:none}.fld{gap:.15rem}.seg2 button{padding:.35rem .55rem;font-size:.9rem}.lands button{width:2.2rem;height:2.2rem}.tines{height:4rem}#comp .dock{bottom:4.8rem}input[type=range]{height:1.3rem}}

@@ -129,7 +129,7 @@ export class Planet {
     this.glowRT = new THREE.WebGLRenderTarget(GLOW_W, GLOW_H, { type: THREE.HalfFloatType, depthBuffer: false });
     this.glowRT.texture.wrapS = THREE.RepeatWrapping; this.glowRT.texture.generateMipmaps = false;
     this.glowScene = new THREE.Scene(); this.glowCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
-    const q = new THREE.PlaneGeometry(2, 2), n = this.song.notes.length * 2 + 2;
+    const q = new THREE.PlaneGeometry(2, 2), n = (this.edit ? 260 : this.song.notes.length) * 2 + 2;
     const g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.attributes.position = q.attributes.position;
     this.gPos = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.gCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.gPos.setUsage(THREE.DynamicDrawUsage); this.gCol.setUsage(THREE.DynamicDrawUsage);
@@ -142,22 +142,31 @@ export class Planet {
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.glowScene.add(mesh); this.glowGeo = g;
   }
   makeHouses() {
-    const { notes } = this.song, r = rng(this.seed), b = this.biome;
-    const S = b.short(), L = b.long(), kinds = [...S, ...L], buckets = kinds.map(() => []);
-    this.houses = notes.map((n, i) => {
-      const long = n.dur >= 2 || (n.dur >= 1.5 && this.song.bpm < 100);
-      const k = long ? S.length + Math.floor(r() * L.length) : (n.step + (r() < 0.3 ? 1 : 0) + 7) % S.length;
-      const dir = dirOf(n.lat, n.lon), h = this.height(dir);
-      const size = long ? 1.12 : n.dur >= 1 ? 1.0 : 0.82;
-      const hs = { i, note: n, dir, r: this.R + h - 0.1, yaw: (r() - 0.5) * 1.1 + (r() < 0.25 ? Math.PI / 2 : 0), size, lit: 0, target: 0, pulse: 0, kind: k, slot: buckets[k].length, tint: tintOf(n.step), pos: dir.clone().multiplyScalar(this.R + h), top: (long ? 5 : 3.4) * size, seed: r(), grow: 1 };
-      buckets[k].push(hs); return hs;
+    const b = this.biome, S = b.short(), L = b.long(), kinds = [...S, ...L];
+    this.nShort = S.length; this.nLong = L.length; this.cap = this.edit ? 260 : Math.max(1, this.song.notes.length);
+    this.houseMeshes = kinds.map((g) => { const m = toyInstances(g, this.cap, this.houseMat); g.dispose(); this.group.add(m); return m; });
+    this.stars = toyInstances(M.paperStar(), this.cap, this.mat); this.group.add(this.stars); this.stage.noShadow.push(this.stars);
+    this.houses = []; this.syncHouses();
+  }
+  /** Match the houses to the notes. In the composer this runs on every edit and keeps what is already standing. */
+  syncHouses() {
+    const notes = this.song.notes, r = rng(this.seed), old = new Map(this.houses.map((h) => [h.key, h])), used = this.houseMeshes.map(() => 0);
+    this.houses = notes.slice(0, this.cap).map((n, i) => {
+      const long = n.dur >= 2 || (n.dur >= 1.5 && this.song.bpm < 100), key = this.edit ? `${n.beat},${n.step}` : i, was = old.get(key);
+      const q = this.edit ? rng(Math.round(n.beat * 2) * 31 + n.step + 5) : r, dir = dirOf(n.lat, n.lon), h = this.height(dir), size = long ? 1.12 : n.dur >= 1 ? 1.0 : 0.82;
+      const kind = long ? this.nShort + Math.floor(q() * this.nLong) : (n.step + (q() < 0.3 ? 1 : 0) + 7) % this.nShort;
+      const hs = { i, key, note: n, dir, r: this.R + h - 0.1, yaw: (q() - 0.5) * 1.1 + (q() < 0.25 ? Math.PI / 2 : 0), size, lit: was?.lit ?? 0, target: was?.target ?? (this.edit ? 1 : 0), pulse: was?.pulse ?? 0, kind, slot: used[kind]++, tint: tintOf(n.step), pos: dir.clone().multiplyScalar(this.R + h), top: (long ? 5 : 3.4) * size, seed: q(), grow: this.edit ? was?.grow ?? 0 : 1 };
+      const m = this.houseMeshes[kind]; m.setMatrixAt(hs.slot, standAt(dir, hs.r, hs.yaw, hs.grow < 1 ? 0.01 : size)); m.state.setXYZ(hs.slot, hs.lit, 0, hs.seed); m.tint.setXYZ(hs.slot, hs.tint.r, hs.tint.g, hs.tint.b);
+      return hs;
     });
-    this.houseMeshes = kinds.map((g, k) => {
-      const m = toyInstances(g, Math.max(1, buckets[k].length), this.houseMat); m.count = buckets[k].length; g.dispose();
-      buckets[k].forEach((h, j) => { m.setMatrixAt(j, standAt(h.dir, h.r, h.yaw, h.size)); m.state.setXYZ(j, 0, 0, h.seed); m.tint.setXYZ(j, h.tint.r, h.tint.g, h.tint.b); });
-      this.group.add(m); return m;
-    });
-    const sg = M.paperStar(); this.stars = toyInstances(sg, Math.max(1, notes.length), this.mat); this.stars.count = notes.length; this.group.add(this.stars); this.stage.noShadow.push(this.stars);
+    this.houseMeshes.forEach((m, k) => { m.count = used[k]; m.instanceMatrix.needsUpdate = m.tint.needsUpdate = m.state.needsUpdate = true; });
+    this.stars.count = this.edit ? 0 : this.houses.length;
+    if (this.edit && this.treeSets) this.clearTrees();
+  }
+  /** Fell the trees under new houses, regrow the ones that are free again. */
+  clearTrees() {
+    const m4 = new THREE.Matrix4();
+    for (const [mesh, list] of this.treeSets) { list.forEach((t, j) => { t.near = this.houses.filter((h) => h.dir.distanceTo(t.dir) * this.R < 15); const cut = t.near.some((h) => h.dir.distanceTo(t.dir) * this.R < 3.3); if (cut !== !!t.cut) { t.cut = cut; mesh.setMatrixAt(j, standAt(t.dir, this.R + this.height(t.dir) - 0.12, t.yaw, cut ? 0.001 : t.s, m4)); } }); mesh.instanceMatrix.needsUpdate = true; }
   }
   makeScenery() {
     const r = rng(this.seed + 99), b = this.biome, d = new THREE.Vector3(), R = this.R;
@@ -181,7 +190,7 @@ export class Planet {
     const pines = b.round ? spots.filter((_, i) => !(i % 3)) : spots;
     this.treeSets = [[put(M.pine(...b.trees[0]), pines), pines]];
     if (half.length) this.treeSets.push([put(M.roundTree(b.trees[0][1]), half), half]);
-    for (const t of spots) t.near = this.houses.filter((h) => h.dir.distanceTo(t.dir) * R < 15);
+    if (this.edit) this.clearTrees(); else for (const t of spots) t.near = this.houses.filter((h) => h.dir.distanceTo(t.dir) * R < 15);
     // dancers: snowmen or sheep, who hop when the comb passes over them
     const free = (n, u, latMax) => { const out = []; for (let i = 0; i < 4000 && out.length < n; i++) { const la = (r() * 2 - 1) * latMax; dirOf(la, r() * TAU, d); if (near(d, u) || out.some((o) => o.dir.distanceTo(d) * R < 5)) continue; out.push({ dir: d.clone(), s: 0.85 + r() * 0.3, yaw: r() * TAU, seed: r(), hop: 0, lon: 0 }); out.at(-1).lon = lonOf(d); } return out; };
     this.dancers = free(b.sheep ? 26 : 14, 3, 0.6);
@@ -257,7 +266,7 @@ export class Planet {
       const s = (1 - h.lit) * (target === h ? 1.5 : 1) * (this.edit ? 0 : 1);
       v.copy(h.dir); standAt(v, h.r + h.top + 1.3 + Math.sin(time * 2 + h.seed * 9) * 0.25, time * 1.4 + h.seed * 9, Math.max(0.001, s * 0.9), m4); this.stars.setMatrixAt(h.i, m4);
       this.stars.state.setXYZ(h.i, 1, 0, h.seed);
-      const big = this.houseMat.uniforms.uBig.value, power = h.lit * (0.62 + 1.9 * h.pulse), rad = ((6.2 + 3.2 * h.pulse) * (0.45 + 0.55 * big)) / this.R;
+      const big = this.houseMat.uniforms.uBig.value, power = h.lit * (0.62 + (big > 1.3 ? 0.9 : 1.9) * h.pulse), rad = ((6.2 + 3.2 * h.pulse) * (0.45 + 0.55 * big)) / this.R;
       const u = mod(h.note.lon / TAU, 1), w = h.note.lat / Math.PI + 0.5, ru = rad / TAU / Math.cos(h.note.lat), rv = rad / Math.PI;
       for (const o of [0, u > 0.5 ? -1 : 1]) { gp.set([u + o, w, ru, rv], gi * 4); gc.set([h.tint.r * power, h.tint.g * power, h.tint.b * power], gi * 3); gi++; }
     }
