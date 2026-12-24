@@ -1,0 +1,250 @@
+import * as THREE from 'three';
+import { Stage, U, toyMaterial } from './gfx.js';
+import { SONGS, buildCustom } from './songs.js';
+import { Planet } from './planet.js';
+import { Sky } from './sky.js';
+import { Sleigh } from './sleigh.js';
+import { Particles } from './fx.js';
+import { Orchestra, Transport } from './audio.js';
+import { Input } from './input.js';
+import { giftBox, PAL } from './models.js';
+import { UI } from './ui.js';
+import { t } from './i18n.js';
+import { TAU, clamp, lerp, damp, smooth, mod, dirOf, lonOf, latOf } from './util.js';
+
+const canvas = document.getElementById('c');
+const stage = new Stage(canvas), sky = new Sky(stage), fx = new Particles(stage), sleigh = new Sleigh(stage), input = new Input(canvas), tr = new Transport();
+const V = () => new THREE.Vector3(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), q1 = new THREE.Quaternion(), UPY = new THREE.Vector3(0, 1, 0);
+const GOLD = new THREE.Color('#ffc65a'), SNOW = new THREE.Color('#cfdcff');
+const CRUISE = 20, REACH = 10.5, LEVELS = [0.12, 0.32, 0.55, 0.78, 0.9999];
+
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('poz.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('poz.' + k, JSON.stringify(v)); } catch { /* ignore */ } } };
+
+export const G = {
+  mode: 'home', idx: 0, planet: null, song: null, time: 0, orbit: 1, orbitWant: 1, lon: 0, lat: 0.3, dist: 1, lightT: V().set(-0.6, 0.3, 0.6),
+  camP: V(), camF: V(), auto: store.get('auto', false), muted: store.get('muted', false), best: store.get('best', {}), store, tr, stage, sleigh, fx, input, sky,
+  paused: false, joyWant: 0, aurora: 0, gifts: [], drag: null, spin: 0, elapsed: 0,
+};
+
+// ------------------------------------------------------------------ planets
+
+function loadPlanet(song, lit) {
+  G.planet?.dispose(); G.song = song; G.planet = new Planet(stage, song, { edit: G.mode === 'compose' });
+  sky.biome(G.planet.biome); G.target = null;
+  G.planet.houses.forEach((h) => { h.target = h.lit = lit ? 1 : 0; });
+  U.uJoy.value = G.joyWant = lit ? 1 : 0; tr.isLit = (n) => G.planet.houses[n.i]?.target > 0.5;
+  tr.setSong(song, mod(tr.song ? 0 : 0, song.beats)); tr.level = lit ? 5 : 0; G.lonCam = undefined; slow = -2; frames = fpsT = 0;
+}
+G.loadPlanet = loadPlanet;
+tr.onNote = (n, lit) => {
+  const p = G.planet, h = p.houses[n.i]; if (!h) return;
+  p.pluckTine(n.step); p.hit(n.i, lit ? 1 : 0.5);
+  if (lit) { v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.9); fx.burst(v1, h.dir, h.tint, 5, 3.2, 0.75, 0.9, { grav: 2 }); if (Math.random() < 0.7) fx.emit(v1.x, v1.y, v1.z, h.dir.x * 2, h.dir.y * 2, h.dir.z * 2, SNOW, 1.6, 1.8, { soft: 1 }); }
+  if (G.mode === 'fly') ui.strip.ping(n.i, lit);
+};
+
+// ------------------------------------------------------------------ flow
+
+const level = () => { const f = G.planet.litCount / G.planet.houses.length; let l = 0; for (const x of LEVELS) if (f >= x) l++; return l; };
+
+export function home(idx = G.idx) {
+  G.mode = 'home'; G.idx = mod(idx, SONGS.length); G.paused = false; input.enabled = false; const s = SONGS[G.idx];
+  if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
+  G.orbitWant = 1; G.orbit = 1; sleigh.visible(false); clearDraught(); ui.home(s);
+}
+export function startFlight(song) {
+  G.mode = 'fly'; G.homeLit = false; G.paused = false; loadPlanet(song, false); tr.ghost = 1; tr.jump(-song.bar);
+  sleigh.visible(true); sleigh.place(dirOf(0.02, -0.35), v1.set(1, 0, 0)); G.camF.copy(sleigh.f); G.camP.copy(sleigh.p);
+  G.lightT.copy(sleigh.f).addScaledVector(UPY, 0.75).normalize();
+  G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.throwQ = 0; clearDraught(); G.nextDraught = 14;
+  ui.flight(song);
+}
+function finale() {
+  G.mode = 'finale'; input.enabled = false; G.orbitWant = 1; G.joyWant = 1; tr.level = 5; G.finT = 0; clearDraught(); stage.mEnd.uniforms.flash.value = 0.25;
+  const n = G.planet.houses.length, par = parOf(G.song), stars = 1 + (G.elapsed < par ? 1 : 0) + (G.inTime >= n * 0.25 ? 1 : 0);
+  const old = G.best[G.song.id]; const res = { stars, time: Math.round(G.elapsed), inTime: G.inTime, n, par };
+  if (!G.song.custom && (!old || stars > old.stars || (stars === old.stars && res.time < old.time))) { G.best[G.song.id] = res; store.set('best', G.best); }
+  G.result = res; ui.finale(G.song);
+}
+const parOf = (s) => Math.round(40 + s.notes.length * 1.35);
+function setPaused(p) { if (G.mode !== 'fly') return; G.paused = p; input.enabled = !p; tr.setRate(p ? 0.0001 : 1); ui.pause(p); }
+input.onPause = () => { if (G.mode === 'fly') setPaused(!G.paused); else if (G.mode === 'compose') ui.back?.(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'fly' && !G.paused) setPaused(true); tr.orch?.ctx.suspend(); } else if (!G.muted) tr.orch?.ctx.resume(); });
+Object.assign(G, { home, startFlight, finale, setPaused });
+
+// ------------------------------------------------------------------ sound
+
+G.sound = async () => {
+  if (G.soundP) { tr.orch?.ctx.resume(); return G.soundP; }
+  return (G.soundP = (async () => {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ctx.resume();
+    const o = new Orchestra(ctx); await o.load((k) => ui.loading(k)); o.startWind(); o.master.gain.value = G.muted ? 0 : 0.9; tr.attach(o); ui.loading(1);
+  })());
+};
+G.setMuted = (m) => { G.muted = m; store.set('muted', m); const o = tr.orch; if (o) o.master.gain.setTargetAtTime(m ? 0 : 0.9, o.ctx.currentTime, 0.05); };
+const snd = (inst, midi, vel, d) => tr.orch?.play(inst, midi, tr.orch.ctx.currentTime, vel, 1, d);
+
+// ------------------------------------------------------------------ gifts
+
+const giftMat = toyMaterial({ space: true });
+const giftGeos = [[PAL.ruby, PAL.gold], [PAL.sapphire, PAL.gold], [PAL.emerald, PAL.ruby], [PAL.magenta, PAL.gold], [PAL.cream, PAL.ruby]].map((c) => giftBox(...c));
+for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(giftGeos[i % 5], giftMat); m.visible = false; m.frustumCulled = false; stage.scene.add(m); G.gifts.push({ m, t: 1, on: false, from: V(), h: null }); }
+function throwGift(h) {
+  const g = G.gifts.find((x) => !x.on); if (!g) return;
+  h.claimed = true; g.h = h; g.t = 0; g.on = true; g.m.visible = true; g.from.set(0, 1.9, -0.6).applyMatrix4(sleigh.tilt.matrixWorld); G.thrown++; g.up = 4 + Math.random() * 2; g.dur = 0.36 + sleigh.pos.distanceTo(h.pos) * 0.014;
+  sleigh.look = 0; snd('whoosh', 0, 0.55, Math.random() * 4); return g;
+}
+function land(h) {
+  h.claimed = false; if (h.target > 0.5) return; h.target = 1; G.planet.hit(h.i, 1.15);
+  const N = G.song.beats, db = Math.abs(mod(tr.beatAt() - h.note.beat + N / 2, N) - N / 2), good = db < 0.75;
+  snd('box', h.note.midi, 0.95); snd('glock', h.note.midi + 12, good ? 1 : 0.55); snd('bells', 0, 0.8);
+  v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.8);
+  fx.burst(v1, h.dir, h.tint, good ? 46 : 26, 9, 1.0, 1.2, { grav: 9 }); fx.burst(v1, h.dir, SNOW, 9, 4, 2.4, 1.3, { soft: 1, grav: 1 });
+  if (good) { G.inTime++; G.streak++; fx.burst(v1, h.dir, GOLD, 30, 15, 1.3, 1.1, { grav: 5 }); ui.pop(G.streak > 1 ? t('combo', { n: G.streak }) : t('intime'), true); } else G.streak = 0;
+  const l = level(); if (l > G.lvl) { G.lvl = l; tr.level = l; if (l < 5) ui.toast(t('l' + l), l); snd('timp', 45, 0.5); }
+  G.joyWant = (l / 5) * 0.55; ui.count(G.planet.litCount, G.planet.houses.length);
+  if (G.planet.litCount === G.planet.houses.length) finale();
+}
+function updateGifts(dt) {
+  for (const g of G.gifts) {
+    if (!g.on) continue; g.t += dt / g.dur; const k = Math.min(1, g.t), h = g.h;
+    v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.75); v2.lerpVectors(g.from, v1, k).addScaledVector(h.dir, Math.sin(k * Math.PI) * g.up);
+    g.m.position.copy(v2); g.m.rotation.set(k * 7, k * 9, 0); g.m.scale.setScalar(0.85 * (1 - 0.45 * k * k)); if (Math.random() < 0.7) fx.emit(v2.x, v2.y, v2.z, 0, 0, 0, GOLD, 0.8, 0.5);
+    if (k >= 1) { g.on = false; g.m.visible = false; if (G.mode === 'fly') land(h); else h.claimed = false; }
+  }
+}
+
+// ------------------------------------------------------------------ the draught
+
+import { Draught } from './draught.js';
+const draught = new Draught(stage, G); G.draught = draught;
+function clearDraught() { draught.hide(); }
+
+// ------------------------------------------------------------------ camera
+
+const camPose = { p: V(), l: V(), u: V() }, orbPose = { p: V(), l: V(), u: V() };
+function flyPose(dt) {
+  const R = G.planet.R, s = sleigh; const a = innerWidth / innerHeight, tall = a < 0.8;
+  G.camF.addScaledVector(s.p, -G.camF.dot(s.p)).normalize(); G.camF.lerp(s.f, 1 - Math.exp(-4.2 * dt)).normalize();
+  const back = (tall ? 17 : 14.5) + s.boost * 2.5, high = (tall ? 12.5 : 10.6) - s.boost * 0.8, ahead = 9;
+  v1.crossVectors(s.p, G.camF).normalize(); q1.setFromAxisAngle(v1, -back / R); v2.copy(s.p).applyQuaternion(q1);
+  const ch = Math.max(s.alt + high, G.planet.height(v2) + 5); G.camH = damp(G.camH ?? ch, ch, 5, dt);
+  camPose.p.copy(v2).multiplyScalar(R + G.camH);
+  q1.setFromAxisAngle(v1, ahead / R); v3.copy(s.p).applyQuaternion(q1); camPose.l.copy(v3).multiplyScalar(R + 2.2);
+  camPose.u.copy(s.p).addScaledVector(v4.crossVectors(G.camF, s.p), s.bank * 0.16).normalize();
+}
+function orbitPose(dt, lonComb) {
+  const R = G.planet.R, a = innerWidth / innerHeight;
+  const follow = lonComb - (a > 1 ? 0.62 : 0.35) + (G.lonOff ?? 0);
+  if (G.lonCam === undefined) G.lonCam = follow;
+  let d = mod(follow - G.lonCam + Math.PI, TAU) - Math.PI; const k = G.mode === 'home' || G.mode === 'compose' ? 6 : 0.9; G.lonCam += d * (1 - Math.exp(-k * dt)) * (G.drag ? 0 : 1);
+  if (G.mode === 'compose' && !G.follow) { G.lonCam = G.lonFree ??= follow; }
+  const lat = G.lat, half = Math.tan((stage.camera.fov * Math.PI) / 360), fit = Math.min(1, a * (a > 1 ? 1 : 1.0));
+  const D = (R * 1.98) / (half * fit) * (G.zoom ?? 1);
+  dirOf(lat, G.lonCam, v1); orbPose.p.copy(v1).multiplyScalar(D); orbPose.l.set(0, 0, 0); orbPose.u.set(0, 1, 0);
+  G.orbD = D;
+}
+
+// ------------------------------------------------------------------ loop
+
+let last = performance.now(), slow = 0, fpsT = 0, frames = 0;
+/** Little pilot: the nearest dark house, preferring the ones ahead. */
+function nextGoal() {
+  let best = null, bs = 1e9; const s = sleigh;
+  for (const h of G.planet.houses) { if (h.target > 0.5 || h.claimed) continue; v1.copy(h.dir).sub(s.p); const d = v1.length() * G.planet.R - v1.dot(s.f) * G.planet.R * 0.5; if (d < bs) { bs = d; best = h; } }
+  return best;
+}
+function pickTarget() {
+  let best = null, bs = 1e9; const s = sleigh, R = G.planet.R;
+  for (const h of G.planet.houses) {
+    if (h.target > 0.5 || h.claimed) continue; const d = h.dir.distanceTo(s.p) * R; if (d > REACH) continue;
+    v1.copy(h.dir).sub(s.p); const front = v1.dot(s.f) * R; if (front < -5) continue; const sc = d - front * 0.35; if (sc < bs) { bs = sc; best = h; }
+  }
+  return best;
+}
+export function frame(dt) {
+  G.time += dt; U.uTime.value = G.time; const p = G.planet; if (!p) return;
+  tr.tick(); const beat = tr.beatAt(), lonComb = (beat / G.song.beats) * TAU;
+  const inp = input.read();
+  if (G.mode === 'fly' && !G.paused) {
+    G.elapsed += dt; let steer = inp.steer;
+    const goal = G.auto ? G.target ?? nextGoal() : null;
+    if (goal) { v1.copy(goal.dir).sub(sleigh.p); const side = v1.dot(sleigh.side) * p.R; steer = clamp(steer + clamp((v1.dot(sleigh.f) < 0 ? Math.sign(side || 1) * 0.8 : side * 0.12), -0.8, 0.8) * (1 - Math.abs(inp.steer)), -1, 1); }
+    // the poles are only scenery: nudge the sleigh back towards the staff
+    const la = latOf(sleigh.p), over = Math.abs(la) - 0.82; if (over > 0) { const out = sleigh.f.y * Math.sign(la); if (out > -0.1) { const east = sleigh.f.x * sleigh.p.z - sleigh.f.z * sleigh.p.x > 0 ? 1 : -1; steer = clamp(steer + east * Math.sign(la) * clamp(over * 9 * (0.4 + out), 0, 1.2), -1, 1); } }
+    sleigh.update(dt, G.time, p, steer, inp.throttle, inp.boost, CRUISE);
+    G.target = pickTarget();
+    if (G.auto && G.target && !G.gifts.some((g) => g.on && g.t < 0.8)) { const d = G.target.dir.distanceTo(sleigh.p) * p.R; if (d < 8) throwGift(G.target); }
+    for (let i = 0; i < Math.min(inp.throws, 2); i++) { if (draught.shoo()) continue; const h = pickTarget(); if (h) throwGift(h); else { snd('bells', 0, 0.9); } }
+    if (sleigh.boost > 0.4 && Math.random() < 0.8) { v1.set((Math.random() - 0.5) * 1.6, 0.3, -2).applyMatrix4(sleigh.tilt.matrixWorld); fx.emit(v1.x, v1.y, v1.z, 0, 0, 0, GOLD, 0.7, 0.7); }
+    draught.update(dt, G.time); ui.hud(G);
+    p.lantern = sleigh.lantern;
+  } else if (G.mode === 'finale') {
+    G.finT += dt; sleigh.update(dt, G.time, p, 0.12, 0, false, CRUISE * 0.7); p.lantern = sleigh.lantern; G.target = null;
+    if (Math.random() < dt * 2.6 && G.finT < 40) { dirOf((Math.random() - 0.3) * 1.2, G.lonCam + (Math.random() - 0.5) * 1.9, v1); v2.copy(v1).multiplyScalar(p.R + 26 + Math.random() * 14); const c = p.houses[Math.floor(Math.random() * p.houses.length)].tint; fx.burst(v2, v1, c, 60, 17, 5.5, 1.9, { grav: 7, drag: 1.1 }); snd('brush', 0, 0.35, -9); }
+    if (G.finT > 5 && !G.shown) { G.shown = true; ui.result(G.result, G.song); }
+  } else { p.lantern = null; G.target = null; }
+  if (G.mode !== 'finale') G.shown = false;
+  updateGifts(dt); fx.update(dt);
+  U.uJoy.value = damp(U.uJoy.value, G.joyWant, 0.8, dt); G.aurora = damp(G.aurora, G.joyWant > 0.9 ? 1 : G.joyWant * 0.35, 0.7, dt);
+  stage.mEnd.uniforms.flash.value *= Math.exp(-dt * 3);
+  p.houseMat.uniforms.uBig.value = 1 + 0.75 * smooth(0.3, 1, G.orbit); p.groundMat.uniforms.uMoonAmt.value = lerp(0.5, 0.3, G.orbit);
+  p.update(dt, G.time, lonComb, G.mode === 'fly' ? G.target : null);
+  ui.frame?.(dt, beat);
+
+  // camera: slide between the chase view and the view from space
+  const sp = G.mode === 'finale' ? 0.75 : 1.5; G.orbit = G.orbitWant > G.orbit ? Math.min(1, G.orbit + dt * sp * 0.42) : Math.max(0, G.orbit - dt * sp * 0.42);
+  const k = smooth(0, 1, G.orbit), cam = stage.camera, fly = G.mode === 'fly' || G.mode === 'finale';
+  if (fly && k < 1) flyPose(dt); orbitPose(dt, lonComb);
+  if (!fly || k >= 1) { cam.position.copy(orbPose.p); v3.copy(orbPose.l); cam.up.copy(orbPose.u); }
+  else {
+    const r = lerp(camPose.p.length(), orbPose.p.length(), k * k * (3 - 2 * k)); v1.copy(camPose.p).normalize().lerp(v2.copy(orbPose.p).normalize(), k).normalize(); cam.position.copy(v1).multiplyScalar(r);
+    v3.lerpVectors(camPose.l, orbPose.l, k); cam.up.lerpVectors(camPose.u, orbPose.u, k).normalize();
+  }
+  cam.lookAt(v3); const fov = lerp(60 + sleigh.boost * 9, 42, k); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; }
+  // leave room for the words next to the planet
+  const off = G.viewOff ?? [0, 0]; G.vo = [damp(G.vo?.[0] ?? off[0], off[0] * k, 5, dt), damp(G.vo?.[1] ?? off[1], off[1] * k, 5, dt)];
+  cam.setViewOffset(innerWidth, innerHeight, -G.vo[0] * innerWidth, -G.vo[1] * innerHeight, innerWidth, innerHeight);
+  cam.updateMatrixWorld();
+
+  // moonlight: carried along with the sleigh so that shadows never spin when you turn
+  if (k < 0.999) G.lightT.addScaledVector(sleigh.p, -G.lightT.dot(sleigh.p)).normalize();
+  v1.copy(sleigh.p).multiplyScalar(0.62).addScaledVector(G.lightT, 0.78).normalize();
+  v2.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(-0.62).addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 1), 0.62).addScaledVector(v3.setFromMatrixColumn(cam.matrixWorld, 2), 0.55).normalize();
+  U.uLight.value.lerpVectors(v1, v2, k).normalize();
+  if (k > 0.5) stage.aimLight(v1.set(0, 0, 0), p.R + 26, U.uLight.value); else stage.aimLight(v1.copy(sleigh.p).multiplyScalar(p.R).addScaledVector(G.camF, 22), 52, U.uLight.value);
+  U.uFog.value = lerp(0.0105, 0, smooth(0, 0.35, k)) * (p.biome.storm ? 1.35 : 1);
+  const up = v2.copy(cam.position).normalize().lerp(v4.setFromMatrixColumn(cam.matrixWorld, 1), k).normalize();
+  if (!fly) sky.dome.rotation.y = G.lonCam; else sky.dome.rotation.y = 0;
+  const md = k > 0.5 ? v3.setFromMatrixColumn(cam.matrixWorld, 2).negate().addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 0), -0.52 * Math.min(1.4, cam.aspect) * 0.8).addScaledVector(v1.setFromMatrixColumn(cam.matrixWorld, 1), 0.24).normalize() : v3.copy(U.uLight.value);
+  sky.update(dt, cam, up, md, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, 70, k) });
+  stage.mEnd.uniforms.tilt.value = lerp(1, 0.0, k);
+  if (tr.orch) tr.orch.setWind(G.mode === 'fly' && !G.paused ? 0.35 + sleigh.boost * 0.6 + (p.biome.storm ? 0.25 : 0) : 0.12, 0.2 + sleigh.boost * 0.7);
+  stage.render(G.time);
+}
+function loop(now) {
+  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, raw);
+  if (G.freeze) return;
+  // adapt the resolution to the machine
+  frames++; fpsT += raw; if (fpsT > 2) { const f = frames / fpsT; frames = fpsT = 0; G.fps = f; if (document.visibilityState === 'visible' && !G.lockQ) { if (f < 45 && stage.scale > 0.55) { if (++slow > 1) { stage.scale = Math.max(0.55, stage.scale - 0.15); stage.resize(); slow = 0; } } else slow = 0; } }
+  frame(dt);
+}
+addEventListener('resize', () => { stage.resize(); ui.layout(); });
+
+// ------------------------------------------------------------------ turning the planet by hand
+
+canvas.addEventListener('pointerdown', (e) => { if (G.mode !== 'home' && G.mode !== 'finale') return; G.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0 }; tr.setManual(true); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  const d = G.drag; if (!d || d.id !== e.pointerId) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
+  const ang = (-dx / Math.min(innerWidth, innerHeight)) * 2.6; tr.crank((ang / TAU) * G.song.beats); G.lonCam += ang; G.lat = clamp(G.lat + dy * 0.004, -0.6, 1.1);
+});
+const drop = (e) => { if (G.drag?.id !== e.pointerId) return; G.drag = null; tr.setManual(false); };
+canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
+
+const ui = new UI(G); G.ui = ui;
+stage.setQuality(store.get('quality', 1)); 
+home(store.get('last', 0)); ui.boot();
+window.__G = G; window.__frame = frame;
+requestAnimationFrame(loop);
+export { buildCustom };

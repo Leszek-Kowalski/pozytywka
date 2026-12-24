@@ -1,0 +1,289 @@
+import * as THREE from 'three';
+import { U, LIGHTING, toyMaterial, toyInstances, Builder } from './gfx.js';
+import * as M from './models.js';
+import { STEP_DEG, MID_STEP } from './songs.js';
+import { TAU, clamp, lerp, damp, smooth, rng, dirOf, lonOf, latOf, standAt, noise3, mod } from './util.js';
+
+const P = M.PAL;
+export const BIOME = {
+  pines: { fog: '#24377a', shade: '#1b2358', sky: '#4256ad', moon: '#b4c4ff', snow: '#dfe8ff', top: '#0b1030', horizon: '#3e56a8', trees: [[P.pine, P.pine2]], density: 1, peaks: 5,
+    short: () => [M.cottage('#b5532f', P.emerald), M.cottage(P.cream, P.ruby, '#ffffff'), M.cottage('#8b4a2b', P.sapphire)], long: () => [M.tallHouse(P.ruby, '#5a2a2a'), M.tallHouse('#d9912f', P.emerald)] },
+  szopka: { fog: '#432a70', shade: '#26184e', sky: '#6a48a8', moon: '#d8baff', snow: '#eadfff', top: '#120a2e', horizon: '#6b3f93', trees: [['#2a5a78', '#357090']], density: 0.7, peaks: 3,
+    short: () => [M.szopka(P.ruby, P.sapphire, P.gold), M.szopka(P.emerald, P.magenta, P.gold), M.szopka(P.sapphire, P.ruby, P.emerald)], long: () => [M.szopka(P.magenta, P.emerald, P.gold, true), M.szopka(P.sapphire, P.ruby, P.gold, true)] },
+  meadow: { fog: '#1c4668', shade: '#122c4c', sky: '#357a98', moon: '#bfe6ee', snow: '#dcf0f4', top: '#071a30', horizon: '#2f7088', trees: [['#2f7a68', '#3a8a70']], density: 0.45, peaks: 1.5, round: true, sheep: true,
+    short: () => [M.cottage('#f1ead6', '#a8672f', P.sky), M.khata(P.sky), M.cottage('#dfeaf0', P.emerald, P.gold)], long: () => [M.chapel('#f1ead6', '#a8672f')] },
+  alps: { fog: '#16285e', shade: '#121a46', sky: '#3450a8', moon: '#c8d6ff', snow: '#e6eeff', top: '#060a22', horizon: '#27428f', trees: [['#1b4f52', '#246060']], density: 1.1, peaks: 13,
+    short: () => [M.cottage('#8b5a34', '#4a2a20'), M.cottage('#f4efe2', '#7a3b22', '#8b5a34')], long: () => [M.chapel('#f7f4ec', P.ruby), M.tallHouse('#f0dfc0', '#7a3b22'), M.chapel('#f7f4ec', '#3f6e8c')] },
+  tatry: { fog: '#5a2d56', shade: '#2e1a44', sky: '#9a4a6a', moon: '#ffcfae', snow: '#ffe9e2', top: '#1a0f33', horizon: '#c2614e', trees: [['#2a5148', '#356152']], density: 1, peaks: 15,
+    short: () => [M.highland(P.cream), M.highland(P.ruby), M.highland(P.sky)], long: () => [M.highland(P.gold, true)] },
+  blizzard: { fog: '#33506a', shade: '#1a2c42', sky: '#4f7d92', moon: '#cfeaf0', snow: '#e0eef0', top: '#0a1822', horizon: '#527f8c', trees: [['#23514c', '#2d625a']], density: 0.8, peaks: 7, storm: 1,
+    short: () => [M.khata(P.sapphire), M.khata(P.ruby), M.khata(P.emerald)], long: () => [M.khata(P.gold, true), M.chapel('#f4f1e6', P.emerald)] },
+};
+
+const TINTS = ['#ff6a3c', '#ff7d3a', '#ff9440', '#ffa648', '#ffb84e', '#ffc552', '#ffd060', '#ffd878', '#ffcf8a', '#ffb98a', '#ffa294', '#ff8fa8', '#f98fc0', '#ee94d8', '#dd9cf0'].map((c) => new THREE.Color(c));
+export const tintOf = (step) => TINTS[clamp(step + 1, 0, 14)];
+
+const GLOW_W = 1024, GLOW_H = 512;
+export const CLEF = [[0.1, 1.3], [-0.7, 1.9], [-0.5, 3.1], [0.5, 3.6], [1.6, 2.9], [1.8, 1.4], [0.9, 0.1], [-0.7, 0], [-2.1, 1.2], [-2.2, 3.2], [-1.1, 5.2], [0.4, 6.8], [1.2, 8.6], [1.0, 10.4], [0.3, 11.2], [-0.4, 10], [-0.4, 8], [0.1, 4.5], [0.6, 1], [0.9, -1.6], [0.4, -3], [-0.8, -3.2], [-1.4, -2.4]];
+
+export class Planet {
+  constructor(stage, song, { edit = false } = {}) {
+    this.stage = stage; this.song = song; this.R = song.R; this.edit = edit;
+    this.group = new THREE.Group(); stage.scene.add(this.group);
+    this.biome = BIOME[song.biome];
+    this.mat = toyMaterial(); this.houseMat = toyMaterial(); this.disposables = [this.mat, this.houseMat];
+    this.seed = [...song.id + song.biome].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
+    this.vibe = new Float32Array(15);
+    this.makeGround(); this.makeGlow(); this.makeHouses(); this.makeScenery(); this.makeComb(); this.makeClef(); this.makeKey();
+    this.applyBiome();
+  }
+  applyBiome() {
+    const b = this.biome;
+    U.uFogCol.value.set(b.fog); U.uShade.value.set(b.shade); U.uSky.value.set(b.sky); U.uMoon.value.set(b.moon);
+    U.uGlow.value = this.glowRT.texture;
+  }
+  /** terrain height above R for a unit direction */
+  height(d) {
+    const b = this.biome, al = Math.abs(latOf(d));
+    const k = this.R / 60;
+    let h = (noise3(d.x * 4 * k + 9, d.y * 4 * k, d.z * 4 * k) - 0.5) * 1.7;
+    const m = smooth(0.74, 1.02, al) * (1 - smooth(1.2, 1.42, al));
+    if (m > 0) { const n = noise3(d.x * 7 * k, d.y * 7 * k + 30, d.z * 7 * k); const rid = 1 - Math.abs(n * 2 - 1); h += m * b.peaks * (0.25 + rid * rid * 1.1); }
+    return h - smooth(1.36, 1.48, al) * 1.2;
+  }
+  makeGround() {
+    const g = new THREE.IcosahedronGeometry(1, 56), p = g.attributes.position, d = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); const r = this.R + this.height(d); p.setXYZ(i, d.x * r, d.y * r, d.z * r); }
+    // smooth normals by finite differences, because the icosphere is not indexed
+    const nn = g.attributes.normal, a = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), q = new THREE.Vector3(), e = 0.012;
+    const at = (v, out) => { out.copy(v).normalize(); return out.multiplyScalar(this.R + this.height(out)); };
+    const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), cache = new Map();
+    for (let i = 0; i < p.count; i++) {
+      d.fromBufferAttribute(p, i); const id = `${d.x.toFixed(2)},${d.y.toFixed(2)},${d.z.toFixed(2)}`;
+      let r = cache.get(id);
+      if (!r) {
+        d.normalize(); t1.set(d.z, 0, -d.x); if (t1.lengthSq() < 1e-5) t1.set(1, 0, 0); t1.normalize(); t2.crossVectors(d, t1);
+        at(d, p0); at(q.copy(d).addScaledVector(t1, e), p1); at(q.copy(d).addScaledVector(t2, e), p2);
+        a.crossVectors(p1.sub(p0), p2.sub(p0)).normalize(); r = [a.x, a.y, a.z]; cache.set(id, r);
+      }
+      nn.setXYZ(i, r[0], r[1], r[2]);
+    }
+    this.groundMat = new THREE.ShaderMaterial({
+      uniforms: { ...U, uSnow: { value: new THREE.Color(this.biome.snow) }, uMoonAmt: { value: 0.5 }, uBars: { value: this.song.beats / this.song.bar }, uR: { value: this.R }, uGrid: { value: 0 }, uCols: { value: this.song.beats * 2 }, uTarget: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      vertexShader: 'varying vec3 vN, vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: /* glsl */`
+        precision highp float; varying vec3 vN, vW; uniform vec3 uSnow; uniform float uMoonAmt, uBars, uR, uGrid, uCols; uniform vec4 uTarget;
+        ${LIGHTING}
+        float line(float x, float w, float f){ f = min(f,.2); return (1.-smoothstep(w, w+f*1.5, abs(x)))*smoothstep(.2,.08,f); }
+        void main(){
+          vec3 d = normalize(vW), n = normalize(vN), v = normalize(cameraPosition-vW);
+          float dist = distance(cameraPosition,vW);
+          float gr = vnoise(vW*1.3)*.6+vnoise(vW*4.1)*.4;
+          vec3 nn = normalize(n + (vec3(vnoise(vW*2.2),vnoise(vW*2.2+7.),vnoise(vW*2.2+13.))-.5)*.28);
+          float sh = shadowAt(vW, n);
+          float nl = clamp(dot(nn,uLight)*.75+.25,0.,1.)*mix(.12,1.,sh);
+          float up = dot(nn,d);
+          vec3 snow = uSnow*(.93+.1*gr);
+          float steep = smoothstep(.86,.62,dot(n,d));
+          snow = mix(snow, vec3(.30,.33,.52), steep*.75);
+          vec3 light = uShade*.62 + uSky*.24*up + uMoon*nl*uMoonAmt;
+          vec3 g = glowAt(d);
+          // the staff, pressed into the snow like sledge tracks
+          float lat = asin(d.y)*180./PI, st = lat/${STEP_DEG.toFixed(2)}+${MID_STEP.toFixed(1)};
+          float s2 = st*.5; float ln = fract(s2+.5)-.5;
+          float inStaff = step(1.5,st)*step(st,10.5);
+          float hw = .16/(uR*${((STEP_DEG * Math.PI) / 180 * 2).toFixed(4)});
+          float staff = line(ln,hw,fwidth(s2))*inStaff;
+          float lon = atan(d.x,d.z)/(2.*PI)*uBars; float bl = (fract(lon+.5)-.5);
+          float bw = .13/(2.*PI*uR*cos(asin(d.y))/uBars);
+          float bar = line(bl,bw,fwidth(lon))*step(1.95,st)*step(st,10.05);
+          float mark = max(staff,bar);
+          float wake = clamp(max(max(g.r,g.g),g.b)*1.2,0.,1.);
+          snow *= 1.-mark*.42*(1.-.5*wake);
+          vec3 c = snow*(light + g*2.5);
+          c += mark*uWarm*(.05+.55*wake + .35*uJoy);
+          if(uGrid>.01){
+            float cx = atan(d.x,d.z)/(2.*PI)*uCols; 
+            float dotm = (1.-smoothstep(.1,.16,length(vec2(fract(cx+.5)-.5,(fract(st+.5)-.5)*1.7))))*step(-1.5,st)*step(st,13.5);
+            c += uGrid*dotm*uSky*1.1;
+          }
+          // the comb's line of light and its warm wake
+          vec3 cd = uCombDir; float ahead = dot(d, vec3(cd.z,0.,-cd.x)); float side = dot(vec3(d.x,0.,d.z),cd);
+          if(side>0.){ float along = ahead*uR; float band = step(abs(lat),46.);
+            c += band*uWarm*(exp(-along*along*5.)*1.1 + step(along,0.)*exp(along*.28)*.20); }
+          // target ring
+          if(uTarget.w>.01){ float a = distance(d*uR, uTarget.xyz*uR); float rr = 3.1+.25*sin(uTime*6.); c += uTarget.w*uWarm*(exp(-pow((a-rr)*4.,2.))*1.3+exp(-a*.7)*.25); }
+          // glitter
+          vec3 cell = floor(vW*5.5); float h = hash31(cell); vec3 gn = normalize(hash33(cell+3.)-.5+n*.6);
+          float spark = pow(max(dot(gn,normalize(uLight+v)),0.),60.)*step(.86,h)*smoothstep(75.,8.,dist);
+          c += spark*(uMoon*2.6*sh + g*7.);
+          c += uSky*pow(1.-max(dot(n,v),0.),4.)*.45;
+          c = applyFog(c, dist);
+          gl_FragColor = vec4(c,1.);
+        }`,
+    });
+    this.ground = new THREE.Mesh(g, this.groundMat); this.ground.frustumCulled = false; this.group.add(this.ground);
+  }
+  /** Light pools are painted into an equirectangular map every frame, so the snow answers each note. */
+  makeGlow() {
+    this.glowRT = new THREE.WebGLRenderTarget(GLOW_W, GLOW_H, { type: THREE.HalfFloatType, depthBuffer: false });
+    this.glowRT.texture.wrapS = THREE.RepeatWrapping; this.glowRT.texture.generateMipmaps = false;
+    this.glowScene = new THREE.Scene(); this.glowCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+    const q = new THREE.PlaneGeometry(2, 2), n = this.song.notes.length * 2 + 2;
+    const g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.attributes.position = q.attributes.position;
+    this.gPos = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.gCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    this.gPos.setUsage(THREE.DynamicDrawUsage); this.gCol.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('gp', this.gPos); g.setAttribute('gc', this.gCol); g.instanceCount = n;
+    const m = new THREE.ShaderMaterial({
+      vertexShader: 'attribute vec4 gp; attribute vec3 gc; varying vec2 q; varying vec3 c; void main(){ q = position.xy; c = gc; gl_Position = vec4((gp.xy+position.xy*gp.zw)*2.-1.,0.,1.); }',
+      fragmentShader: 'varying vec2 q; varying vec3 c; void main(){ float r = length(q); float a = max(0.,1.-r); a = a*a*(.45+.55*a*a)+.35*exp(-r*r*22.); a *= smoothstep(1.,.8,r); gl_FragColor = vec4(c*a,1.); }',
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, transparent: true,
+    });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.glowScene.add(mesh); this.glowGeo = g;
+  }
+  makeHouses() {
+    const { notes } = this.song, r = rng(this.seed), b = this.biome;
+    const S = b.short(), L = b.long(), kinds = [...S, ...L], buckets = kinds.map(() => []);
+    this.houses = notes.map((n, i) => {
+      const long = n.dur >= 2 || (n.dur >= 1.5 && this.song.bpm < 100);
+      const k = long ? S.length + Math.floor(r() * L.length) : (n.step + (r() < 0.3 ? 1 : 0) + 7) % S.length;
+      const dir = dirOf(n.lat, n.lon), h = this.height(dir);
+      const size = long ? 1.12 : n.dur >= 1 ? 1.0 : 0.82;
+      const hs = { i, note: n, dir, r: this.R + h - 0.1, yaw: (r() - 0.5) * 1.1 + (r() < 0.25 ? Math.PI / 2 : 0), size, lit: 0, target: 0, pulse: 0, kind: k, slot: buckets[k].length, tint: tintOf(n.step), pos: dir.clone().multiplyScalar(this.R + h), top: (long ? 5 : 3.4) * size, seed: r(), grow: 1 };
+      buckets[k].push(hs); return hs;
+    });
+    this.houseMeshes = kinds.map((g, k) => {
+      const m = toyInstances(g, Math.max(1, buckets[k].length), this.houseMat); m.count = buckets[k].length; g.dispose();
+      buckets[k].forEach((h, j) => { m.setMatrixAt(j, standAt(h.dir, h.r, h.yaw, h.size)); m.state.setXYZ(j, 0, 0, h.seed); m.tint.setXYZ(j, h.tint.r, h.tint.g, h.tint.b); });
+      this.group.add(m); return m;
+    });
+    const sg = M.paperStar(); this.stars = toyInstances(sg, Math.max(1, notes.length), this.mat); this.stars.count = notes.length; this.group.add(this.stars); this.stage.noShadow.push(this.stars);
+  }
+  makeScenery() {
+    const r = rng(this.seed + 99), b = this.biome, d = new THREE.Vector3(), R = this.R;
+    const near = (d, u) => this.houses.some((h) => h.dir.distanceTo(d) * R < u);
+    const spots = [];
+    const want = Math.round(620 * b.density * (R / 60) ** 2);
+    for (let i = 0; i < want * 5 && spots.length < want; i++) {
+      d.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); if (d.lengthSq() > 1 || d.lengthSq() < 0.01) continue; d.normalize();
+      const lat = Math.abs(latOf(d)); if (lat > 1.34) continue;
+      const cl = noise3(d.x * 5 + 50, d.y * 5, d.z * 5);
+      if (cl < (lat > 0.62 ? 0.36 : 0.56)) continue;
+      if (near(d, 3.3)) continue;
+      spots.push({ dir: d.clone(), s: 0.7 + r() * 0.75, yaw: r() * TAU, seed: r() });
+    }
+    const put = (geo, list, opt = {}) => {
+      const m = toyInstances(geo, Math.max(1, list.length), this.mat); m.count = list.length; geo.dispose();
+      list.forEach((t, j) => { m.setMatrixAt(j, standAt(t.dir, R + this.height(t.dir) - 0.12, t.yaw, t.s)); m.state.setXYZ(j, opt.lit ?? 0, 0, t.seed); m.tint.setXYZ(j, 1, 0.8, 0.45); });
+      this.group.add(m); return m;
+    };
+    this.trees = spots; const half = b.round ? spots.filter((_, i) => i % 3) : [];
+    const pines = b.round ? spots.filter((_, i) => !(i % 3)) : spots;
+    this.treeSets = [[put(M.pine(...b.trees[0]), pines), pines]];
+    if (half.length) this.treeSets.push([put(M.roundTree(b.trees[0][1]), half), half]);
+    for (const t of spots) t.near = this.houses.filter((h) => h.dir.distanceTo(t.dir) * R < 15);
+    // dancers: snowmen or sheep, who hop when the comb passes over them
+    const free = (n, u, latMax) => { const out = []; for (let i = 0; i < 4000 && out.length < n; i++) { const la = (r() * 2 - 1) * latMax; dirOf(la, r() * TAU, d); if (near(d, u) || out.some((o) => o.dir.distanceTo(d) * R < 5)) continue; out.push({ dir: d.clone(), s: 0.85 + r() * 0.3, yaw: r() * TAU, seed: r(), hop: 0, lon: 0 }); out.at(-1).lon = lonOf(d); } return out; };
+    this.dancers = free(b.sheep ? 26 : 14, 3, 0.6);
+    this.dancerMesh = put(b.sheep ? M.sheep() : M.snowman(), this.dancers);
+    if (b.sheep) put(M.haystack(), free(14, 3.4, 0.65));
+    if (b.peaks > 6) put(M.rock(), free(24, 4, 1.1).map((o) => ({ ...o, s: o.s * 1.3 })));
+    // lamp posts mark the bar lines at the edges of the staff
+    const lamps = [], bars = this.song.beats / this.song.bar;
+    for (let i = 0; i < bars; i++) for (const st of [1, 11]) lamps.push({ dir: dirOf(((st - MID_STEP) * STEP_DEG * Math.PI) / 180, (i / bars) * TAU), s: 0.9, yaw: 0, seed: r(), lon: (i / bars) * TAU });
+    this.lamps = lamps; this.lampMesh = put(M.lamp(), lamps);
+  }
+  makeComb() {
+    const R = this.R; this.comb = new THREE.Group(); this.combMat = toyMaterial(); this.disposables.push(this.combMat);
+    const b = new Builder(), m = { metal: 1 }, r = R + 20;
+    const arc = (r, t, w, a0, a1, n) => { for (let i = 0; i < n; i++) { const a = lerp(a0, a1, (i + 0.5) / n); b.push(0, Math.sin(a) * r, Math.cos(a) * r, -a, 0, 0).box(w, (Math.abs(a1 - a0) * r) / n * 1.03, t, P.brass, m).pop(); } };
+    arc(r, 1.7, 1.5, -0.84, 0.84, 34); arc(r + 1.05, 0.4, 2.6, -0.84, 0.84, 34);
+    arc(r, 1.0, 0.9, 0.84, Math.PI / 2, 12); arc(r, 1.0, 0.9, -0.84, -Math.PI / 2, 12);
+    for (let i = -7; i <= 7; i++) { const a = i * 0.105 + 0.05; b.push(0, Math.sin(a) * r, Math.cos(a) * r, -a, 0, 0).cyl(0.26, 0.26, 1.0, P.gold, { rot: [0, 0, Math.PI / 2], at: [0, 0, 0], seg: 8, metal: 0.8 }).pop(); }
+    this.comb.add(new THREE.Mesh(b.build(), this.combMat));
+    this.tines = [];
+    for (let s = -1; s <= 13; s++) {
+      const a = ((s - MID_STEP) * STEP_DEG * Math.PI) / 180, t = new Builder(), L = 8.6;
+      t.box(0.6, 0.95, L, P.brass, { at: [0, 0, -L / 2], ...m }).box(0.8, 0.7, 1.0, P.cream, { at: [0, 0, -L + 0.2], metal: 0.4 });
+      const mesh = new THREE.Mesh(t.build(), toyMaterial()); this.disposables.push(mesh.material);
+      mesh.position.set(0, Math.sin(a) * (r - 0.6), Math.cos(a) * (r - 0.6)); mesh.rotation.x = -a; mesh.userData.a = a;
+      this.comb.add(mesh); this.tines.push(mesh);
+    }
+    // a thin curtain of light under the tines
+    const cg = new THREE.PlaneGeometry(1, 1, 60, 1), cp = cg.attributes.position, cu = cg.attributes.uv;
+    for (let i = 0; i < cp.count; i++) { const a = lerp(-0.72, 0.72, cu.getX(i)), rr = lerp(R - 1, R + 9, cu.getY(i)); cp.setXYZ(i, 0, Math.sin(a) * rr, Math.cos(a) * rr); }
+    this.curtain = new THREE.Mesh(cg, new THREE.ShaderMaterial({
+      uniforms: { ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec2 u; uniform vec3 uWarm; uniform float uTime, uJoy; void main(){ float e = smoothstep(0.,.12,u.x)*smoothstep(1.,.88,u.x); float s = .7+.3*sin(u.x*90.+uTime*1.5)*sin(u.x*37.-uTime); gl_FragColor = vec4(uWarm*e*s*pow(max(0.,1.-u.y),2.2)*(.20+.12*uJoy),1.); }',
+    }));
+    this.curtain.frustumCulled = false; this.stage.noShadow.push(this.curtain); this.comb.add(this.curtain);
+    this.comb.traverse((o) => (o.frustumCulled = false));
+    this.group.add(this.comb);
+  }
+  makeClef() {
+    const R = this.R, u = (STEP_DEG * Math.PI) / 180, back = (-1.35 * 6.6) / R;
+    const curve = new THREE.CatmullRomCurve3(CLEF.map(([x, y]) => { const d = dirOf((y + 2 - MID_STEP) * u, back + x * u * 0.62); return d.multiplyScalar(R + this.height(d) + 0.12); }));
+    const b = new Builder(); b.add(new THREE.TubeGeometry(curve, 160, 0.42, 6), P.brass, { metal: 1 });
+    const e = dirOf((-2.4 + 2 - MID_STEP) * u, back - 1.2 * u * 0.62); b.ball(1.0, P.brass, { at: e.multiplyScalar(R + this.height(e) + 0.1).toArray(), metal: 1 });
+    this.clef = new THREE.Mesh(b.build(), this.mat); this.group.add(this.clef);
+  }
+  makeKey() {
+    const s = this.R * 0.5;
+    this.key = new THREE.Mesh(M.key(s), this.combMat); this.key.position.y = this.R - 1.5 + 0; this.key.scale.setScalar(1);
+    this.hub = new THREE.Mesh(M.hub(s), this.combMat); this.hub.position.y = -this.R + 1;
+    this.group.add(this.key, this.hub);
+  }
+  setLit(i, v = 1) { this.houses[i].target = v; }
+  hit(i, amt = 1) { this.houses[i].pulse = amt; const t = this.houses[i].note.step + 1; if (this.vibe[t] !== undefined) this.vibe[t] = 1; }
+  pluckTine(step) { this.vibe[clamp(step + 1, 0, 14)] = 1; }
+  get litCount() { return this.houses.reduce((a, h) => a + (h.target > 0.5 ? 1 : 0), 0); }
+
+  update(dt, time, lonComb, target) {
+    const m4 = this._m4 ??= new THREE.Matrix4(), v = this._v ??= new THREE.Vector3();
+    this.comb.rotation.y = lonComb; U.uCombDir.value.set(Math.sin(lonComb), 0, Math.cos(lonComb));
+    this.key.rotation.y = lonComb * 2;
+    this.tines.forEach((t, i) => {
+      this.vibe[i] *= Math.exp(-dt * 4.2); const a = this.vibe[i];
+      t.rotation.z = Math.sin(time * 62) * a * 0.02; t.position.x = Math.sin(time * 58) * a * 0.32; t.rotation.y = Math.sin(time * 58) * a * 0.035;
+      t.material.uniforms.uTint.value.setRGB(1, 0.8, 0.5);
+    });
+    let gi = 0; const gp = this.gPos.array, gc = this.gCol.array;
+    for (const h of this.houses) {
+      h.lit = damp(h.lit, h.target, h.target > h.lit ? 5 : 2.5, dt); h.pulse *= Math.exp(-dt * 3.4);
+      const mesh = this.houseMeshes[h.kind]; mesh.state.setXYZ(h.slot, h.lit, h.pulse * h.lit + (h.lit < 0.5 ? h.pulse * 0.25 : 0), h.seed);
+      if (h.grow < 1) { h.grow = Math.min(1, h.grow + dt * 3.2); const e = h.grow, s = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2; mesh.setMatrixAt(h.slot, standAt(h.dir, h.r, h.yaw, h.size * Math.max(0.01, s), m4)); mesh.instanceMatrix.needsUpdate = true; }
+      // hovering star over each dark house
+      const s = (1 - h.lit) * (target === h ? 1.5 : 1) * (this.edit ? 0 : 1);
+      v.copy(h.dir); standAt(v, h.r + h.top + 1.3 + Math.sin(time * 2 + h.seed * 9) * 0.25, time * 1.4 + h.seed * 9, Math.max(0.001, s * 0.9), m4); this.stars.setMatrixAt(h.i, m4);
+      this.stars.state.setXYZ(h.i, 1, 0, h.seed);
+      const big = this.houseMat.uniforms.uBig.value, power = h.lit * (0.62 + 1.9 * h.pulse), rad = ((6.2 + 3.2 * h.pulse) * (0.45 + 0.55 * big)) / this.R;
+      const u = mod(h.note.lon / TAU, 1), w = h.note.lat / Math.PI + 0.5, ru = rad / TAU / Math.cos(h.note.lat), rv = rad / Math.PI;
+      for (const o of [0, u > 0.5 ? -1 : 1]) { gp.set([u + o, w, ru, rv], gi * 4); gc.set([h.tint.r * power, h.tint.g * power, h.tint.b * power], gi * 3); gi++; }
+    }
+    if (this.lantern) { const L = this.lantern, u = L.lon / TAU, w = L.lat / Math.PI + 0.5, rad = 9 / this.R; for (const o of [0, u > 0.5 ? -1 : 1]) { gp.set([u + o, w, rad / TAU / Math.max(0.2, Math.cos(L.lat)), rad / Math.PI], gi * 4); gc.set([0.30, 0.19, 0.08], gi * 3); gi++; } }
+    this.glowGeo.instanceCount = gi; this.gPos.needsUpdate = this.gCol.needsUpdate = true;
+    for (const m of this.houseMeshes) m.state.needsUpdate = true;
+    this.stars.instanceMatrix.needsUpdate = this.stars.state.needsUpdate = true;
+    // trees wake up with their neighbours; a slice per frame is enough
+    this._ti = ((this._ti ?? 0) + 1) % 6;
+    for (const [mesh, list] of this.treeSets) { for (let i = this._ti; i < list.length; i += 6) { const t = list[i]; let l = U.uJoy.value * 0.8; for (const h of t.near) l += h.lit * 0.3; mesh.state.setX(i, Math.min(1, l)); } mesh.state.needsUpdate = true; }
+    const prev = this._lon ?? lonComb; const step = mod(lonComb - prev, TAU); this._lon = lonComb;
+    const passed = (lon) => step < 1 && mod(lon - prev, TAU) < step;
+    this.dancers.forEach((c, i) => {
+      if (passed(c.lon)) c.hop = 1;
+      if (U.uJoy.value > 0.98 && c.hop <= 0 && Math.random() < dt * 1.2) c.hop = 1;
+      if (c.hop > 0) { c.hop = Math.max(0, c.hop - dt * 1.7); c.yaw += dt * 5 * (c.seed > 0.5 ? 1 : -1); }
+      const y = Math.abs(Math.sin(c.hop * TAU)) * 1.5; this.dancerMesh.setMatrixAt(i, standAt(c.dir, this.R + this.height(c.dir) - 0.1 + y, c.yaw, c.s, m4));
+    }); this.dancerMesh.instanceMatrix.needsUpdate = true;
+    this.lamps.forEach((l, i) => { if (passed(l.lon)) l.on = 1; l.on = (l.on ?? 0) * Math.exp(-dt * 1.2); this.lampMesh.state.setXYZ(i, Math.max(0.12 + 0.8 * U.uJoy.value, l.on), 0, l.seed); }); this.lampMesh.state.needsUpdate = true;
+    this.groundMat.uniforms.uTarget.value.set(target?.dir.x ?? 0, target?.dir.y ?? 0, target?.dir.z ?? 0, target ? 1 : 0);
+    const r = this.stage.renderer; r.setRenderTarget(this.glowRT); r.setClearColor(0, 1); r.clear(); r.render(this.glowScene, this.glowCam);
+  }
+  dispose() {
+    this.stage.scene.remove(this.group);
+    this.stage.noShadow = this.stage.noShadow.filter((o) => o !== this.stars && o !== this.curtain);
+    this.group.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
+    this.disposables.forEach((d) => d.dispose()); this.groundMat.dispose(); this.glowRT.dispose(); this.glowGeo.dispose();
+  }
+}

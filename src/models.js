@@ -1,0 +1,247 @@
+// Everything on the planet is a painted wooden or foil toy, built from a few lathe-turned parts.
+import { Builder } from './gfx.js';
+
+export const PAL = {
+  snow: '#eef3ff', cream: '#f7e6c4', ruby: '#c81e3a', emerald: '#0e8f63', sapphire: '#2456cf', gold: '#e8a824', magenta: '#cf2f86',
+  brass: '#d9a441', wood: '#7a4526', dark: '#3a2118', pine: '#1f6b52', pine2: '#2b8060', coral: '#e2583e', sky: '#5aa0dc', thatch: '#b98a4a',
+};
+const P = PAL;
+
+function win(b, x, y, z, ry, w = 0.42, h = 0.55, trim = P.cream) {
+  b.push(x, y, z, 0, ry, 0);
+  b.box(w + 0.18, h + 0.18, 0.08, trim).box(w, h, 0.12, '#ffd37a', { glow: 1 });
+  b.box(0.06, h, 0.15, trim).box(w, 0.06, 0.15, trim);
+  b.pop();
+}
+function snowRoof(b, w, h, d, y, color) {
+  b.roof(w, h, d, color, { at: [0, y, 0] });
+  const a = Math.atan2(h, w / 2), L = Math.hypot(h, w / 2);
+  for (const s of [-1, 1]) b.box(L * 0.94, 0.2, d * 0.96, P.snow, { at: [s * w * 0.235, y + h * 0.53 + 0.07, 0], rot: [0, 0, -s * a] });
+}
+function chimney(b, x, y, z, c = P.coral) { b.box(0.45, 1.1, 0.45, c, { at: [x, y, z] }).box(0.58, 0.18, 0.58, P.snow, { at: [x, y + 0.6, z] }); }
+
+export function cottage(wall, roof, trim = P.cream) {
+  const b = new Builder();
+  b.box(2.5, 1.7, 2.9, wall, { at: [0, 0.8, 0] });
+  b.box(2.62, 0.25, 3.02, trim, { at: [0, 0.12, 0] });
+  snowRoof(b, 3.3, 1.5, 3.4, 1.62, roof);
+  chimney(b, 0.75, 2.7, -0.7);
+  win(b, -0.55, 0.98, 1.47, 0); b.box(0.55, 1.05, 0.12, roof, { at: [0.55, 0.6, 1.47] });
+  win(b, 0, 2.2, 1.52, 0, 0.32, 0.36); win(b, 0, 1.0, -1.47, Math.PI);
+  for (const s of [-1, 1]) { win(b, s * 1.27, 1.0, 0.6, s * Math.PI / 2); win(b, s * 1.27, 1.0, -0.6, s * Math.PI / 2); }
+  return b.build();
+}
+export function tallHouse(wall, roof) {       // town house with a stepped gable, for long notes
+  const b = new Builder();
+  b.box(2.6, 3.4, 2.6, wall, { at: [0, 1.6, 0] });
+  snowRoof(b, 3.2, 2.1, 3.0, 3.3, roof);
+  chimney(b, 0.8, 4.7, -0.6);
+  for (const y of [1.0, 2.3]) for (const s of [-1, 1]) { win(b, s * 0.6, y, 1.32, 0); win(b, s * 1.32, y, 0.55, s * Math.PI / 2); win(b, s * 1.32, y, -0.55, s * Math.PI / 2); win(b, s * 0.6, y, -1.32, Math.PI); }
+  win(b, 0, 3.95, 1.52, 0, 0.4, 0.6);
+  b.ball(0.2, P.gold, { at: [0, 5.55, 1.45], metal: 0.8 });
+  return b.build();
+}
+const onion = (r, h) => [[0, h], [r * 0.08, h * 0.86], [r * 0.2, h * 0.7], [r * 0.62, h * 0.5], [r, h * 0.28], [r * 0.92, h * 0.1], [r * 0.6, 0]].reverse();
+function tower(b, x, z, r, h, c1, c2) {
+  b.push(x, 0, z);
+  b.cyl(r, r * 1.08, h, c1, { at: [0, h / 2, 0], seg: 8, metal: 0.5, flat: true });
+  b.cyl(r * 1.22, r * 1.22, 0.16, P.gold, { at: [0, h, 0], seg: 8, metal: 0.8 });
+  b.cyl(r * 1.16, r * 1.16, 0.12, P.gold, { at: [0, h * 0.45, 0], seg: 8, metal: 0.8 });
+  b.lathe(onion(r * 1.25, r * 3), c2, { at: [0, h, 0], metal: 0.72, seg: 8, flat: true });
+  b.cyl(0.03, 0.03, 0.6, P.gold, { at: [0, h + r * 3.1, 0], seg: 4, metal: 0.8 });
+  star(b, 0, h + r * 3.1 + 0.42, 0, 0.26);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 8 * 0; win(b, Math.sin(a) * r * 0.98, h * 0.74, Math.cos(a) * r * 0.98, a, r * 0.5, h * 0.24, P.gold); }
+  b.pop();
+}
+function star(b, x, y, z, r) { for (let k = 0; k < 2; k++) b.box(r, r, r * 0.3, P.gold, { at: [x, y, z], rot: [0, 0, k * Math.PI / 4], metal: 0.8 }); }
+export function szopka(a, c, d, big) {       // Krakow nativity theatre in foil
+  const b = new Builder(), k = big ? 1 : 0.78;
+  b.push(0, 0, 0, 0, 0, 0, k);
+  b.box(3.6, 0.3, 2.4, P.gold, { at: [0, 0.1, 0], metal: 0.6 });
+  b.box(3.2, 1.6, 2.0, a, { at: [0, 1, 0], metal: 0.45 });
+  b.box(3.4, 0.14, 2.2, P.gold, { at: [0, 1.84, 0], metal: 0.8 });
+  for (const s of [-1, 1]) win(b, 0, 0.95, s * 1.02, s < 0 ? Math.PI : 0, 0.9, 1.0, P.gold);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) win(b, s * 1.05, 0.95, t * 1.02, t < 0 ? Math.PI : 0, 0.32, 0.7, P.gold);
+  tower(b, 0, 0, 0.72, big ? 4.6 : 3.4, c, d);
+  tower(b, -1.25, 0, 0.42, big ? 3.2 : 2.5, d, a);
+  tower(b, 1.25, 0, 0.42, big ? 3.2 : 2.5, d, a);
+  b.pop();
+  return b.build();
+}
+export function chapel(wall, roof) {
+  const b = new Builder();
+  b.box(2.1, 2.0, 3.2, wall, { at: [0, 0.95, -0.3] });
+  snowRoof(b, 2.8, 1.8, 3.6, 1.9, roof);
+  b.box(1.3, 4.0, 1.3, wall, { at: [0, 1.95, 1.5] });
+  b.cone(1.15, 2.6, roof, { at: [0, 5.2, 1.5], seg: 4, rot: [0, Math.PI / 4, 0] });
+  b.ball(0.16, P.gold, { at: [0, 6.6, 1.5], metal: 0.8 });
+  for (const s of [-1, 1]) { win(b, s * 1.07, 1.1, 0.2, s * Math.PI / 2, 0.36, 0.95); win(b, s * 1.07, 1.1, -1.1, s * Math.PI / 2, 0.36, 0.95); win(b, s * 0.67, 3.3, 1.5, s * Math.PI / 2, 0.45, 0.6); }
+  win(b, 0, 3.3, 2.17, 0, 0.45, 0.6); win(b, 0, 1.0, 2.17, 0, 0.5, 1.1); win(b, 0, 1.2, -1.92, Math.PI, 0.5, 0.9);
+  return b.build();
+}
+export function highland(trim, big) {        // Tatra log house, steep shingled roof
+  const b = new Builder(), h = big ? 2.9 : 2.2;
+  b.box(2.7, 0.4, 3.0, '#8d8fa6', { at: [0, 0.1, 0] });
+  for (let i = 0; i < 5; i++) b.box(2.56, 0.26, 2.86, i % 2 ? '#a8672f' : '#8c5226', { at: [0, 0.45 + i * 0.29, 0] });
+  snowRoof(b, 3.6, h, 3.5, 1.75, '#5b3520');
+  chimney(b, -0.6, 1.75 + h * 0.72, -0.8, '#8d8fa6');
+  win(b, -0.62, 1.05, 1.46, 0, 0.42, 0.55, trim); win(b, 0.62, 1.05, 1.46, 0, 0.42, 0.55, trim);
+  win(b, 0, 2.35, 1.55, 0, 0.5, 0.5, trim); if (big) win(b, 0, 3.3, 1.5, 0, 0.3, 0.3, trim);
+  win(b, 0, 1.05, -1.46, Math.PI, 0.5, 0.55, trim); win(b, 0, 2.35, -1.55, Math.PI, 0.5, 0.5, trim);
+  for (const s of [-1, 1]) { win(b, s * 1.3, 1.05, 0.65, s * Math.PI / 2, 0.42, 0.55, trim); win(b, s * 1.3, 1.05, -0.65, s * Math.PI / 2, 0.42, 0.55, trim); }
+  star(b, 0, 1.75 + h + 0.25, 1.72, 0.3);
+  return b.build();
+}
+export function khata(stripe, big) {         // whitewashed cottage, thatched roof, painted band
+  const b = new Builder(), k = big ? 1.22 : 1;
+  b.push(0, 0, 0, 0, 0, 0, k);
+  b.box(2.9, 1.5, 2.4, '#f4f1e6', { at: [0, 0.75, 0] }).box(3.0, 0.36, 2.5, stripe, { at: [0, 0.16, 0] });
+  b.cyl(0.55, 2.3, 1.7, P.thatch, { at: [0, 2.25, 0], seg: 4, rot: [0, Math.PI / 4, 0], flat: true, scale: [1.05, 1, 0.92] });
+  b.cyl(0.2, 1.75, 1.35, P.snow, { at: [0, 2.68, 0], seg: 4, rot: [0, Math.PI / 4, 0], flat: true, scale: [1.05, 1, 0.92] });
+  chimney(b, 0.7, 2.9, 0, '#f4f1e6');
+  for (const s of [-1, 1]) { win(b, s * 0.75, 0.9, 1.22, 0, 0.45, 0.55, stripe); win(b, s * 0.75, 0.9, -1.22, Math.PI, 0.45, 0.55, stripe); win(b, s * 1.47, 0.9, 0, s * Math.PI / 2, 0.45, 0.55, stripe); }
+  b.box(0.5, 0.95, 0.1, stripe, { at: [0, 0.6, 1.22] });
+  if (big) star(b, 0, 3.65, 0, 0.32);
+  b.pop();
+  return b.build();
+}
+
+export function pine(c1, c2, bulbs = true) {
+  const b = new Builder(), cols = [P.ruby, P.gold, P.sky, P.magenta];
+  b.cyl(0.16, 0.22, 0.8, P.wood, { at: [0, 0.3, 0], seg: 5 });
+  for (let i = 0; i < 3; i++) {
+    const r = 1.15 - i * 0.28, y = 1.15 + i * 0.85;
+    b.cone(r, 1.35, i % 2 ? c2 : c1, { at: [0, y, 0], seg: 7, rot: [0, i, 0] });
+    b.cone(r * 0.62, 0.78, P.snow, { at: [0, y + 0.33, 0], seg: 7, rot: [0, i, 0] });
+    if (bulbs) for (let j = 0; j < 4; j++) { const a = j * 1.57 + i * 0.8; b.box(0.17, 0.17, 0.17, cols[(j + i) % 4], { at: [Math.sin(a) * r * 0.9, y - 0.5, Math.cos(a) * r * 0.9], rot: [0.6, a, 0.6], glow: 2 }); }
+  }
+  return b.build();
+}
+export function roundTree(c) {
+  const b = new Builder();
+  b.cyl(0.13, 0.2, 1.3, P.wood, { at: [0, 0.6, 0], seg: 5 });
+  b.ball(0.95, c, { at: [0, 1.9, 0], seg: 9 }).ball(0.74, P.snow, { at: [0, 2.24, 0], seg: 9 });
+  for (let j = 0; j < 7; j++) { const a = j * 0.9; b.box(0.16, 0.16, 0.16, [P.ruby, P.gold, P.sky][j % 3], { at: [Math.sin(a) * 0.93, 1.6 + (j % 3) * 0.22, Math.cos(a) * 0.93], rot: [0.6, a, 0], glow: 2 }); }
+  return b.build();
+}
+export function snowman() {
+  const b = new Builder();
+  b.ball(0.8, P.snow, { at: [0, 0.6, 0] }).ball(0.55, P.snow, { at: [0, 1.65, 0] }).ball(0.38, P.snow, { at: [0, 2.4, 0] });
+  b.cone(0.08, 0.5, '#f08a2c', { at: [0, 2.4, 0.55], rot: [Math.PI / 2, 0, 0], seg: 6 });
+  for (const s of [-1, 1]) { b.ball(0.055, '#14162a', { at: [s * 0.14, 2.52, 0.33], seg: 6 }); b.cyl(0.04, 0.04, 1.1, P.wood, { at: [s * 0.85, 1.85, 0], rot: [0, 0, -s * 1.0], seg: 4 }); }
+  b.cyl(0.3, 0.3, 0.45, '#20244c', { at: [0, 2.9, 0] }).cyl(0.5, 0.5, 0.06, '#20244c', { at: [0, 2.7, 0] }).cyl(0.31, 0.31, 0.12, P.ruby, { at: [0, 2.78, 0] });
+  b.torus(0.42, 0.11, P.ruby, { at: [0, 2.04, 0], rot: [Math.PI / 2, 0, 0], seg: 12 }).box(0.2, 0.6, 0.1, P.ruby, { at: [0.25, 1.75, 0.45], rot: [-0.2, 0, 0.1] });
+  return b.build();
+}
+export function sheep() {
+  const b = new Builder();
+  b.ball(0.62, '#f6efe0', { at: [0, 0.85, 0], scale: [0.85, 0.8, 1.2], seg: 9 }).ball(0.28, '#3b2d33', { at: [0, 1.15, 0.8], scale: [0.8, 1, 1.1], seg: 8 }).ball(0.26, '#f6efe0', { at: [0, 1.38, 0.68], seg: 7 });
+  for (const x of [-0.28, 0.28]) for (const z of [-0.4, 0.4]) b.cyl(0.07, 0.07, 0.5, '#3b2d33', { at: [x, 0.25, z], seg: 5 });
+  b.torus(0.24, 0.05, P.ruby, { at: [0, 1.0, 0.62], rot: [0.5, 0, 0], seg: 10 }).ball(0.1, P.gold, { at: [0, 0.76, 0.8], metal: 0.9, seg: 7 });
+  return b.build();
+}
+export function haystack() {
+  const b = new Builder();
+  b.lathe([[1.2, 0], [1.3, 0.7], [0.95, 1.7], [0.3, 2.5], [0, 2.7]], P.thatch, { seg: 9 }).lathe([[0.98, 1.72], [0.62, 2.3], [0, 2.95]], P.snow, { seg: 9 }).cyl(0.05, 0.05, 0.8, P.wood, { at: [0, 3, 0], seg: 4 });
+  return b.build();
+}
+export function rock() {
+  const b = new Builder();
+  b.cone(1.6, 3.2, '#6e7bb0', { at: [0, 1.3, 0], seg: 5 }).cone(0.95, 1.8, P.snow, { at: [0, 2.2, 0], seg: 5 }).cone(1.0, 1.9, '#5f6ba0', { at: [1.1, 0.7, 0.4], seg: 5 }).cone(0.55, 1, P.snow, { at: [1.1, 1.25, 0.4], seg: 5 });
+  return b.build();
+}
+export function lamp() {
+  const b = new Builder();
+  b.cyl(0.07, 0.12, 2.6, '#20244c', { at: [0, 1.3, 0], seg: 6 }).box(0.42, 0.5, 0.42, '#ffd37a', { at: [0, 2.8, 0], glow: 1 }).cone(0.42, 0.35, '#20244c', { at: [0, 3.2, 0], seg: 4, rot: [0, Math.PI / 4, 0] }).box(0.5, 0.08, 0.5, '#20244c', { at: [0, 2.52, 0] });
+  return b.build();
+}
+/** Eight-pointed paper star that hovers over a dark house. */
+export function paperStar() {
+  const b = new Builder();
+  for (let k = 0; k < 8; k++) b.push(0, 0, 0, 0, 0, (k * Math.PI) / 4).cone(0.2, 0.78, k % 2 ? P.ruby : P.gold, { at: [0, 0.5, 0], seg: 4, metal: 0.5, scale: [1, 1, 0.5] }).pop();
+  b.ball(0.24, P.cream, { seg: 8 });
+  return b.build();
+}
+export function giftBox(c, r) {
+  const b = new Builder();
+  b.box(1, 0.8, 1, c).box(1.06, 0.2, 1.06, c, { at: [0, 0.42, 0] }).box(0.2, 1.07, 1.1, r, { metal: 0.4, at: [0, 0.03, 0] }).box(1.1, 1.07, 0.2, r, { metal: 0.4, at: [0, 0.03, 0] });
+  for (const s of [-1, 1]) b.torus(0.2, 0.06, r, { at: [s * 0.2, 0.68, 0], rot: [0, 0.4, 0], metal: 0.4, seg: 10 });
+  return b.build();
+}
+
+/** The sleigh faces +z. */
+export function sleigh() {
+  const b = new Builder();
+  for (const s of [-1, 1]) {
+    b.tube([[s * 0.72, 0.05, -1.7], [s * 0.72, 0, -0.6], [s * 0.72, 0, 0.9], [s * 0.72, 0.18, 1.6], [s * 0.72, 0.75, 1.95], [s * 0.72, 1.1, 1.65], [s * 0.72, 0.98, 1.4]], 0.075, P.gold, { metal: 0.85, n: 26 });
+    for (const z of [-1, 0, 0.9]) b.cyl(0.05, 0.05, 0.5, P.gold, { at: [s * 0.68, 0.25, z], seg: 5, metal: 0.8 });
+    // side panel
+    b.push(s * 0.8, 0.45, 0, 0, 0, 0);
+    b.box(0.12, 0.75, 2.6, P.ruby, { at: [0, 0.35, -0.1] }).box(0.14, 0.1, 2.7, P.gold, { at: [0, 0.75, -0.1], metal: 0.8 });
+    b.box(0.12, 0.8, 0.6, P.ruby, { at: [0, 0.75, -1.25], rot: [0.35, 0, 0] }).box(0.14, 0.12, 0.7, P.gold, { at: [0, 1.17, -1.38], rot: [0.35, 0, 0], metal: 0.8 });
+    for (let i = 0; i < 4; i++) { b.torus(0.15, 0.03, P.gold, { at: [s * 0.075, 0.38, -0.95 + i * 0.52], rot: [0, Math.PI / 2, 0], seg: 10, metal: 0.8 }); b.ball(0.07, P.cream, { at: [s * 0.075, 0.38, -0.95 + i * 0.52], seg: 6 }); }
+    b.pop();
+  }
+  b.box(1.5, 0.12, 2.7, P.dark, { at: [0, 0.48, -0.1] }).box(1.5, 0.75, 0.12, P.ruby, { at: [0, 0.85, 1.15], rot: [0.3, 0, 0] });
+  // the back is what the player sees most: a painted folk panel with a curved top
+  b.push(0, 1.0, -1.42, -0.2, 0, 0);
+  b.box(1.56, 0.95, 0.12, P.ruby).cyl(0.78, 0.78, 0.12, P.ruby, { at: [0, 0.46, 0], rot: [Math.PI / 2, 0, 0], seg: 24, scale: [1, 1, 0.5] });
+  b.torus(0.78, 0.05, P.gold, { at: [0, 0.46, 0], seg: 24, arc: Math.PI, scale: [1, 0.5, 1], metal: 0.8 }).box(1.62, 0.09, 0.18, P.gold, { at: [0, -0.46, 0], metal: 0.8 });
+  for (const s of [-1, 1]) b.box(0.09, 0.95, 0.18, P.gold, { at: [s * 0.78, 0, 0], metal: 0.8 });
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; b.ball(0.13, i % 2 ? P.cream : P.gold, { at: [Math.sin(a) * 0.23, 0.12 + Math.cos(a) * 0.23, -0.07], scale: [0.8, 0.8, 0.3], seg: 8 }); }
+  b.ball(0.13, P.sapphire, { at: [0, 0.12, -0.08], scale: [1, 1, 0.4], seg: 8 });
+  for (const s of [-1, 1]) for (const [x, y, r] of [[0.52, 0.02, 0.7], [0.5, 0.26, 1.5], [0.45, -0.2, -0.2]]) b.ball(0.13, y > 0.1 ? '#3fae7c' : P.emerald, { at: [s * x, y, -0.07], rot: [0, 0, -s * r], scale: [0.5, 1.25, 0.3], seg: 8 });
+  b.pop();
+  b.box(1.4, 0.35, 0.7, P.emerald, { at: [0, 0.75, 0.05] });
+  // sack and parcels
+  b.lathe([[0, 0], [0.5, 0.1], [0.58, 0.5], [0.4, 0.95], [0.17, 1.12], [0.28, 1.3]], '#a8763f', { at: [0.32, 0.5, -0.85], seg: 10 });
+  b.torus(0.19, 0.05, P.gold, { at: [0.32, 1.62, -0.85], rot: [Math.PI / 2, 0, 0], seg: 10, metal: 0.8 });
+  b.box(0.45, 0.4, 0.45, P.sapphire, { at: [-0.5, 1.0, -0.75], rot: [0, 0.4, 0.1] }).box(0.12, 0.42, 0.47, P.gold, { at: [-0.5, 1.0, -0.75], rot: [0, 0.4, 0.1], metal: 0.6 });
+  b.box(0.36, 0.36, 0.36, P.magenta, { at: [-0.45, 1.42, -0.8], rot: [0.2, 0.3, 0.2] });
+  // lantern on the prow
+  b.cyl(0.03, 0.03, 0.7, P.gold, { at: [0, 1.4, 1.4], seg: 5, metal: 0.8 }).ball(0.17, '#ffd37a', { at: [0, 1.82, 1.4], glow: 1, seg: 8 });
+  return b.build();
+}
+/** Skrzat: the little gnome who drives. */
+export function skrzat() {
+  const b = new Builder();
+  b.lathe([[0, 0], [0.42, 0.02], [0.4, 0.4], [0.24, 0.78], [0.12, 0.85]], P.sapphire, { seg: 12 }).torus(0.37, 0.045, P.gold, { at: [0, 0.34, 0], rot: [Math.PI / 2, 0, 0], seg: 14, metal: 0.7 });
+  b.ball(0.29, '#f3c49b', { at: [0, 1.0, 0] }).ball(0.075, '#e58a72', { at: [0, 0.98, 0.3], seg: 7 });
+  b.lathe([[0, -0.62], [0.16, -0.4], [0.28, -0.08], [0.27, 0.02]], '#f5f0e4', { at: [0, 0.98, 0.09], seg: 10 });
+  for (const s of [-1, 1]) { b.ball(0.035, '#14162a', { at: [s * 0.1, 1.08, 0.26], seg: 6 }); b.tube([[s * 0.28, 0.62, 0], [s * 0.42, 0.5, 0.25], [s * 0.3, 0.52, 0.55]], 0.085, P.sapphire, { n: 6 }); b.ball(0.1, P.ruby, { at: [s * 0.3, 0.52, 0.6], seg: 7 }); }
+  b.lathe([[0.33, 0], [0.3, 0.12], [0.2, 0.5], [0.09, 0.85], [0, 1.02]], P.ruby, { at: [0, 1.1, -0.02], rot: [-0.22, 0, 0.08], seg: 12 }).torus(0.31, 0.07, P.cream, { at: [0, 1.13, 0], rot: [Math.PI / 2 - 0.2, 0, 0], seg: 14 }).ball(0.1, P.gold, { at: [-0.08, 2.1, -0.24], metal: 0.9, seg: 8 });
+  return b.build();
+}
+/** Rocking wooden reindeer, facing +z. Legs are separate so they can gallop. */
+export function reindeer(body, saddle) {
+  const b = new Builder();
+  b.ball(0.5, body, { at: [0, 1.25, 0], scale: [0.78, 0.85, 1.5], seg: 12 });
+  b.cyl(0.18, 0.3, 0.95, body, { at: [0, 1.75, 0.75], rot: [0.55, 0, 0], seg: 9 });
+  b.ball(0.27, body, { at: [0, 2.22, 1.08], scale: [0.85, 0.9, 1.35], seg: 10 }).ball(0.1, P.ruby, { at: [0, 2.2, 1.46], seg: 7 });
+  b.box(0.85, 0.12, 0.75, saddle, { at: [0, 1.66, -0.05] }).box(0.84, 0.5, 0.65, saddle, { at: [0, 1.42, -0.05] }).box(0.88, 0.08, 0.7, P.gold, { at: [0, 1.2, -0.05], metal: 0.8 });
+  b.torus(0.27, 0.06, P.gold, { at: [0, 1.75, 0.76], rot: [2.1, 0, 0], seg: 12, metal: 0.8 });
+  for (let i = -2; i <= 2; i++) b.ball(0.075, P.gold, { at: [i * 0.11, 1.6 - Math.abs(i) * -0.04, 1.02 - Math.abs(i) * 0.05], metal: 0.9, seg: 6 });
+  for (const s of [-1, 1]) {
+    b.ball(0.04, '#14162a', { at: [s * 0.2, 2.3, 1.2], seg: 6 }).cone(0.09, 0.3, body, { at: [s * 0.28, 2.4, 0.95], rot: [0, 0, -s * 1.1], seg: 5 });
+    b.tube([[s * 0.1, 2.42, 0.98], [s * 0.32, 2.85, 0.85], [s * 0.5, 3.2, 0.9], [s * 0.42, 3.5, 1.05]], 0.045, P.cream, { n: 10, rs: 5 }).tube([[s * 0.3, 2.8, 0.86], [s * 0.3, 3.05, 1.15]], 0.04, P.cream, { n: 3, rs: 5 }).tube([[s * 0.48, 3.15, 0.89], [s * 0.72, 3.38, 0.85]], 0.04, P.cream, { n: 3, rs: 5 });
+  }
+  b.ball(0.14, P.cream, { at: [0, 1.5, -0.74], seg: 7 });
+  return b.build();
+}
+export function leg(c) { const b = new Builder(); b.cyl(0.11, 0.07, 1.0, c, { at: [0, -0.45, 0], seg: 7 }).cyl(0.09, 0.1, 0.16, P.dark, { at: [0, -0.98, 0], seg: 7 }); return b.build(); }
+
+/** The big wind-up key at the north pole. */
+export function key(s) {
+  const b = new Builder(), m = { metal: 1 };
+  b.cyl(0.10 * s, 0.10 * s, 0.7 * s, P.brass, { at: [0, 0.35 * s, 0], seg: 16, ...m }).cyl(0.2 * s, 0.24 * s, 0.08 * s, P.brass, { at: [0, 0.03 * s, 0], seg: 24, ...m }).torus(0.13 * s, 0.03 * s, P.brass, { at: [0, 0.62 * s, 0], rot: [Math.PI / 2, 0, 0], ...m });
+  for (const k of [-1, 1]) { b.torus(0.2 * s, 0.055 * s, P.brass, { at: [k * 0.27 * s, 0.86 * s, 0], seg: 28, ts: 8, ...m }); }
+  b.ball(0.1 * s, P.brass, { at: [0, 0.8 * s, 0], ...m });
+  return b.build();
+}
+export function hub(s) {
+  const b = new Builder(), m = { metal: 1 };
+  b.cyl(0.10 * s, 0.10 * s, 0.6 * s, P.brass, { at: [0, -0.3 * s, 0], seg: 16, ...m }).cyl(0.26 * s, 0.2 * s, 0.09 * s, P.brass, { at: [0, -0.02 * s, 0], seg: 24, ...m });
+  for (let i = 0; i < 16; i++) b.push(0, -0.12 * s, 0, 0, (i / 16) * Math.PI * 2, 0).box(0.07 * s, 0.07 * s, 0.09 * s, P.brass, { at: [0, 0, 0.25 * s], ...m }).pop();
+  b.cyl(0.24 * s, 0.24 * s, 0.07 * s, P.brass, { at: [0, -0.12 * s, 0], seg: 24, ...m });
+  return b.build();
+}
