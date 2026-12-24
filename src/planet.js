@@ -33,6 +33,7 @@ export const tintOf = (step) => TINTS[clamp(step + 1, 0, 14)];
 const GLOW_W = 1024, GLOW_H = 512;
 export const CLEF = [[0.1, 1.3], [-0.7, 1.9], [-0.5, 3.1], [0.5, 3.6], [1.6, 2.9], [1.8, 1.4], [0.9, 0.1], [-0.7, 0], [-2.1, 1.2], [-2.2, 3.2], [-1.1, 5.2], [0.4, 6.8], [1.2, 8.6], [1.0, 10.4], [0.3, 11.2], [-0.4, 10], [-0.4, 8], [0.1, 4.5], [0.6, 1], [0.9, -1.6], [0.4, -3], [-0.8, -3.2], [-1.4, -2.4]];
 
+const POND = 4.7;
 export class Planet {
   constructor(stage, song, { edit = false, found = {} } = {}) {
     this.stage = stage; this.song = song; this.R = song.R; this.edit = edit;
@@ -41,7 +42,7 @@ export class Planet {
     this.mat = toyMaterial(); this.houseMat = toyMaterial(); this.disposables = [this.mat, this.houseMat];
     this.seed = [...song.id + song.biome].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
     this.vibe = new Float32Array(15);
-    this.makeGround(); this.makeGlow(); this.makeHouses(); this.makeScenery(); this.makeComb(); this.makeClef(); this.makeKey(); if (this.biome.feast) this.makeTable(found);
+    this.findPond(); this.makeGround(); this.makeGlow(); this.makeHouses(); this.makeScenery(); this.makeComb(); this.makeClef(); this.makeKey(); if (this.biome.feast) this.makeTable(found);
     this.applyBiome();
   }
   applyBiome() {
@@ -49,8 +50,19 @@ export class Planet {
     U.uFogCol.value.set(b.fog); U.uShade.value.set(b.shade); U.uSky.value.set(b.sky); U.uMoon.value.set(b.moon);
     U.uGlow.value = this.glowRT.texture;
   }
+  /** A clearing just off the staff, with no houses near, becomes a frozen pond. */
+  findPond() {
+    this.pond = null; if (this.edit || this.biome.feast || this.biome.storm) return;
+    const d = new THREE.Vector3(), hs = this.song.notes.map((n) => dirOf(n.lat, n.lon)); let best = POND + 3.2;
+    for (const la of [-0.52, 0.52]) { for (let i = 0; i < 160; i++) { const lon = 0.15 + (((i + Math.abs(this.seed)) % 160) / 160) * (TAU - 0.8); dirOf(la, lon, d); let m = 11; for (const h of hs) m = Math.min(m, h.distanceTo(d) * this.R); if (m > best) { best = m; this.pond = { dir: d.clone(), lon, lat: la }; } } if (this.pond) break; }
+    if (this.pond) { const p = this.pond; p.h = null; p.h = this.height(p.dir) - 0.25; }
+  }
   /** terrain height above R for a unit direction */
   height(d) {
+    const p = this.pond; if (!p || p.h === null) return this.land(d); const a = p.dir.distanceTo(d) * this.R; if (a > POND + 3) return this.land(d);
+    return lerp(p.h, this.land(d), smooth(POND - 0.2, POND + 3, a)) + 0.3 * Math.exp(-((a - POND - 0.5) ** 2) * 2.2);
+  }
+  land(d) {
     const b = this.biome, al = Math.abs(latOf(d));
     const k = this.R / 60;
     let h = (noise3(d.x * 4 * k + 9, d.y * 4 * k, d.z * 4 * k) - 0.5) * 1.7;
@@ -77,10 +89,10 @@ export class Planet {
       nn.setXYZ(i, r[0], r[1], r[2]);
     }
     this.groundMat = new THREE.ShaderMaterial({
-      uniforms: { ...U, uSnow: { value: new THREE.Color(this.biome.snow) }, uMoonAmt: { value: 0.5 }, uBars: { value: this.song.beats / this.song.bar }, uR: { value: this.R }, uGrid: { value: 0 }, uCols: { value: this.song.beats * 2 }, uTarget: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      uniforms: { ...U, uSnow: { value: new THREE.Color(this.biome.snow) }, uMoonAmt: { value: 0.5 }, uBars: { value: this.song.beats / this.song.bar }, uR: { value: this.R }, uGrid: { value: 0 }, uCols: { value: this.song.beats * 2 }, uTarget: { value: new THREE.Vector4(0, 0, 0, 0) }, uPond: { value: this.pond ? new THREE.Vector4(...this.pond.dir, 1) : new THREE.Vector4(0, 0, 0, 0) } },
       vertexShader: 'varying vec3 vN, vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix*viewMatrix*w; }',
       fragmentShader: /* glsl */`
-        precision highp float; varying vec3 vN, vW; uniform vec3 uSnow; uniform float uMoonAmt, uBars, uR, uGrid, uCols; uniform vec4 uTarget;
+        precision highp float; varying vec3 vN, vW; uniform vec3 uSnow; uniform float uMoonAmt, uBars, uR, uGrid, uCols; uniform vec4 uTarget, uPond;
         ${LIGHTING}
         float line(float x, float w, float f){ f = min(f,.2); return (1.-smoothstep(w, w+f*1.5, abs(x)))*smoothstep(.2,.08,f); }
         void main(){
@@ -115,6 +127,13 @@ export class Planet {
             float dotm = (1.-smoothstep(.1,.16,length(vec2(fract(cx+.5)-.5,(fract(st+.5)-.5)*1.7))))*step(-1.5,st)*step(st,13.5);
             c += uGrid*dotm*uSky*1.1;
           }
+          // the frozen pond: dark glass, the moon in it, and what the skates have written
+          if(uPond.w>.5){ vec3 q = d*uR-uPond.xyz*uR; float a = length(q);
+            if(a<6.){ vec3 e1 = normalize(vec3(uPond.z,0.,-uPond.x)), e2 = cross(uPond.xyz,e1); vec2 s = vec2(dot(q,e1),dot(q,e2));
+              float edge = smoothstep(${(POND + 0.15).toFixed(2)},${(POND - 0.15).toFixed(2)},a+.35*(vnoise(vW*1.7)-.5));
+              float cut = 0.; for(int i=0;i<5;i++){ float f = float(i); vec2 o = .9*vec2(cos(f*2.4),sin(f*2.4)); cut = max(cut, 1.-smoothstep(.02,.06,abs(length(s-o)-(2.1+.32*f)))); }
+              vec3 r = reflect(-v,d); vec3 ice = mix(uShade*1.15,uSky*.95,.35+.65*pow(1.-max(dot(v,d),0.),1.5)); ice += uSky*.22*smoothstep(.45,.7,vnoise(vW*.9+4.));
+              ice += uMoon*(pow(max(dot(r,uLight),0.),40.)*1.1) + g*1.6 + cut*uMoon*.22; ice *= mix(.62,1.,sh); c = mix(c, ice, edge); } }
           // the comb's line of light and its warm wake
           vec3 cd = uCombDir; float ahead = dot(d, vec3(cd.z,0.,-cd.x)); float side = dot(vec3(d.x,0.,d.z),cd);
           if(side>0.){ float along = ahead*uR; float band = step(abs(lat),46.);
@@ -178,7 +197,7 @@ export class Planet {
   }
   makeScenery() {
     const r = rng(this.seed + 99), b = this.biome, d = new THREE.Vector3(), R = this.R;
-    const near = (d, u) => this.houses.some((h) => h.dir.distanceTo(d) * R < u);
+    const near = (d, u) => (this.pond && this.pond.dir.distanceTo(d) * R < POND + Math.min(u, 3)) || this.houses.some((h) => h.dir.distanceTo(d) * R < u);
     const spots = [];
     const want = Math.round(620 * b.density * (R / 60) ** 2);
     for (let i = 0; i < want * 5 && spots.length < want; i++) {
@@ -215,7 +234,9 @@ export class Planet {
     // lamp posts mark the bar lines at the edges of the staff
     const lamps = [], bars = this.song.beats / this.song.bar;
     for (let i = 0; i < bars; i++) for (const st of [1, 11]) lamps.push({ dir: dirOf(((st - MID_STEP) * STEP_DEG * Math.PI) / 180, (i / bars) * TAU), s: 0.9, yaw: 0, seed: r(), lon: (i / bars) * TAU });
+    for (let i = lamps.length; i--;) if (this.pond && this.pond.dir.distanceTo(lamps[i].dir) * R < POND + 0.8) lamps.splice(i, 1);
     this.lamps = lamps; this.lampMesh = put(M.lamp(), lamps);
+    if (this.pond) this.skaters = [[P.ruby, P.emerald], [P.gold, P.sapphire], [P.emerald, P.ruby]].map(([c, h]) => { const m = new THREE.Mesh(M.skrzat(c, h), this.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); return m; });
   }
   makeComb() {
     const R = this.R; this.comb = new THREE.Group(); this.combMat = toyMaterial(); this.disposables.push(this.combMat);
@@ -228,7 +249,7 @@ export class Planet {
     this.tines = [];
     for (let s = -1; s <= 13; s++) {
       const a = ((s - MID_STEP) * STEP_DEG * Math.PI) / 180, t = new Builder(), L = 8.6;
-      t.box(0.6, 0.95, L, P.brass, { at: [0, 0, -L / 2], ...m }).box(0.8, 0.7, 1.0, P.cream, { at: [0, 0, -L + 0.2], metal: 0.4 });
+      t.box(0.6, 0.95, L, P.brass, { at: [0, 0, -L / 2], ...m }).box(0.8, 0.7, 1.0, P.cream, { at: [0, 0, -L + 0.2], metal: 0.91 });
       const mesh = new THREE.Mesh(t.build(), toyMaterial()); this.disposables.push(mesh.material);
       mesh.position.set(0, Math.sin(a) * (r - 0.6), Math.cos(a) * (r - 0.6)); mesh.rotation.x = -a; mesh.userData.a = a;
       this.comb.add(mesh); this.tines.push(mesh);
@@ -313,6 +334,16 @@ export class Planet {
       const y = Math.abs(Math.sin(c.hop * TAU)) * 1.5; this.dancerMesh.setMatrixAt(i, standAt(c.dir, this.R + this.height(c.dir) - 0.1 + y, c.yaw, c.s, m4));
     }); this.dancerMesh.instanceMatrix.needsUpdate = true;
     if (this.feast) { this.topStar.rotation.y = time * 0.5; const b = Math.floor(mod(lonComb / TAU, 1) * this.song.beats); if (b !== this._fb) { this._fb = b; const c = this.seated.filter(Boolean); if (c.length) c[(b * 5) % c.length].userData.hop = 1; } for (const o of this.seated) if (o) { o.userData.hop = Math.max(0, o.userData.hop - dt * 2); o.position.y = 2.6 + Math.sin(o.userData.hop * Math.PI) * 1.1; } }
+    if (this.skaters) {   // one big loop for every four bars, so they waltz when the carol does
+      const p = this.pond, up = p.dir, e1 = this._e1 ??= new THREE.Vector3(up.z, 0, -up.x).normalize(), e2 = this._e2 ??= new THREE.Vector3().crossVectors(up, e1), T = this._T ??= new THREE.Vector3(), Z = this._Z ??= new THREE.Vector3(), X = this._X ??= new THREE.Vector3(), Y = this._Y ??= new THREE.Vector3();
+      const ph = (lonComb / TAU) * (this.song.beats / this.song.bar / 4) * TAU;
+      this.skaters.forEach((m, i) => {
+        const at = (a, out) => { const r = 2.7 + 0.75 * Math.sin(a * 2 + i * 1.3); return out.copy(up).multiplyScalar(this.R + p.h).addScaledVector(e1, Math.cos(a) * r).addScaledVector(e2, Math.sin(a) * r); };
+        const a = ph + (i * TAU) / 3; at(a, T); at(a + 0.05, Z).sub(T).normalize(); Y.copy(up).addScaledVector(v.copy(up).multiplyScalar(this.R + p.h).sub(T), 0.09 + 0.03 * Math.sin(a * 6)).normalize(); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z);
+        if (U.uJoy.value > 0.98) { const s = time * 7 + i; const c = Math.cos(s), q = Math.sin(s); v.copy(X); X.multiplyScalar(c).addScaledVector(Z, q); Z.multiplyScalar(c).addScaledVector(v, -q); }
+        m.matrix.makeBasis(X.multiplyScalar(1.5), Y.multiplyScalar(1.5), Z.multiplyScalar(1.5)).setPosition(T); m.matrixWorldNeedsUpdate = true;
+      });
+    }
     if (this.train) this.train.cars.forEach((c, i) => {
       const la = this.train.lat, lon = lonComb * 1 + 0.8 - (i * 2.75) / (this.R * Math.cos(la)); dirOf(la, lon, v); standAt(v, this.R + this.height(v) + 0.1, Math.PI / 2, 1.15, c.matrix); c.matrixWorldNeedsUpdate = true;
       if (i === 0) { this.train.smoke = v.clone().multiplyScalar(this.R + this.height(v) + 3.2); this.train.up = v.clone(); }

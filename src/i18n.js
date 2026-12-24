@@ -27,6 +27,7 @@ const T = {
   table: ['{n} of 8 guests have come to supper', 'Na Wigilię przyszło {n} z 8 gości'], seats0: ['The table is laid. The guests are lost out on the other planets', 'Stół nakryty, a goście pobłądzili na innych planetach'], seats: ['Some chairs are still empty. Look for the others on their planets', 'Kilka krzeseł jest pustych. Poszukaj reszty na ich planetach'],
   all: ['Everyone is here. One place is always left empty, and tonight it is yours.', 'Są już wszyscy. Jedno miejsce zawsze zostaje puste, a dziś jest twoje.'],
   duo: ['Two players', 'Na dwa zaprzęgi'], duoK: ['Red: A D and space. Green: ← → and Enter, or a gamepad', 'Czerwone: A D i spacja. Zielone: ← → i Enter albo pad'], duoT: ['One half of the screen each. Drag to steer, tap to throw', 'Każdy ma swoją połowę ekranu. Przesuwaj, by skręcać, stukaj, by rzucać'],
+  space: ['Space', 'Spacja'], lSteer: ['steer', 'skręcaj'], lThrow: ['throw a gift', 'rzuć prezent'], lDrag: ['drag to steer', 'przesuwaj, by skręcać'], lTap: ['tap to throw a gift', 'stuknij, by rzucić prezent'],
   concert: ['Just listen', 'Tylko posłuchaj'], stop: ['Stop the concert', 'Zakończ koncert'], card: ['Save a picture card', 'Zapisz kartkę'], stol: ['Christmas Eve table', 'Stół wigilijny'],
   gotT: ['Someone sent you a planet', 'Ktoś przysłał ci planetę'], unnamed: ['A planet without a name', 'Planeta bez nazwy'], change: ['Change it', 'Przerób ją'], close: ['Close', 'Zamknij'],
  

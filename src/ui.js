@@ -17,7 +17,7 @@ export class UI {
     this.root.innerHTML = `
       <section class="view off" id="home"><div class="copy"><h1>Pozytywka</h1><p class="tag it"></p><div class="song"><h2></h2><p></p></div><div class="row"><button class="btn main" id="fly"></button><button class="btn" id="mk"></button><button class="link" id="du"></button><button class="link" id="cc"></button></div></div><div class="shelf"></div></section>
       <section class="view off" id="conc"><div class="cap"><h2></h2><p></p></div><button class="btn" id="cs"></button></section>
-      <section class="view off" id="hud"><div class="cnt"><canvas width="180" height="180"></canvas><div><b></b><div class="band"><i></i><i></i><i></i><i></i><i></i></div></div></div><p id="toast" class="it" aria-live="polite"></p><p id="pop"></p><canvas id="strip"></canvas><button class="tbtn" id="tb" aria-label="Boost">${I.boost}</button></section>
+      <section class="view off" id="hud"><div class="cnt"><canvas width="180" height="180"></canvas><div><b></b><div class="band"><i></i><i></i><i></i><i></i><i></i></div></div></div><p id="toast" class="it" aria-live="polite"></p><p id="pop"></p><div id="learn" hidden></div><canvas id="strip"></canvas><button class="tbtn" id="tb" aria-label="Boost">${I.boost}</button></section>
       <section class="view off" id="result"><div class="box"></div></section>
       <section class="view off" id="pausev"><div class="card"></div></section>
       <section class="view" id="boot"><div><h1>Pozytywka</h1><p class="tag it"></p><button class="btn main" id="wind"></button></div></section>
@@ -58,7 +58,14 @@ export class UI {
     const G = this.G, len = (s.beats * 60) / s.bpm; this.show('conc'); this.layout(); G.zoom = innerWidth > innerHeight ? 0.94 : 1; G.homeLit = false; G.planet.houses.forEach((h) => (h.target = h.lit = 0)); G.joyWant = 0; G.tr.level = 0; G.tr.isLit = () => true; G.tr.jump(-s.bar); G.guestWas = G.tr.guest; G.tr.guest = false; this.cEnd = s.beats * Math.max(2, Math.ceil(48 / len));
     const c = $('#conc .cap'); $('#conc h2').textContent = s.title[code()]; $('#conc p').textContent = s.origin[code()]; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
   }
+  /** The very first flight keeps the controls in sight until three houses are lit. */
+  learn() {
+    const G = this.G, e = $('#learn'), on = this.teach && G.mode === 'fly' && !G.paused && !G.auto && G.planet.litCount < 3; if (e.hidden === on) e.hidden = !on; if (!on) { if (this.teach && G.mode === 'fly' && G.planet.litCount >= 3) this.teach = false; return; }
+    const k = G.input.kind, id = k + t('back'); if (id !== this.taught) { this.taught = id; const c = { keys: ['<kbd>←</kbd><kbd>→</kbd>', `<kbd class="w">${t('space')}</kbd>`], pad: ['<kbd class="o">L</kbd>', '<kbd class="o">✕</kbd>'], touch: ['<kbd class="o">↔</kbd>', '<kbd class="o">●</kbd>'] }[k]; e.innerHTML = `<span>${c[0]}${t(k === 'touch' ? 'lDrag' : 'lSteer')}</span><span class="th">${c[1]}${t(k === 'touch' ? 'lTap' : 'lThrow')}</span>`; }
+    e.classList.toggle('now', !!G.players[0].target);
+  }
   frame(dt, beat) {
+    this.learn();
     const G = this.G; if (!G.concert || G.mode !== 'home' || this.busy) return; const N = G.song.beats, l = clamp(Math.floor((beat / N) * 6), 0, 5);
     if (l > G.tr.level) { G.tr.level = l; G.joyWant = l / 5; if (l === 5) { G.tr.guest = G.guestWas; } } G.lat = (G.song.biome === 'stol' ? 0.62 : 0.26) + 0.1 * Math.sin(G.time * 0.13);
     if (beat >= this.cEnd && !G.drag) this.go(() => G.home(G.idx + 1), 900);
@@ -86,7 +93,7 @@ export class UI {
   }
   flight(s) {
     const G = this.G; this.show('hud'); this.layout(); this.strip.set(s); G.draughty = ['lulajze', 'silent', 'gdy', 'bog', 'shchedryk'].includes(s.id); this.lastN = -1; this.count(0, s.notes.length);
-    const k = G.input.kind; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(G.duo ? (k === 'touch' ? 'duoT' : 'duoK') : k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300); setTimeout(() => { if (G.mode === 'fly' && G.inTime < 2) this.toast(t('gold')); }, 15000); setTimeout(() => { if (G.mode === 'fly' && G.song === s && G.guests.state === 'wait') this.toast(t('lost')); }, 24000);
+    const k = G.input.kind; this.teach = !G.duo && !G.auto && !Object.keys(G.best).length; this.taught = ''; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (!this.teach && G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(G.duo ? (k === 'touch' ? 'duoT' : 'duoK') : k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300); setTimeout(() => { if (G.mode === 'fly' && G.inTime < 2) this.toast(t('gold')); }, 15000); setTimeout(() => { if (G.mode === 'fly' && G.song === s && G.guests.state === 'wait') this.toast(t('lost')); }, 24000);
   }
   count(a, b) {
     $('#hud .cnt b').textContent = `${a} / ${b}`; $('#hud .cnt b').setAttribute('aria-label', t('lit', { a, b }));
