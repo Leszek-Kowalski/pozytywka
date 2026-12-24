@@ -49,7 +49,7 @@ const RECIPES = {
 const BASE = { box: 79, glock: 91, tok: 67, bass: 40, pluck: 60, strings: 60, choir: 65, reed: 62, timp: 45 };
 const SUSTAIN = { strings: [0.16, 0.35], choir: [0.22, 0.45], reed: [0.03, 0.08] };
 //            gain, reverb send, pan
-const MIX = { box: [0.50, 0.42, 0], glock: [0.17, 0.5, 0.25], tok: [0.10, 0.25, 0], bass: [0.46, 0.06, 0], pluck: [0.15, 0.2, -0.25], strings: [0.105, 0.45, -0.1], choir: [0.10, 0.6, 0.12], reed: [0.075, 0.2, 0.3], bells: [0.075, 0.2, 0.3], kick: [0.34, 0.05, 0], brush: [0.10, 0.15, -0.15], drum: [0.19, 0.25, 0.1], timp: [0.26, 0.35, -0.1], cym: [0.07, 0.4, 0.1], tick: [0.045, 0.15, 0], whoosh: [0.16, 0.2, 0], wind: [0.1, 0, 0] };
+const MIX = { box: [0.3, 0.42, 0], glock: [0.13, 0.5, 0.25], tok: [0.10, 0.25, 0], bass: [0.28, 0.06, 0], pluck: [0.14, 0.2, -0.25], strings: [0.115, 0.45, -0.1], choir: [0.125, 0.6, 0.12], reed: [0.075, 0.2, 0.3], bells: [0.14, 0.2, 0.3], kick: [0.33, 0.05, 0], brush: [0.16, 0.15, -0.15], drum: [0.26, 0.25, 0.1], timp: [0.3, 0.35, -0.1], cym: [0.11, 0.4, 0.1], tick: [0.045, 0.15, 0], whoosh: [0.16, 0.2, 0], wind: [0.1, 0, 0] };
 
 // ------------------------------------------------------------------ arrangement
 
@@ -107,10 +107,11 @@ export class Orchestra {
   constructor(ctx) {
     this.ctx = ctx; this.buffers = {};
     const master = (this.master = ctx.createGain()); master.gain.value = 0.9;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.008; comp.release.value = 0.18; comp.knee.value = 12;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 2; comp.attack.value = 0.008; comp.release.value = 0.18; comp.knee.value = 12;
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; lim.knee.value = 0;
-    master.connect(comp).connect(lim).connect(ctx.destination);
-    this.music = ctx.createGain(); this.music.connect(master); this.fx = ctx.createGain(); this.fx.connect(master);
+    const post = ctx.createGain(); post.gain.value = 0.55;   // browsers add make-up gain after a compressor
+    master.connect(comp).connect(post).connect(lim).connect(ctx.destination);
+    this.music = ctx.createGain(); this.music.gain.value = 1.15; this.music.connect(master); this.fx = ctx.createGain(); this.fx.connect(master);
     const rv = ctx.createConvolver(), n = Math.floor(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, n, ctx.sampleRate), r = rng(3);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += (r() * 2 - 1 - l) * (0.75 - 0.6 * t); d[i] = l * Math.exp(-t * 5.2) * Math.min(1, i / 300); } }
     rv.buffer = ir; this.send = ctx.createGain(); this.send.gain.value = 1; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220; const back = ctx.createGain(); back.gain.value = 0.75;
@@ -118,6 +119,7 @@ export class Orchestra {
     this.bus = {};
     for (const k in MIX) { const g = ctx.createGain(); g.gain.value = MIX[k][0]; const p = ctx.createStereoPanner(); p.pan.value = MIX[k][2]; g.connect(p); p.connect(k === 'tick' || k === 'whoosh' || k === 'wind' ? this.fx : this.music); if (MIX[k][1]) { const s = ctx.createGain(); s.gain.value = MIX[k][1]; p.connect(s).connect(this.send); } this.bus[k] = g; }
   }
+  trim(song) { this.music.gain.value = 1.15 * ({ storm: 0.6, mazur: 0.88, polonaise: 0.88 }[song.feel] ?? 1); }
   /** Render the instruments a few at a time, so the page never freezes. */
   async load(onStep) {
     const ks = Object.keys(RECIPES);
@@ -144,10 +146,10 @@ export class Transport {
   get bps() { return (this.song.bpm / 60) * this.rate; }
   /** absolute beat, never wrapped */
   beatAt(t = this.now()) { return this.manual ? this.beat0 : this.beat0 + (t - this.t0) * this.bps; }
-  setSong(song, beat = 0) { this.song = song; this.events = arrange(song); this.jump(beat); }
+  setSong(song, beat = 0) { this.song = song; this.events = arrange(song); this.orch?.trim(song); this.jump(beat); }
   jump(beat) { this.beat0 = beat; this.t0 = this.now(); this.done = beat - 1e-4; this.queue.length = 0; }
   setRate(r) { const b = this.beatAt(); this.beat0 = b; this.t0 = this.now(); this.rate = r; }
-  attach(orch) { const b = this.beatAt(); this.orch = orch; this.beat0 = b; this.t0 = this.now(); this.done = b; }
+  attach(orch) { const b = this.beatAt(); this.orch = orch; if (this.song) orch.trim(this.song); this.beat0 = b; this.t0 = this.now(); this.done = b; }
   setManual(on) { const b = this.beatAt(); this.manual = on; this.beat0 = b; this.t0 = this.now(); this.done = b; this.queue.length = 0; }
   crank(d) { this.beat0 += d; }
   tick() {
