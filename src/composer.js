@@ -47,6 +47,12 @@ export class Composer {
   save() { const { cells, bars, bpm, mood, feel, biome, name, msg } = this.s; this.G.store.set('draft', { cells, bars, bpm, mood, feel, biome, name, msg }); }
   mark() { this.hist.push(JSON.stringify(this.s.cells)); if (this.hist.length > 80) this.hist.shift(); }
   undo() { if (!this.hist.length) return; this.s.cells = JSON.parse(this.hist.pop()); this.refresh(); }
+  /** Copy what is there into the empty bars that follow, so a small idea fills the planet. */
+  echo() {
+    const cs = this.s.cells; if (!cs.length) return this.say(t('echoNone')); const w = barOf(this.s.feel) * 2, len = Math.ceil((Math.max(...cs.map((c) => c[0])) + 1) / w) * w; if (len >= this.cols) return this.say(t('echoFull'));
+    this.mark(); const src = [...cs]; for (let o = len; o < this.cols; o += len) for (const [c, st] of src) if (c + o < this.cols && cs.length < 240) { cs.push([c + o, st]); this.puff([c + o, st], true); }
+    this.refresh(); this.G.follow = true;
+  }
   get cols() { return this.s.bars * barOf(this.s.feel) * 2; }
   dir([c, st]) { return dirOf(((st - MID_STEP) * STEP_DEG * Math.PI) / 180, (c / this.cols) * TAU); }
   pick(e) {
@@ -91,7 +97,7 @@ export class Composer {
     this.el.innerHTML = `<div class="pan ${open ? 'open' : ''}"><h2>${t('cTitle')}</h2>${seg('mood', MOOD_KEYS)}${seg('feel', FEELS)}${seg('bars', [4, 8, 12, 16], (v) => v)}
       <div class="fld"><label for="c-bpm">${t('tempo')}</label><input id="c-bpm" type="range" min="60" max="208" step="4" value="${s.bpm}"></div>
       <div class="fld"><span>${t('land')}</span><div class="lands">${BIOMES.map((b) => `<button data-k="biome" data-v="${b}" aria-pressed="${s.biome === b}" aria-label="${t(b)}" title="${t(b)}"><canvas width="96" height="96"></canvas></button>`).join('')}</div></div>
-      <div class="row tools"><button class="link" id="c-sur">${t('surprise')}</button><button class="link" id="c-un">${t('undo')}</button><button class="link" id="c-cl">${t('clear')}</button>${navigator.requestMIDIAccess ? `<button class="link" id="c-mi">${t('midi')}</button>` : ''}</div>
+      <div class="row tools"><button class="link" id="c-sur">${t('surprise')}</button><button class="link" id="c-ec">${t('echo')}</button><button class="link" id="c-un">${t('undo')}</button><button class="link" id="c-cl">${t('clear')}</button>${navigator.requestMIDIAccess ? `<button class="link" id="c-mi">${t('midi')}</button>` : ''}</div>
       <button class="btn cls" id="c-x">${t('close')}</button></div>
       <p id="c-say" class="it" aria-live="polite"></p>
       <div class="dock"><button class="btn ghost" id="c-bk">${t('back')}</button><button class="btn ghost set" id="c-set">${t('settings')}</button><button class="btn main" id="c-fl">${t('flyit')}</button><button class="btn" id="c-se">${t('send')}</button></div>
@@ -100,7 +106,7 @@ export class Composer {
     this.el.querySelectorAll('.lands canvas').forEach((c, i) => medallion(c.getContext('2d'), 48, 48, 45, seedOf(SONGS.find((q) => q.biome === BIOMES[i]).id), BIOMES[i]));
     this.el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => this.set(b.dataset.k, b.dataset.k === 'bars' ? +b.dataset.v : b.dataset.v)));
     $('#c-bpm').oninput = (e) => { this.s.bpm = +e.target.value; const b = this.G.tr.beatAt(); this.refresh(); this.G.tr.jump(b); };
-    $('#c-sur').onclick = () => { this.G.sound(); this.surprise(); }; $('#c-un').onclick = () => this.undo(); $('#c-cl').onclick = () => { if (!this.s.cells.length) return; this.mark(); this.s.cells = []; this.refresh(); };
+    $('#c-sur').onclick = () => { this.G.sound(); this.surprise(); }; $('#c-un').onclick = () => this.undo(); $('#c-ec').onclick = () => { this.G.sound(); this.echo(); }; $('#c-cl').onclick = () => { if (!this.s.cells.length) return; this.mark(); this.s.cells = []; this.refresh(); };
     if ($('#c-mi')) $('#c-mi').onclick = () => this.midi();
     $('#c-bk').onclick = () => this.G.ui.go(() => this.G.home()); $('#c-set').onclick = () => this.el.querySelector('.pan').classList.toggle('open'); $('#c-x').onclick = () => this.el.querySelector('.pan').classList.remove('open');
     $('#c-fl').onclick = () => { if (this.s.cells.length < 4) return this.say(t('few')); this.G.sound(); this.G.ui.go(() => this.G.startFlight(this.build())); };

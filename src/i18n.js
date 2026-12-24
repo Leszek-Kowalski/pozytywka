@@ -28,6 +28,7 @@ const T = {
   all: ['Everyone is here. One place is always left empty, and tonight it is yours.', 'Są już wszyscy. Jedno miejsce zawsze zostaje puste, a dziś jest twoje.'],
   duo: ['Two players', 'Na dwa zaprzęgi'], duoK: ['Red: A D and space. Green: ← → and Enter, or a gamepad', 'Czerwone: A D i spacja. Zielone: ← → i Enter albo pad'], duoT: ['One half of the screen each. Drag to steer, tap to throw', 'Każdy ma swoją połowę ekranu. Przesuwaj, by skręcać, stukaj, by rzucać'],
   help: ['Help me fly', 'Pomóż mi lecieć'], helped: ['The reindeer know the way. You can still steer', 'Renifery znają drogę. Nadal możesz skręcać'],
+  echo: ['Repeat', 'Powtórz'], echoNone: ['Put up a few houses first', 'Najpierw postaw kilka domków'], echoFull: ['The planet is already full to the last bar', 'Planeta jest już pełna do ostatniego taktu'],
   space: ['Space', 'Spacja'], lSteer: ['steer', 'skręcaj'], lThrow: ['throw a gift', 'rzuć prezent'], lDrag: ['drag to steer', 'przesuwaj, by skręcać'], lTap: ['tap to throw a gift', 'stuknij, by rzucić prezent'],
   duoRed: ['The red sleigh lit more houses', 'Czerwone sanie zapaliły więcej domów'], duoGreen: ['The green sleigh lit more houses', 'Zielone sanie zapaliły więcej domów'], duoTie: ['A perfect tie', 'Idealny remis'],
   concert: ['Just listen', 'Tylko posłuchaj'], stop: ['Stop the concert', 'Zakończ koncert'], card: ['Save a picture card', 'Zapisz kartkę'], stol: ['Christmas Eve table', 'Stół wigilijny'],

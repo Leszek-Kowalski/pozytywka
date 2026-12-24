@@ -134,6 +134,7 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 @media(max-aspect-ratio:1/1){
   #comp .pan{display:none;pointer-events:auto;left:1rem;right:1rem;width:auto;top:auto;bottom:calc(1rem + var(--sb));background:#0f1740f2;border-radius:.8rem;padding:1.4rem 1.2rem;z-index:3;max-height:88dvh;overflow:auto}
   #comp .pan.open{display:grid}#comp .set{display:block}#comp .cls{display:block;justify-self:start}
+  #comp .pan{gap:.6rem;padding:1.1rem 1.1rem 1rem}#comp #c-mi{display:none}#comp .pan h2{font-size:1.6rem}#comp .cls{position:sticky;bottom:0}#comp:has(.pan.open) :is(.tines,.dock,#c-say){visibility:hidden}
   #comp .dock{left:0;right:0;justify-content:center;gap:.4rem;padding-inline:.8rem;bottom:calc(8rem + var(--sb))}#comp .dock .btn{padding-inline:.8rem;font-size:.95rem}
   .tines{height:calc(6.4rem + var(--sb))}
 }
