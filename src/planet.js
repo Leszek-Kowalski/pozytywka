@@ -6,17 +6,17 @@ import { TAU, clamp, lerp, damp, smooth, rng, dirOf, lonOf, latOf, standAt, nois
 
 const P = M.PAL;
 export const BIOME = {
-  pines: { fog: '#24377a', shade: '#1b2358', sky: '#4256ad', moon: '#b4c4ff', snow: '#dfe8ff', top: '#0b1030', horizon: '#3e56a8', trees: [[P.pine, P.pine2]], density: 1, peaks: 5,
+  pines: { fog: '#334070', shade: '#1b2358', sky: '#4256ad', moon: '#b4c4ff', snow: '#dfe8ff', top: '#0b1030', horizon: '#4e609b', trees: [[P.pine, P.pine2]], density: 1, peaks: 5,
     short: () => [M.cottage('#b5532f', P.emerald), M.cottage(P.cream, P.ruby, '#ffffff'), M.cottage('#8b4a2b', P.sapphire)], long: () => [M.tallHouse(P.ruby, '#5a2a2a'), M.tallHouse('#d9912f', P.emerald)] },
-  szopka: { fog: '#432a70', shade: '#26184e', sky: '#6a48a8', moon: '#d8baff', snow: '#eadfff', top: '#120a2e', horizon: '#6b3f93', trees: [['#2a5a78', '#357090']], density: 0.7, peaks: 3,
+  szopka: { fog: '#473567', shade: '#26184e', sky: '#6a48a8', moon: '#d8baff', snow: '#eadfff', top: '#120a2e', horizon: '#6b4b87', trees: [['#2a5a78', '#357090']], density: 0.7, peaks: 3,
     short: () => [M.szopka(P.ruby, P.sapphire, P.gold), M.szopka(P.emerald, P.magenta, P.gold), M.szopka(P.sapphire, P.ruby, P.emerald)], long: () => [M.szopka(P.magenta, P.emerald, P.gold, true), M.szopka(P.sapphire, P.ruby, P.gold, true)] },
-  meadow: { fog: '#1c4668', shade: '#122c4c', sky: '#357a98', moon: '#bfe6ee', snow: '#dcf0f4', top: '#071a30', horizon: '#2f7088', trees: [['#2f7a68', '#3a8a70']], density: 0.45, peaks: 1.5, round: true, sheep: true,
+  meadow: { fog: '#294760', shade: '#122c4c', sky: '#357a98', moon: '#bfe6ee', snow: '#dcf0f4', top: '#071a30', horizon: '#3d6c7d', trees: [['#2f7a68', '#3a8a70']], density: 0.45, peaks: 1.5, round: true, sheep: true,
     short: () => [M.cottage('#f1ead6', '#a8672f', P.sky), M.khata(P.sky), M.cottage('#dfeaf0', P.emerald, P.gold)], long: () => [M.chapel('#f1ead6', '#a8672f')] },
-  alps: { fog: '#16285e', shade: '#121a46', sky: '#3450a8', moon: '#c8d6ff', snow: '#e6eeff', top: '#060a22', horizon: '#27428f', trees: [['#1b4f52', '#246060']], density: 1.1, peaks: 13,
+  alps: { fog: '#233056', shade: '#121a46', sky: '#3450a8', moon: '#c8d6ff', snow: '#e6eeff', top: '#060a22', horizon: '#394c84', trees: [['#1b4f52', '#246060']], density: 1.1, peaks: 13,
     short: () => [M.cottage('#8b5a34', '#4a2a20'), M.cottage('#f4efe2', '#7a3b22', '#8b5a34')], long: () => [M.chapel('#f7f4ec', P.ruby), M.tallHouse('#f0dfc0', '#7a3b22'), M.chapel('#f7f4ec', '#3f6e8c')] },
-  tatry: { fog: '#5a2d56', shade: '#2e1a44', sky: '#9a4a6a', moon: '#ffcfae', snow: '#ffe9e2', top: '#1a0f33', horizon: '#c2614e', trees: [['#2a5148', '#356152']], density: 1, peaks: 15,
+  tatry: { fog: '#533350', shade: '#2e1a44', sky: '#9a4a6a', moon: '#ffcfae', snow: '#ffe9e2', top: '#1a0f33', horizon: '#b26d5f', trees: [['#2a5148', '#356152']], density: 1, peaks: 15,
     short: () => [M.highland(P.cream), M.highland(P.ruby), M.highland(P.sky)], long: () => [M.highland(P.gold, true)] },
-  blizzard: { fog: '#33506a', shade: '#1a2c42', sky: '#4f7d92', moon: '#cfeaf0', snow: '#e0eef0', top: '#0a1822', horizon: '#527f8c', trees: [['#23514c', '#2d625a']], density: 0.8, peaks: 7, storm: 1,
+  blizzard: { fog: '#3a4f62', shade: '#1a2c42', sky: '#4f7d92', moon: '#cfeaf0', snow: '#e0eef0', top: '#0a1822', horizon: '#577781', trees: [['#23514c', '#2d625a']], density: 0.8, peaks: 7, storm: 1,
     short: () => [M.khata(P.sapphire), M.khata(P.ruby), M.khata(P.emerald)], long: () => [M.khata(P.gold, true), M.chapel('#f4f1e6', P.emerald)] },
 };
 
@@ -114,8 +114,8 @@ export class Planet {
           // target ring
           if(uTarget.w>.01){ float a = distance(d*uR, uTarget.xyz*uR); float rr = 3.1+.25*sin(uTime*6.); c += uTarget.w*uWarm*(exp(-pow((a-rr)*4.,2.))*1.3+exp(-a*.7)*.25); }
           // glitter
-          vec3 cell = floor(vW*5.5); float h = hash31(cell); vec3 gn = normalize(hash33(cell+3.)-.5+n*.6);
-          float spark = pow(max(dot(gn,normalize(uLight+v)),0.),60.)*step(.86,h)*smoothstep(75.,8.,dist);
+          vec3 cell = floor(vW*5.5); float h = hash31(cell); float dotr = smoothstep(.34,.1,length(fract(vW*5.5)-.5-(hash33(cell+9.)-.5)*.4)); vec3 gn = normalize(hash33(cell+3.)-.5+n*.6);
+          float spark = pow(max(dot(gn,normalize(uLight+v)),0.),60.)*step(.8,h)*dotr*1.5*smoothstep(60.,8.,dist);
           c += spark*(uMoon*2.6*sh + g*7.);
           c += uSky*pow(1.-max(dot(n,v),0.),4.)*.45;
           c = applyFog(c, dist);
@@ -260,13 +260,13 @@ export class Planet {
     let gi = 0; const gp = this.gPos.array, gc = this.gCol.array;
     for (const h of this.houses) {
       h.lit = damp(h.lit, h.target, h.target > h.lit ? 5 : 2.5, dt); h.pulse *= Math.exp(-dt * 3.4);
-      const mesh = this.houseMeshes[h.kind]; mesh.state.setXYZ(h.slot, h.lit, h.pulse * h.lit + (h.lit < 0.5 ? h.pulse * 0.25 : 0), h.seed);
+      const mesh = this.houseMeshes[h.kind]; mesh.state.setXYZ(h.slot, h.lit * (h.gold ? 1.35 : 1), h.pulse * h.lit + (h.lit < 0.5 ? h.pulse * 0.25 : 0), h.seed);
       if (h.grow < 1) { h.grow = Math.min(1, h.grow + dt * 3.2); const e = h.grow, s = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2; mesh.setMatrixAt(h.slot, standAt(h.dir, h.r, h.yaw, h.size * Math.max(0.01, s), m4)); mesh.instanceMatrix.needsUpdate = true; }
       // hovering star over each dark house
       const s = (1 - h.lit) * (target === h ? 1.5 : 1) * (this.edit ? 0 : 1);
       v.copy(h.dir); standAt(v, h.r + h.top + 1.3 + Math.sin(time * 2 + h.seed * 9) * 0.25, time * 1.4 + h.seed * 9, Math.max(0.001, s * 0.9), m4); this.stars.setMatrixAt(h.i, m4);
       this.stars.state.setXYZ(h.i, 1, 0, h.seed);
-      const big = this.houseMat.uniforms.uBig.value, power = h.lit * (0.62 + (big > 1.3 ? 0.9 : 1.9) * h.pulse), rad = ((6.2 + 3.2 * h.pulse) * (0.45 + 0.55 * big)) / this.R;
+      const big = this.houseMat.uniforms.uBig.value, power = h.lit * (0.62 + (big > 1.3 ? 0.9 : 1.9) * h.pulse), rad = ((6.2 + (h.gold ? 1.8 : 0) + 3.2 * h.pulse) * (0.45 + 0.55 * big)) / this.R;
       const u = mod(h.note.lon / TAU, 1), w = h.note.lat / Math.PI + 0.5, ru = rad / TAU / Math.cos(h.note.lat), rv = rad / Math.PI;
       for (const o of [0, u > 0.5 ? -1 : 1]) { gp.set([u + o, w, ru, rv], gi * 4); gc.set([h.tint.r * power, h.tint.g * power, h.tint.b * power], gi * 3); gi++; }
     }

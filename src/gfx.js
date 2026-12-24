@@ -43,7 +43,7 @@ float shadowAt(vec3 wp, vec3 n){
   return mix(r*.25, 1., smoothstep(.8,.98,e));
 }
 vec2 dirUV(vec3 d){ return vec2(atan(d.x,d.z)/(2.*PI)+ (d.x<0.&&false?1.:0.), asin(clamp(d.y,-1.,1.))/PI+.5); }
-vec3 glowAt(vec3 d){ vec2 uv = dirUV(d); uv.x = fract(uv.x); return textureLod(uGlow, uv, 0.).rgb; }
+vec3 glowAt(vec3 d){ vec2 uv = dirUV(d); uv.x = fract(uv.x); vec3 g = textureLod(uGlow, uv, 0.).rgb; return g/(1.+max(g.r,max(g.g,g.b))*.45); }
 vec3 applyFog(vec3 c, float dist){ float f = 1.-exp(-pow(dist*uFog,1.6)); return mix(c, uFogCol, f); }
 vec3 envMap(vec3 r, vec3 up){           // a painted studio for brass and foil
   float h = dot(r, up);
@@ -116,7 +116,7 @@ void main(){
     } else {
       vec3 w = mix(uWarm, vTint, .45);
       vec3 on = w*(1.55+2.6*pulse)*fl;
-      c = mix(vec3(.05,.07,.17)+uSky*.12*rim, on, clamp(lit,0.,1.)*vM.x);
+      c = mix(vec3(.05,.07,.17)+uSky*.12*rim, on, clamp(lit,0.,1.)*vM.x)*max(1.,lit);
     }
   }
   c = applyFog(c, distance(cameraPosition,vW));

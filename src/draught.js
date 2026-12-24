@@ -20,7 +20,7 @@ export class Draught {
   }
   hide() { this.on = false; this.flee = 0; this.mesh.visible = false; this.trail.mesh.visible = false; }
   spawn() {
-    const G = this.G, lit = G.planet.houses.filter((h) => h.target > 0.5); if (lit.length < 4) return;
+    const G = this.G, lit = G.planet.houses.filter((h) => h.target > 0.5 && !h.gold); if (lit.length < 4) return;
     this.on = true; this.flee = 0; this.blow = 0; this.victim = null; dirOf(0.75 * (Math.random() < 0.5 ? -1 : 1), Math.random() * TAU, this.p); this.f.set(0.3, -this.p.y, 0.2).normalize(); this.mesh.visible = this.trail.mesh.visible = true; this.trail.reset(); this.scale = 0.01;
     if (!G.store.get('draught', 0)) G.store.set('draught', 1); G.ui.toast(t('draught'), 'd'); G.tr.orch?.play('whoosh', 0, G.tr.orch.ctx.currentTime, 1.4, 1, -12);
   }
@@ -35,7 +35,7 @@ export class Draught {
     if (!this.on) { if (!G.draughty) return; G.nextDraught -= dt; if (G.nextDraught < 0) { const f = pl.litCount / pl.houses.length; G.nextDraught = 5; if (f > 0.25 && f < 0.93) { this.spawn(); G.nextDraught = 22; } } return; }
     this.scale = damp(this.scale, this.flee ? 0 : 1, this.flee ? 1.6 : 3, dt);
     if (this.flee && this.scale < 0.05) { this.hide(); G.nextDraught = 24; return; }
-    if (!this.victim || this.victim.target < 0.5) { let b = null, bd = 9; for (const h of pl.houses) if (h.target > 0.5) { const d = h.dir.distanceTo(this.p) + Math.random() * 0.3; if (d < bd) { bd = d; b = h; } } this.victim = b; this.blow = 0; }
+    if (!this.victim || this.victim.target < 0.5) { let b = null, bd = 9; for (const h of pl.houses) if (h.target > 0.5 && !h.gold) { const d = h.dir.distanceTo(this.p) + Math.random() * 0.3; if (d < bd) { bd = d; b = h; } } this.victim = b; this.blow = 0; }
     let speed = 9, arrived = false;
     if (this.flee) { w.copy(this.p).sub(G.sleigh.p); speed = 46; } else if (this.victim) { w.copy(this.victim.dir).sub(this.p); arrived = w.length() * pl.R < 5; if (arrived) speed = 0; } else w.copy(this.f);
     w.addScaledVector(this.p, -w.dot(this.p)); if (w.lengthSq() > 1e-8) this.f.lerp(w.normalize(), 1 - Math.exp(-2.5 * dt)); this.f.addScaledVector(this.p, -this.f.dot(this.p)).normalize();

@@ -22,6 +22,10 @@ export class Sky {
           if(uAur>.005){ vec3 t = normalize(cross(uUp,vec3(.31,.2,.93))); vec3 b = cross(uUp,t); float az = atan(dot(n,t),dot(n,b));
             for(int i=0;i<3;i++){ float fi=float(i); float w = .30+.13*fi+.07*sin(az*3.+uTime*.22+fi*2.)+.035*sin(az*8.-uTime*.35+fi); float scal=.012*abs(sin(az*40.)); float e = (h-w)+scal; float lay = floor(e*22.)/22.; float band = step(0.,e)*exp(-(e*.4+lay*.6)*(8.-fi*2.)); float ray=.45+.55*smoothstep(.2,.8,vnoise(vec3(az*26.,fi*5.,uTime*.4)));
               vec3 col = i==0?vec3(.10,.95,.55):i==1?vec3(.95,.25,.62):vec3(.25,.55,1.); c += col*band*ray*uAur*.62; } }
+          // hills of cloud cut from paper, one sheet behind another
+          if(uOrbit<.98){ vec3 t2 = normalize(cross(uUp,vec3(.12,.95,.28)+uUp.yzx*.3)); vec3 b2 = cross(uUp,t2); float az = atan(dot(n,t2),dot(n,b2));
+            for(int i=0;i<5;i++){ float fi=float(i); float k = 4.-fi; float x = az*(5.+k*1.5)+fi*1.7+uTime*.006*(1.+fi); float hill = .045*sin(az*2.+fi*2.3)+.03*sin(az*5.+fi*4.1); float w = .0-fi*.105+hill; float cell=floor(x), fr=fract(x)-.5; float r1=.35+.25*hash31(vec3(cell,fi,3.)); float bump = sqrt(max(0.,.25-fr*fr))*r1*.13*4./(1.6+k*.3); float e = w+bump-h; float edge = fwidth(h)*1.5+.0008;
+              vec3 cc = mix(uTop, uHor*.8+uFogCol*.35, fi*.2+.12); cc *= .92+.16*smoothstep(.10,.0,e); c = mix(c, cc, smoothstep(0.,edge,e)*(1.-uOrbit)); c *= 1.-.10*smoothstep(-.03,0.,e)*step(e,0.)*(1.-uOrbit); } }
           gl_FragColor = vec4(c,1.); }`,
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -10; stage.scene.add(this.dome); stage.noShadow.push(this.dome);
@@ -45,10 +49,24 @@ export class Sky {
     this.snow.frustumCulled = false; stage.scene.add(this.snow); stage.noShadow.push(this.snow);
     this.off = new THREE.Vector3(); this.pc = new THREE.Vector3(); this.wind = new THREE.Vector3();
   }
+  /** The other planets of the shelf hang in the night, glowing if they already play. */
+  neighbours(list) {
+    this.near?.forEach((n) => { this.stage.scene.remove(n); n.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); this.stage.noShadow = this.stage.noShadow.filter((o) => o !== n); });
+    this.near = list.map(({ color, done, i }, k) => {
+      const g = new THREE.Group(), mat = new THREE.ShaderMaterial({
+        uniforms: { ...U, uC: { value: new THREE.Color(color) }, uDone: { value: done ? 1 : 0 }, uB: { value: 0 } },
+        vertexShader: 'varying vec3 o, n; void main(){ o = normalize(position); n = normalize(mat3(modelMatrix)*normal); vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position = vec4(p.xy, p.w*.9998, p.w); }',
+        fragmentShader: `varying vec3 o, n; uniform vec3 uC; uniform float uDone, uB; ${LIGHTING} void main(){ float l = max(0.,dot(normalize(n),uLight)); vec3 c; if(uB>.5){ c = vec3(1.,.7,.28)*(.35+l*1.1); } else { c = uC*(.16+.62*l); float lat = asin(o.y), lon = atan(o.x,o.z); float cell = floor(lon*7.); float y = (hash31(vec3(cell,${k}.,2.))-.5)*.7; float d = length(vec2(fract(lon*7.)-.5,(lat-y)*7.)); c += vec3(1.,.66,.25)*smoothstep(.42,.05,d)*(.12+uDone*2.); c *= 1.-.18*smoothstep(.02,.0,abs(fract(lat*5.)-.5)-.47); } c = mix(c,uFogCol,.28); gl_FragColor = vec4(c,1.); }` });
+      const a = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), mat), m2 = new THREE.ShaderMaterial({ vertexShader: mat.vertexShader, fragmentShader: mat.fragmentShader, uniforms: { ...mat.uniforms, uB: { value: 1 } } }); const c = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.045, 5, 28, Math.PI), m2); c.rotation.z = -Math.PI / 2; g.add(a, c);
+      g.userData = { dir: new THREE.Vector3(Math.sin(k * 1.2566 + 0.5), [0.16, -0.2, 0.3, -0.05, 0.1][k], Math.cos(k * 1.2566 + 0.5)).normalize(), s: 17 + ((k * 7) % 13), spin: 0.25 + 0.07 * i }; g.rotation.z = 0.25; g.traverse((o) => (o.frustumCulled = false));
+      this.stage.scene.add(g); this.stage.noShadow.push(g); return g;
+    });
+  }
   biome(b) { this.mat.uniforms.uTop.value.set(b.top); this.mat.uniforms.uHor.value.set(b.horizon); this.storm = b.storm ?? 0; }
   update(dt, cam, up, moonDir, { orbit, aurora, snowAmt, moonSize }) {
     const u = this.mat.uniforms; u.uUp.value.copy(up); u.uOrbit.value = orbit; u.uAur.value = aurora;
     this.moon.position.copy(cam.position).addScaledVector(moonDir, 400); this.moon.scale.setScalar(moonSize); this.moon.quaternion.copy(cam.quaternion);
+    for (const g of this.near ?? []) { g.visible = orbit < 0.6; g.position.copy(cam.position).addScaledVector(g.userData.dir, 330); g.scale.setScalar(g.userData.s * (1 - orbit)); g.rotation.y += dt * g.userData.spin; }
     // offset accumulates the fall plus the camera's own movement, so flakes stay put in the world
     this.wind.copy(up).multiplyScalar(-(2.4 + this.storm * 3)); if (this.storm) { this.wind.addScaledVector(moonDir, -9); }
     this.off.addScaledVector(this.wind, -dt); this.off.add(cam.position).sub(this.pc); this.pc.copy(cam.position);

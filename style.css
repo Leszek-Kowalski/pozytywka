@@ -59,7 +59,7 @@ button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:
 #hud .cnt b{font:700 1.7rem/1 Bona,serif;display:block;font-variant-numeric:lining-nums}
 .band{display:flex;gap:.4rem;margin-top:.4rem}.band i{width:.62rem;height:.62rem;rotate:45deg;background:#f7e6c433;transition:background-color .4s,scale .5s var(--out)}.band i.on{background:var(--gold);scale:1.15}
 #strip{position:absolute;left:50%;bottom:calc(.7rem + var(--sb));translate:-50% 0;width:min(60rem,94vw);height:clamp(4.6rem,13vh,6.6rem);pointer-events:none}
-#toast{position:absolute;left:50%;top:17%;translate:-50% 0;text-align:center;width:min(90vw,40rem);font-size:clamp(1.4rem,3.2vw,2.3rem);line-height:1.15;color:var(--paper2);text-shadow:0 2px 14px #0b1030,0 0 3px #0b1030;opacity:0}
+#toast{position:absolute;left:50%;top:12%;translate:-50% 0;text-align:center;width:min(90vw,40rem);font-size:clamp(1.4rem,3.2vw,2.3rem);line-height:1.15;color:var(--paper2);text-shadow:0 2px 14px #0b1030,0 0 3px #0b1030;opacity:0}
 #toast.in{animation:toast 3s var(--out)}
 @keyframes toast{0%{opacity:0;transform:translateY(.8rem)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #pop{position:absolute;left:50%;top:31%;translate:-50% 0;font:700 clamp(1.3rem,2.8vw,2rem)/1 Bona,serif;color:#ffd77a;text-shadow:0 1px 10px #0b1030,0 0 2px #0b1030;opacity:0;white-space:nowrap}

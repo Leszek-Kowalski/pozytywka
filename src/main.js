@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Stage, U, toyMaterial } from './gfx.js';
 import { SONGS, buildCustom, decodePlanet } from './songs.js';
-import { Planet } from './planet.js';
+import { Planet, BIOME } from './planet.js';
 import { Sky } from './sky.js';
 import { Sleigh } from './sleigh.js';
 import { Particles } from './fx.js';
@@ -17,7 +17,7 @@ const canvas = document.getElementById('c');
 const stage = new Stage(canvas), sky = new Sky(stage), fx = new Particles(stage), sleigh = new Sleigh(stage), input = new Input(canvas), tr = new Transport();
 const V = () => new THREE.Vector3(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), q1 = new THREE.Quaternion(), UPY = new THREE.Vector3(0, 1, 0);
 const GOLD = new THREE.Color('#ffc65a'), SNOW = new THREE.Color('#cfdcff');
-const CRUISE = 20, REACH = 10.5, LEVELS = [0.12, 0.32, 0.55, 0.78, 0.9999];
+const REACH = 10.5, LEVELS = [0.12, 0.32, 0.55, 0.78, 0.9999];
 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('poz.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('poz.' + k, JSON.stringify(v)); } catch { /* ignore */ } } };
 
@@ -58,6 +58,9 @@ export function startFlight(song) {
   sleigh.visible(true); sleigh.place(dirOf(0.02, -0.35), v1.set(1, 0, 0)); G.camF.copy(sleigh.f); G.camP.copy(sleigh.p);
   G.lightT.copy(sleigh.f).addScaledVector(UPY, 0.75).normalize();
   G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.throwQ = 0; clearDraught(); G.nextDraught = 14;
+  // a touch faster than the comb, so you can ride along with the tune or overtake it
+  G.cruise = clamp(((TAU * song.R) / ((song.beats * 60) / song.bpm)) * 1.12, 12.5, 21);
+  sky.neighbours(SONGS.map((s, i) => ({ s, i, color: BIOME[s.biome].snow, done: !!G.best[s.id] })).filter((o) => o.s !== song).slice(0, 5));
   ui.flight(song);
 }
 function finale() {
@@ -98,11 +101,11 @@ function throwGift(h) {
 }
 function land(h) {
   h.claimed = false; if (h.target > 0.5) return; h.target = 1; G.planet.hit(h.i, 1.15);
-  const N = G.song.beats, db = Math.abs(mod(tr.beatAt() - h.note.beat + N / 2, N) - N / 2), good = db < 0.75;
+  const N = G.song.beats, db = Math.abs(mod(tr.beatAt() - h.note.beat + N / 2, N) - N / 2), good = db * 60 / G.song.bpm < 0.42;
   snd('box', h.note.midi, 0.95); snd('glock', h.note.midi + 12, good ? 1 : 0.55); snd('bells', 0, 0.8);
   v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.8);
   fx.burst(v1, h.dir, h.tint, good ? 46 : 26, 9, 1.0, 1.2, { grav: 9 }); fx.burst(v1, h.dir, SNOW, 9, 4, 2.4, 1.3, { soft: 1, grav: 1 });
-  if (good) { G.inTime++; G.streak++; fx.burst(v1, h.dir, GOLD, 30, 15, 1.3, 1.1, { grav: 5 }); ui.pop(G.streak > 1 ? t('combo', { n: G.streak }) : t('intime'), true); } else G.streak = 0;
+  if (good) { h.gold = true; G.inTime++; G.streak++; fx.burst(v1, h.dir, GOLD, 30, 15, 1.3, 1.1, { grav: 5 }); ui.pop(G.streak > 1 ? t('combo', { n: G.streak }) : t('intime'), true); } else G.streak = 0;
   const l = level(); if (l > G.lvl) { G.lvl = l; tr.level = l; if (l < 5) ui.toast(t('l' + l), l); snd('timp', 45, 0.5); }
   G.joyWant = (l / 5) * 0.55; ui.count(G.planet.litCount, G.planet.houses.length);
   if (G.planet.litCount === G.planet.houses.length) finale();
@@ -174,7 +177,7 @@ export function frame(dt) {
     if (goal) { v1.copy(goal.dir).sub(sleigh.p); const side = v1.dot(sleigh.side) * p.R; steer = clamp(steer + clamp((v1.dot(sleigh.f) < 0 ? Math.sign(side || 1) * 0.8 : side * 0.12), -0.8, 0.8) * (1 - Math.abs(inp.steer)), -1, 1); }
     // the poles are only scenery: nudge the sleigh back towards the staff
     const la = latOf(sleigh.p), over = Math.abs(la) - 0.82; if (over > 0) { const out = sleigh.f.y * Math.sign(la); if (out > -0.1) { const east = sleigh.f.x * sleigh.p.z - sleigh.f.z * sleigh.p.x > 0 ? 1 : -1; steer = clamp(steer + east * Math.sign(la) * clamp(over * 9 * (0.4 + out), 0, 1.2), -1, 1); } }
-    sleigh.update(dt, G.time, p, steer, inp.throttle, inp.boost, CRUISE);
+    sleigh.update(dt, G.time, p, steer, inp.throttle, inp.boost, G.cruise);
     G.target = pickTarget();
     if (G.auto && G.target && !G.gifts.some((g) => g.on && g.t < 0.8)) { const d = G.target.dir.distanceTo(sleigh.p) * p.R; if (d < 8) throwGift(G.target); }
     for (let i = 0; i < Math.min(inp.throws, 2); i++) { if (draught.shoo()) continue; const h = pickTarget(); if (h) throwGift(h); else { snd('bells', 0, 0.9); } }
@@ -182,7 +185,7 @@ export function frame(dt) {
     draught.update(dt, G.time); ui.hud(G);
     p.lantern = sleigh.lantern;
   } else if (G.mode === 'finale') {
-    G.finT += dt; sleigh.update(dt, G.time, p, 0.12, 0, false, CRUISE * 0.7); p.lantern = sleigh.lantern; G.target = null;
+    G.finT += dt; sleigh.update(dt, G.time, p, 0.12, 0, false, G.cruise * 0.7); p.lantern = sleigh.lantern; G.target = null;
     if (Math.random() < dt * 2.6 && G.finT < 40) { dirOf((Math.random() - 0.3) * 1.2, G.lonCam + (Math.random() - 0.5) * 1.9, v1); v2.copy(v1).multiplyScalar(p.R + 26 + Math.random() * 14); const c = p.houses[Math.floor(Math.random() * p.houses.length)].tint; fx.burst(v2, v1, c, 60, 17, 5.5, 1.9, { grav: 7, drag: 1.1 }); snd('brush', 0, 0.35, -9); }
     if (G.finT > 5 && !G.shown) { G.shown = true; ui.result(G.result, G.song); }
   } else { p.lantern = null; G.target = null; }

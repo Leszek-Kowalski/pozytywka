@@ -69,7 +69,7 @@ export class UI {
   }
   flight(s) {
     const G = this.G; this.show('hud'); this.layout(); this.strip.set(s); G.draughty = ['lulajze', 'silent', 'bog', 'shchedryk'].includes(s.id); this.lastN = -1; this.count(0, s.notes.length);
-    const k = G.input.kind; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300);
+    const k = G.input.kind; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300); setTimeout(() => { if (G.mode === 'fly' && G.inTime < 2) this.toast(t('gold')); }, 15000);
   }
   count(a, b) {
     $('#hud .cnt b').textContent = `${a} / ${b}`; $('#hud .cnt b').setAttribute('aria-label', t('lit', { a, b }));
@@ -79,7 +79,7 @@ export class UI {
   }
   hud() { if (this.G.input.kind !== this._k) { this._k = this.G.input.kind; this.root.classList.toggle('touch', this._k === 'touch'); } this.strip.draw(); }
   anim(e, txt) { e.textContent = txt; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); }
-  toast(txt) { this.anim($('#toast'), txt); }
+  toast(txt) { const e = $('#toast'); this.anim(e, txt); e.style.animationDuration = `${Math.max(2.6, 1.2 + txt.length * 0.05)}s`; }
   pop(txt) { this.anim($('#pop'), txt); }
   pause(p) {
     if (!p) { this.show('hud'); return; } this.show('hud', 'pausev'); const G = this.G, c = $('#pausev .card');
