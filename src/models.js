@@ -277,3 +277,71 @@ export function crank(R) {
   b.pop();
   return b.build();
 }
+
+/** Gingerbread from Torun, with icing. */
+export function piernik(roof, dot, big) {
+  const b = new Builder(), G = '#a4602c', D = '#7f431d', I = '#fff7ee', k = big ? 1.25 : 1, sw = ['#ff5f7e', '#58c7b0', '#ffc94d', '#a77be0'];
+  b.push(0, 0, 0, 0, 0, 0, k);
+  b.box(2.6, 1.7, 2.8, G, { at: [0, 0.8, 0] }).box(2.72, 0.2, 2.92, I, { at: [0, 0.08, 0] });
+  b.roof(3.3, 1.9, 3.3, D, { at: [0, 1.62, 0] });
+  const a = Math.atan2(1.9, 1.65), L = Math.hypot(1.9, 1.65);
+  for (const s of [-1, 1]) {
+    b.push(s * 0.78, 2.66, 0, 0, 0, -s * a).box(L * 0.98, 0.16, 3.3, roof);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) b.ball(0.15, sw[(i + j + (s > 0 ? 1 : 0)) % 4], { at: [-0.75 + i * 0.75, 0.1, -1.2 + j * 0.8], scale: [1, 0.7, 1], seg: 7 });
+    b.pop();
+    for (let j = 0; j < 7; j++) b.ball(0.14, I, { at: [s * 1.62, 1.6, -1.5 + j * 0.5], scale: [1, 1.5, 1], seg: 6 });
+    for (let j = 0; j < 5; j++) b.ball(0.11, I, { at: [s * (1.45 - j * 0.33), 1.8 + j * 0.38, 1.68], seg: 6 });
+    b.cyl(0.11, 0.11, 1.7, I, { at: [s * 1.3, 0.9, 1.42], seg: 8 }); for (let j = 0; j < 4; j++) b.torus(0.115, 0.045, '#e23350', { at: [s * 1.3, 0.35 + j * 0.42, 1.42], rot: [Math.PI / 2 + 0.5, 0, 0], seg: 9, ts: 4 });
+    win(b, s * 1.32, 1.0, 0.6, s * Math.PI / 2, 0.45, 0.5, I); win(b, s * 1.32, 1.0, -0.6, s * Math.PI / 2, 0.45, 0.5, I);
+  }
+  win(b, -0.55, 1.0, 1.42, 0, 0.5, 0.5, I); win(b, 0, 2.35, 1.66, 0, 0.42, 0.42, I); win(b, 0, 1.0, -1.42, Math.PI, 0.5, 0.5, I);
+  b.box(0.62, 1.05, 0.14, dot, { at: [0.55, 0.6, 1.42] }).ball(0.06, I, { at: [0.72, 0.6, 1.52], seg: 6 });
+  b.ball(big ? 0.4 : 0.26, sw[0], { at: [0, 3.7, 0], seg: 9 }); if (big) b.torus(0.4, 0.09, I, { at: [0, 3.7, 0], rot: [0.6, 0, 0.3], seg: 14 });
+  b.pop();
+  return b.build();
+}
+export function piernikMan() {
+  const b = new Builder(), G = '#b06a32', I = '#fff7ee';
+  b.ball(0.5, G, { at: [0, 2.1, 0], scale: [1, 1, 0.45] }).ball(0.55, G, { at: [0, 1.15, 0], scale: [0.95, 1.25, 0.42] });
+  for (const s of [-1, 1]) {
+    b.ball(0.26, G, { at: [s * 0.68, 1.45, 0], rot: [0, 0, s * 0.9], scale: [0.85, 1.7, 0.6] }).ball(0.3, G, { at: [s * 0.34, 0.4, 0], rot: [0, 0, -s * 0.2], scale: [0.85, 1.7, 0.6] });
+    for (const z of [-1, 1]) b.ball(0.06, '#2a1a2e', { at: [s * 0.17, 2.2, z * 0.2], seg: 6 }).torus(0.16, 0.035, I, { at: [s * 0.36, 0.2, 0], rot: [Math.PI / 2, 0, 0], seg: 8 });
+  }
+  for (const z of [-1, 1]) { b.torus(0.17, 0.035, I, { at: [0, 2.0, z * 0.21], rot: [0, 0, Math.PI], arc: Math.PI, seg: 8 }); for (let i = 0; i < 3; i++) b.ball(0.075, ['#e23350', '#58c7b0', '#ffc94d'][i], { at: [0, 1.5 - i * 0.3, z * 0.23], seg: 6 }); }
+  return b.build();
+}
+export function lolly(c1, c2) {
+  const b = new Builder();
+  b.cyl(0.09, 0.09, 1.9, '#fff7ee', { at: [0, 0.9, 0], seg: 6 }).ball(0.85, c1, { at: [0, 2.35, 0], scale: [1, 1, 0.45], seg: 14 });
+  for (const z of [-1, 1]) for (const r of [0.2, 0.45, 0.68]) b.torus(r, 0.06, c2, { at: [0, 2.35, z * 0.4 * Math.sqrt(1 - (r / 0.95) ** 2)], seg: 16, ts: 5 });
+  for (let j = 0; j < 5; j++) { const a = j * 1.26; b.box(0.15, 0.15, 0.15, [P.gold, P.sky][j % 2], { at: [Math.sin(a) * 0.86, 2.35 + Math.cos(a) * 0.86, 0], rot: [0.5, a, 0], glow: 2 }); }
+  return b.build();
+}
+/** Merchant's house from the Gdansk waterfront: tall, narrow, stepped gable. */
+export function tenement(wall, trim, floors) {
+  const b = new Builder(), h = 1.05 * floors;
+  b.box(1.9, h + 0.3, 2.5, wall, { at: [0, h / 2, 0] }).box(2.02, 0.35, 2.62, '#6d6a86', { at: [0, 0.1, 0] });
+  for (const s of [-1, 1]) b.box(1.35, 0.16, 2.3, P.snow, { at: [s * 0.47, h + 0.62, 0], rot: [0, 0, -s * 0.87] });
+  b.roof(1.9, 1.15, 2.3, '#8a3b2a', { at: [0, h + 0.14, 0] });
+  for (const z of [-1, 1]) { for (let i = 0; i < 4; i++) b.box(1.96 - i * 0.5, 0.4, 0.22, i % 2 ? trim : wall, { at: [0, h + 0.32 + i * 0.38, z * 1.2] }).box(2.0 - i * 0.5, 0.08, 0.28, P.snow, { at: [0, h + 0.54 + i * 0.38, z * 1.2] }); b.ball(0.13, P.gold, { at: [0, h + 1.8, z * 1.2], metal: 0.9, seg: 7 }); }
+  for (let f = 0; f < floors; f++) { const y = 0.75 + f * 1.02; for (const x of [-0.55, 0, 0.55]) if (f || x) { win(b, x, y, 1.27, 0, 0.32, 0.58, trim); win(b, x, y, -1.27, Math.PI, 0.32, 0.58, trim); } for (const s of [-1, 1]) win(b, s * 0.97, y, 0, s * Math.PI / 2, 0.36, 0.58, trim); if (f) b.box(1.98, 0.07, 2.58, trim, { at: [0, y - 0.45, 0] }); }
+  b.box(0.42, 0.85, 0.1, trim, { at: [0, 0.6, 1.27] });
+  return b.build();
+}
+export function lighthouse() {
+  const b = new Builder();
+  for (let i = 0; i < 4; i++) b.cyl(0.95 - i * 0.12, 1.07 - i * 0.12, 1.15, i % 2 ? P.cream : P.ruby, { at: [0, 0.55 + i * 1.15, 0], seg: 14 });
+  b.cyl(0.85, 0.85, 0.14, '#20244c', { at: [0, 4.65, 0], seg: 14 }).cyl(0.48, 0.48, 0.8, '#ffd37a', { at: [0, 5.1, 0], glow: 1, seg: 10 }).cone(0.72, 0.75, P.ruby, { at: [0, 5.85, 0], seg: 12 }).ball(0.12, P.gold, { at: [0, 6.3, 0], metal: 0.9, seg: 7 });
+  win(b, 0, 1.2, 1.0, 0, 0.4, 0.6); win(b, 0, 2.6, 0.85, 0, 0.34, 0.5); win(b, 0, 1.2, -1.0, Math.PI, 0.4, 0.6);
+  return b.build();
+}
+/** Wooden toy train; every car faces +z. */
+export function trainCar(kind, c) {
+  const b = new Builder();
+  b.box(1.3, 0.25, 2.3, '#3a2118', { at: [0, 0.5, 0] });
+  for (const s of [-1, 1]) for (const z of [-0.7, 0.7]) b.cyl(0.33, 0.33, 0.14, P.gold, { at: [s * 0.66, 0.35, z], rot: [0, 0, Math.PI / 2], seg: 12, metal: 0.7 });
+  if (kind === 0) { b.cyl(0.52, 0.52, 1.5, c, { at: [0, 1.15, 0.4], rot: [Math.PI / 2, 0, 0], seg: 14 }).torus(0.53, 0.06, P.gold, { at: [0, 1.15, 1.1], seg: 16, metal: 0.8 }).box(1.25, 1.5, 0.95, c, { at: [0, 1.35, -0.75] }).box(1.45, 0.16, 1.15, P.snow, { at: [0, 2.15, -0.75] }).cyl(0.26, 0.17, 0.75, '#20244c', { at: [0, 1.95, 0.75], seg: 10 }).ball(0.2, '#ffd37a', { at: [0, 1.2, 1.2], glow: 1, seg: 8 }).cone(0.55, 0.6, P.gold, { at: [0, 0.55, 1.35], rot: [Math.PI / 2, Math.PI / 4, 0], seg: 4, metal: 0.7 }); for (const s of [-1, 1]) win(b, s * 0.64, 1.5, -0.75, s * Math.PI / 2, 0.45, 0.5); }
+  else if (kind === 1) { b.box(1.3, 1.2, 2.2, c, { at: [0, 1.2, 0] }).box(1.45, 0.18, 2.35, P.snow, { at: [0, 1.88, 0] }); for (const s of [-1, 1]) for (const z of [-0.65, 0, 0.65]) win(b, s * 0.67, 1.3, z, s * Math.PI / 2, 0.36, 0.5); }
+  else { b.box(1.3, 0.5, 2.2, c, { at: [0, 0.85, 0] }); [[-0.3, -0.6, P.ruby], [0.3, -0.5, P.sapphire], [0, 0.1, P.emerald], [-0.25, 0.7, P.magenta], [0.35, 0.65, P.gold]].forEach(([x, z, k], i) => b.box(0.6, 0.6, 0.6, k, { at: [x, 1.35, z], rot: [0, i, 0] }).box(0.14, 0.62, 0.62, P.cream, { at: [x, 1.35, z], rot: [0, i, 0] })); }
+  return b.build();
+}

@@ -62,6 +62,15 @@ const RAW = [
     chords: 'G G G:2 C:1 G:1 D:2 G G G:2 C:1 G:1 D:2 G G G G C C G D7 G',
   },
   {
+    id: 'przybiezeli', bar: 4, bpm: 126, feel: 'trot', biome: 'piernik',
+    title: { en: 'Shepherds Came to Bethlehem', pl: 'Przybieżeli do Betlejem' },
+    origin: { en: 'Polish carol', pl: 'Kolęda polska' },
+    tune: `es'8 d' es' f' g' f' g' as' | bes'4 c'' bes'2 | es'8 d' es' f' g' f' g' as' | bes'4 c'' bes'2 |
+           es''4 bes'8 bes' c'' bes' as' g' | as'4 as'8 as' bes' as' g' f' | g'4 as' bes'2 | g'4 f' es'2 |
+           es''4 bes'8 bes' c'' bes' as' g' | as'4 as'8 as' bes' as' g' f' | g'4 as' bes'2 | g'4 f' es'2`,
+    chords: 'Eb Eb:1 Ab:1 Eb:2 Eb Eb:1 Ab:1 Eb:2 Eb:2 Ab:1 Eb:1 Bb7 Eb:1 Ab:1 Eb:2 Eb:1 Bb7:1 Eb:2 Eb:2 Ab:1 Eb:1 Bb7 Eb:1 Ab:1 Eb:2 Eb:1 Bb7:1 Eb:2',
+  },
+  {
     id: 'lulajze', bar: 3, bpm: 84, feel: 'lullaby', biome: 'meadow',
     title: { en: 'Hush, Little Jesus', pl: 'Lulajże, Jezuniu' },
     origin: { en: 'Polish lullaby, before 1705', pl: 'Kolęda polska, przed 1705' },
@@ -77,6 +86,15 @@ const RAW = [
            a'2 a'4 | c''4. b'8 a'4 | g'4. a'8 g'4 | e'2. | a'2 a'4 | c''4. b'8 a'4 | g'4. a'8 g'4 | e'2. |
            d''2 d''4 | f''4. d''8 b'4 | c''2. | e''2. | c''4 g' e' | g'4. f'8 d'4 | c'2. | r2.`,
     chords: 'C C C C G7 G7 C C F F C C F F C C G7 G7 C C C G7 C C',
+  },
+  {
+    id: 'gdy', bar: 4, bpm: 112, feel: 'trot', biome: 'gdansk',
+    title: { en: 'When Christ Is Born', pl: 'Gdy się Chrystus rodzi' },
+    origin: { en: 'Polish carol, 19th century', pl: 'Kolęda polska, XIX wiek' },
+    tune: `a'4 fis' d''4. b'8 | b'2 a'4 r | fis'4 fis' g'4. e'8 | e'2 d'4 r | a'4 fis' d''4. b'8 | b'2 a'4 r | fis'4 fis' g'4. e'8 | e'2 d'4 r |
+           e'4 e' g' e' | fis' fis' a' fis' | e' e' g' e' | fis' fis' a' fis' |
+           a'4. a'8 a'2 | b'4. b'8 b'2 | cis''4. cis''8 cis''2 | b'4 a' b' g' | fis'2 e' | d'2. r4`,
+    chords: 'D:2 G:2 G:2 D:2 D:2 Em:2 A7:2 D:2 D:2 G:2 G:2 D:2 D:2 Em:2 A7:2 D:2 A7 D A7 D D G A G:1 D:1 G:2 D:2 A7:2 D',
   },
   {
     id: 'bog', bar: 3, bpm: 104, feel: 'polonaise', biome: 'tatry',
@@ -220,4 +238,4 @@ export function decodePlanet(str) {
   return s;
 }
 
-export const BIOMES = ['pines', 'szopka', 'meadow', 'alps', 'tatry', 'blizzard'];
+export const BIOMES = ['pines', 'szopka', 'meadow', 'alps', 'tatry', 'blizzard', 'piernik', 'gdansk'];

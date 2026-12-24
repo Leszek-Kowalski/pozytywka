@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildCustom, encodePlanet, stepToMidi, MOOD_KEYS, FEELS, BIOMES, STEP_DEG, MID_STEP } from './songs.js';
+import { SONGS, buildCustom, encodePlanet, stepToMidi, MOOD_KEYS, FEELS, BIOMES, STEP_DEG, MID_STEP } from './songs.js';
 import { tintOf } from './planet.js';
 import { medallion, seedOf } from './ui.js';
 import { t, code } from './i18n.js';
@@ -96,7 +96,7 @@ export class Composer {
       <div class="dock"><button class="btn ghost" id="c-bk">${t('back')}</button><button class="btn ghost set" id="c-set">${t('settings')}</button><button class="btn main" id="c-fl">${t('flyit')}</button><button class="btn" id="c-se">${t('send')}</button></div>
       <div class="tines">${Array.from({ length: 15 }, (_, i) => { const st = i - 1; return `<button data-s="${st}" style="--c:#${tintOf(st).getHexString()};--h:${100 - i * 3}%" aria-label="${L[mod(st, 7)]}"><span>${L[mod(st, 7)]}</span></button>`; }).join('')}</div>
       <div class="sheet off" id="c-sheet"></div>`;
-    this.el.querySelectorAll('.lands canvas').forEach((c, i) => medallion(c.getContext('2d'), 48, 48, 45, seedOf(['jingle', 'dzisiaj', 'lulajze', 'silent', 'bog', 'shchedryk'][i]), BIOMES[i]));
+    this.el.querySelectorAll('.lands canvas').forEach((c, i) => medallion(c.getContext('2d'), 48, 48, 45, seedOf(SONGS.find((q) => q.biome === BIOMES[i]).id), BIOMES[i]));
     this.el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => this.set(b.dataset.k, b.dataset.k === 'bars' ? +b.dataset.v : b.dataset.v)));
     $('#c-bpm').oninput = (e) => { this.s.bpm = +e.target.value; const b = this.G.tr.beatAt(); this.refresh(); this.G.tr.jump(b); };
     $('#c-sur').onclick = () => { this.G.sound(); this.surprise(); }; $('#c-un').onclick = () => this.undo(); $('#c-cl').onclick = () => { if (!this.s.cells.length) return; this.mark(); this.s.cells = []; this.refresh(); };

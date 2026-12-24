@@ -68,7 +68,7 @@ export class UI {
     });
   }
   flight(s) {
-    const G = this.G; this.show('hud'); this.layout(); this.strip.set(s); G.draughty = ['lulajze', 'silent', 'bog', 'shchedryk'].includes(s.id); this.lastN = -1; this.count(0, s.notes.length);
+    const G = this.G; this.show('hud'); this.layout(); this.strip.set(s); G.draughty = ['lulajze', 'silent', 'gdy', 'bog', 'shchedryk'].includes(s.id); this.lastN = -1; this.count(0, s.notes.length);
     const k = G.input.kind; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300); setTimeout(() => { if (G.mode === 'fly' && G.inTime < 2) this.toast(t('gold')); }, 15000);
   }
   count(a, b) {

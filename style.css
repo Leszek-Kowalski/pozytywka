@@ -34,7 +34,7 @@ button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:
 @media(hover:hover){.ic:hover{background:#28347a}}
 
 /* home */
-#home::before{content:"";position:absolute;inset:0 45% 0 0;background:linear-gradient(90deg,#090d28e6 30%,#090d2800)}
+#home::before{content:"";position:absolute;inset:18% 40% 8% 0;background:radial-gradient(ellipse 62% 50% at 34% 50%,#090d28e0 35%,#090d2800)}
 
 #home .copy{position:absolute;left:calc(clamp(1.5rem,6vw,6.5rem) + var(--sl));top:50%;transform:translateY(-56%);width:min(27rem,42vw)}
 #home h1{font-size:clamp(3.2rem,8.2vw,7.4rem);letter-spacing:-.025em;margin-left:-.04em;color:var(--paper2)}
@@ -42,8 +42,8 @@ button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:
 #home .song{margin:0 0 1.5rem;min-height:6.4rem}
 #home .song h2{font-size:clamp(1.7rem,3vw,2.5rem)}
 #home .song p{color:var(--dim);margin-top:.45rem}
-.shelf{position:absolute;left:0;right:0;bottom:calc(1.2rem + var(--sb));display:flex;justify-content:center;gap:clamp(.2rem,1vw,.9rem)}
-.shelf button{width:clamp(3.1rem,7.4vw,5.4rem);aspect-ratio:1;border-radius:50%;position:relative;transition:transform .3s var(--out);transform:scale(.8);opacity:.92}
+.shelf{position:absolute;left:0;right:0;bottom:calc(1.2rem + var(--sb));display:flex;justify-content:center;gap:clamp(.1rem,1vw,.9rem)}
+.shelf button{width:clamp(2.6rem,min(7.4vw,9.4vh),5rem);aspect-ratio:1;border-radius:50%;position:relative;transition:transform .3s var(--out);transform:scale(.8);opacity:.92}
 .shelf button canvas{width:100%;height:100%;display:block}
 .shelf button[aria-pressed=true]{transform:scale(1.06);opacity:1}
 @media(hover:hover){.shelf button:hover{opacity:1}}
@@ -107,7 +107,7 @@ button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:
 .seg2 button{padding:.62rem .8rem .68rem;border-radius:.4rem;background:#1c2558cc;font-weight:400;font-size:1rem}
 .seg2 button[aria-pressed=true]{background:var(--gold);color:#2a1a2e;font-weight:700}
 @media(hover:hover){.seg2 button:not([aria-pressed=true]):hover{background:#31409a}}
-.lands{display:flex;gap:.3rem}.lands button{width:2.9rem;height:2.9rem;border-radius:50%;opacity:.6;transition:opacity .2s,transform .25s var(--out);transform:scale(.88)}.lands canvas{width:100%;height:100%;display:block}.lands button[aria-pressed=true]{opacity:1;transform:scale(1.08)}
+.lands{display:flex;flex-wrap:wrap;gap:.3rem}.lands button{width:2.9rem;height:2.9rem;border-radius:50%;opacity:.6;transition:opacity .2s,transform .25s var(--out);transform:scale(.88)}.lands canvas{width:100%;height:100%;display:block}.lands button[aria-pressed=true]{opacity:1;transform:scale(1.08)}
 @media(hover:hover){.lands button:hover{opacity:1}}
 #comp .tools{gap:.1rem .9rem}#comp .tools .link{padding:.5rem 0}
 input[type=range]{appearance:none;width:100%;height:2rem;background:none;cursor:pointer}

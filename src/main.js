@@ -37,6 +37,7 @@ function loadPlanet(song, lit) {
   tr.setSong(song, mod(tr.song ? 0 : 0, song.beats)); tr.level = lit ? 5 : 0; G.lonCam = undefined; slow = -2; frames = fpsT = 0;
 }
 G.loadPlanet = loadPlanet;
+tr.onBeat = () => { const T = G.planet?.train; if (T?.smoke) for (let i = 0; i < 3; i++) fx.emit(T.smoke.x, T.smoke.y, T.smoke.z, T.up.x * 2.4 + Math.random() - 0.5, T.up.y * 2.4 + Math.random() - 0.5, T.up.z * 2.4 + Math.random() - 0.5, SNOW, 2.2, 2, { soft: 1 }); };
 tr.onNote = (n, lit) => {
   const p = G.planet, h = G.mode === 'compose' ? p.houses.find((q) => q.note === n) : p.houses[n.i]; if (!h) return;
   p.pluckTine(n.step); p.hit(h.i, lit ? 1 : 0.5);

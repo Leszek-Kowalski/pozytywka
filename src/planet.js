@@ -16,6 +16,10 @@ export const BIOME = {
     short: () => [M.cottage('#8b5a34', '#4a2a20'), M.cottage('#f4efe2', '#7a3b22', '#8b5a34')], long: () => [M.chapel('#f7f4ec', P.ruby), M.tallHouse('#f0dfc0', '#7a3b22'), M.chapel('#f7f4ec', '#3f6e8c')] },
   tatry: { fog: '#533350', shade: '#2e1a44', sky: '#9a4a6a', moon: '#ffcfae', snow: '#ffe9e2', top: '#1a0f33', horizon: '#b26d5f', trees: [['#2a5148', '#356152']], density: 1, peaks: 15,
     short: () => [M.highland(P.cream), M.highland(P.ruby), M.highland(P.sky)], long: () => [M.highland(P.gold, true)] },
+  piernik: { fog: '#6b3558', shade: '#3a1c3c', sky: '#a85a86', moon: '#ffd9e4', snow: '#fff0f2', top: '#1f0d2c', horizon: '#c06a8a', trees: [['#2f8f7c', '#46a892']], density: 0.55, peaks: 4, sweet: true,
+    short: () => [M.piernik('#fff1f0', '#e23350'), M.piernik('#ffc3d2', '#58c7b0'), M.piernik('#c9f0e2', '#a77be0')], long: () => [M.piernik('#ff8fa8', '#ffc94d', true), M.piernik('#fff1f0', '#58c7b0', true)] },
+  gdansk: { fog: '#1f3f5c', shade: '#152844', sky: '#3f6f9c', moon: '#c9dcff', snow: '#e2ecf6', top: '#08152c', horizon: '#4a7ea6', trees: [['#1f5a5a', '#2b6c68']], density: 0.6, peaks: 6,
+    short: () => [M.tenement('#c9553f', P.cream, 2), M.tenement('#e0a93e', '#fff6e0', 3), M.tenement('#3f8f86', P.cream, 2), M.tenement('#b8648c', '#fff6e0', 3)], long: () => [M.lighthouse(), M.tenement('#4a6fb8', P.gold, 4)] },
   blizzard: { fog: '#3a4f62', shade: '#1a2c42', sky: '#4f7d92', moon: '#cfeaf0', snow: '#e0eef0', top: '#0a1822', horizon: '#577781', trees: [['#23514c', '#2d625a']], density: 0.8, peaks: 7, storm: 1,
     short: () => [M.khata(P.sapphire), M.khata(P.ruby), M.khata(P.emerald)], long: () => [M.khata(P.gold, true), M.chapel('#f4f1e6', P.emerald)] },
 };
@@ -188,15 +192,22 @@ export class Planet {
     };
     this.trees = spots; const half = b.round ? spots.filter((_, i) => i % 3) : [];
     const pines = b.round ? spots.filter((_, i) => !(i % 3)) : spots;
-    this.treeSets = [[put(M.pine(...b.trees[0]), pines), pines]];
+    this.treeSets = [[put(b.sweet ? M.lolly('#ff6f91', '#fff1f0') : M.pine(...b.trees[0]), pines), pines]];
     if (half.length) this.treeSets.push([put(M.roundTree(b.trees[0][1]), half), half]);
     if (this.edit) this.clearTrees(); else for (const t of spots) t.near = this.houses.filter((h) => h.dir.distanceTo(t.dir) * R < 15);
     // dancers: snowmen or sheep, who hop when the comb passes over them
     const free = (n, u, latMax) => { const out = []; for (let i = 0; i < 4000 && out.length < n; i++) { const la = (r() * 2 - 1) * latMax; dirOf(la, r() * TAU, d); if (near(d, u) || out.some((o) => o.dir.distanceTo(d) * R < 5)) continue; out.push({ dir: d.clone(), s: 0.85 + r() * 0.3, yaw: r() * TAU, seed: r(), hop: 0, lon: 0 }); out.at(-1).lon = lonOf(d); } return out; };
     this.dancers = free(b.sheep ? 26 : 14, 3, 0.6);
-    this.dancerMesh = put(b.sheep ? M.sheep() : M.snowman(), this.dancers);
+    this.dancerMesh = put(b.sheep ? M.sheep() : b.sweet ? M.piernikMan() : M.snowman(), this.dancers);
     if (b.sheep) put(M.haystack(), free(14, 3.4, 0.65));
     if (b.peaks > 6) put(M.rock(), free(24, 4, 1.1).map((o) => ({ ...o, s: o.s * 1.3 })));
+    // a toy train goes round at the edge of the staff, one lap for every turn of the comb
+    if (['pines', 'alps', 'gdansk', 'piernik'].includes(this.song.biome)) {
+      this.train = { lat: -0.7, cars: [[0, P.ruby], [1, P.emerald], [2, P.sapphire], [1, P.gold], [2, P.ruby]].map(([k, c]) => { const m = new THREE.Mesh(M.trainCar(k, c), this.trainMat ??= toyMaterial({ lit: 1 })); m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); return m; }) }; this.disposables.push(this.trainMat);
+      const rail = []; for (let i = 0; i < Math.round(R * 4.2); i++) rail.push({ dir: dirOf(-0.7, (i / Math.round(R * 4.2)) * TAU), s: 1, yaw: 0, seed: 0 });
+      const rb = new Builder(); rb.box(0.22, 0.12, 1.7, '#5b3520', { at: [0, 0.12, 0] }); for (const s of [-1, 1]) rb.box(1.35, 0.1, 0.1, P.brass, { at: [0, 0.24, s * 0.55], metal: 0.8 }); this.railMesh = put(rb.build(), rail);
+      for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) + 0.7) * R < 2.6) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); });
+    }
     // lamp posts mark the bar lines at the edges of the staff
     const lamps = [], bars = this.song.beats / this.song.bar;
     for (let i = 0; i < bars; i++) for (const st of [1, 11]) lamps.push({ dir: dirOf(((st - MID_STEP) * STEP_DEG * Math.PI) / 180, (i / bars) * TAU), s: 0.9, yaw: 0, seed: r(), lon: (i / bars) * TAU });
@@ -243,7 +254,7 @@ export class Planet {
     this.hub = new THREE.Mesh(M.hub(s), this.combMat); this.hub.position.y = -this.R + 1;
     this.group.add(this.key, this.hub);
     // the drum and its crank belong to the comb: the planet turns, they stand still
-    const cols = { pines: [P.emerald, P.ruby, P.gold], szopka: ['#5a2a86', P.ruby, P.gold], meadow: ['#1f6f96', P.coral, P.gold], alps: [P.sapphire, P.ruby, P.gold], tatry: [P.ruby, P.sapphire, P.gold], blizzard: ['#1c5a6e', P.ruby, '#7cc4e8'] }[this.song.biome];
+    const cols = { pines: [P.emerald, P.ruby, P.gold], szopka: ['#5a2a86', P.ruby, P.gold], meadow: ['#1f6f96', P.coral, P.gold], alps: [P.sapphire, P.ruby, P.gold], tatry: [P.ruby, P.sapphire, P.gold], blizzard: ['#1c5a6e', P.ruby, '#7cc4e8'], piernik: ['#8a4a22', '#ff6f91', '#ffd9e4'], gdansk: ['#1d4d7a', P.coral, P.gold] }[this.song.biome];
     this.boxMat = toyMaterial({ space: true }); this.disposables.push(this.boxMat); this.box = new THREE.Group(); const box = new THREE.Mesh(M.musicBox(this.R, cols), this.boxMat); this.crank = new THREE.Mesh(M.crank(this.R), this.boxMat);
     this.box.position.y = -this.R * 1.2; this.crank.position.set(Math.sin(0.35) * this.R * 0.6, -this.R * 0.28, Math.cos(0.35) * this.R * 0.6); this.crank.rotation.order = 'YXZ'; this.crank.rotation.y = 0.35; box.frustumCulled = this.crank.frustumCulled = false; this.box.add(box, this.crank); this.comb.add(this.box);
   }
@@ -289,6 +300,10 @@ export class Planet {
       if (c.hop > 0) { c.hop = Math.max(0, c.hop - dt * 1.7); c.yaw += dt * 5 * (c.seed > 0.5 ? 1 : -1); }
       const y = Math.abs(Math.sin(c.hop * TAU)) * 1.5; this.dancerMesh.setMatrixAt(i, standAt(c.dir, this.R + this.height(c.dir) - 0.1 + y, c.yaw, c.s, m4));
     }); this.dancerMesh.instanceMatrix.needsUpdate = true;
+    if (this.train) this.train.cars.forEach((c, i) => {
+      const la = this.train.lat, lon = lonComb * 1 + 0.8 - (i * 2.75) / (this.R * Math.cos(la)); dirOf(la, lon, v); standAt(v, this.R + this.height(v) + 0.1, Math.PI / 2, 1.15, c.matrix); c.matrixWorldNeedsUpdate = true;
+      if (i === 0) { this.train.smoke = v.clone().multiplyScalar(this.R + this.height(v) + 3.2); this.train.up = v.clone(); }
+    });
     this.lamps.forEach((l, i) => { if (passed(l.lon)) l.on = 1; l.on = (l.on ?? 0) * Math.exp(-dt * 1.2); this.lampMesh.state.setXYZ(i, Math.max(0.12 + 0.8 * U.uJoy.value, l.on), 0, l.seed); }); this.lampMesh.state.needsUpdate = true;
     this.groundMat.uniforms.uTarget.value.set(target?.dir.x ?? 0, target?.dir.y ?? 0, target?.dir.z ?? 0, target ? 1 : 0);
     const r = this.stage.renderer; r.setRenderTarget(this.glowRT); r.setClearColor(0, 1); r.clear(); r.render(this.glowScene, this.glowCam);
