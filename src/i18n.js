@@ -12,7 +12,7 @@ const T = {
   intime: ['In time!', 'W punkt!'], combo: ['In time ×{n}', 'W punkt ×{n}'],
   draught: ['A draught! Chase it away! Only gold houses are safe', 'Przeciąg! Przegoń go! Tylko złote domki są bezpieczne'], draughtGone: ['Off it goes!', 'Uciekł!'], blown: ['The draught blew one out', 'Przeciąg zdmuchnął światło'],
   done: ['{t} plays again', '{t} znów gra'], time: ['Time', 'Czas'], intimeN: ['In time', 'W punkt'], next: ['Next planet', 'Następna planeta'], again: ['Fly it again', 'Leć jeszcze raz'], home: ['All planets', 'Wszystkie planety'],
-  pause: ['Paused', 'Pauza'], resume: ['Keep flying', 'Leć dalej'], little: ['Little pilot: gifts fly by themselves', 'Mały pilot: prezenty lecą same'], sound: ['Sound', 'Dźwięk'], quality: ['Picture', 'Obraz'], q0: ['light', 'lekki'], q1: ['normal', 'zwykły'], q2: ['high', 'wysoki'], restart: ['Start this planet over', 'Zacznij planetę od nowa'], quit: ['Leave the planet', 'Opuść planetę'],
+  pause: ['Paused', 'Pauza'], resume: ['Keep flying', 'Leć dalej'], little: ['Little pilot: the reindeer steer and throw', 'Mały pilot: renifery kierują i rzucają'], sound: ['Sound', 'Dźwięk'], quality: ['Picture', 'Obraz'], q0: ['light', 'lekki'], q1: ['normal', 'zwykły'], q2: ['high', 'wysoki'], restart: ['Start this planet over', 'Zacznij planetę od nowa'], quit: ['Leave the planet', 'Opuść planetę'],
  
   cTitle: ['Compose a planet', 'Skomponuj planetę'], cHow: ['Tap the snow to plant a house. Tap it again to take it away. Drag to look around.', 'Stuknij w śnieg, by postawić domek. Stuknij znowu, by go zabrać. Przeciągnij, by się rozejrzeć.'],
   mood: ['Mood', 'Nastrój'], bright: ['bright', 'jasny'], folk: ['highland', 'góralski'], dusky: ['dusky', 'zmierzch'], deep: ['deep', 'głęboki'],

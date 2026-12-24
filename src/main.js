@@ -113,13 +113,13 @@ function throwGift(h, pl) {
   h.claimed = true; g.h = h; g.t = 0; g.on = true; g.pl = pl; g.m.visible = true; g.from.set(0, 1.9, -0.6).applyMatrix4(sleigh.tilt.matrixWorld); G.thrown++; g.up = 4 + Math.random() * 2; g.dur = 0.36 + sleigh.pos.distanceTo(h.pos) * 0.014;
   sleigh.look = 0; snd('whoosh', 0, 0.55, Math.random() * 4); return g;
 }
-function land(h, jumped) {
+function land(h, jumped, pl) {
   h.claimed = false; if (h.target > 0.5) return; h.target = 1; G.planet.hit(h.i, 1.15);
   const N = G.song.beats, db = Math.abs(mod(tr.beatAt() - h.note.beat + N / 2, N) - N / 2), good = db * 60 / G.song.bpm < 0.42;
   snd('box', h.note.midi, 0.95); snd('glock', h.note.midi + 12, good ? 1 : 0.55); snd('bells', 0, 0.8);
   v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.8);
   fx.burst(v1, h.dir, h.tint, good ? 46 : 26, 9, 1.0, 1.2, { grav: 9 }); fx.burst(v1, h.dir, SNOW, 9, 4, 2.4, 1.3, { soft: 1, grav: 1 });
-  if (!jumped && (good || G.song.notes.length > 80)) spark(h);
+  if (!jumped && (good || G.song.notes.length > 80)) spark(h, pl);
   if (jumped) { /* a spark keeps the streak as it was */ } else if (good) { h.gold = true; G.inTime++; G.streak++; fx.burst(v1, h.dir, GOLD, 30, 15, 1.3, 1.1, { grav: 5 }); ui.pop(G.streak > 1 ? t('combo', { n: G.streak }) : t('intime'), true); } else G.streak = 0;
   const l = level(); if (l > G.lvl) { G.lvl = l; tr.level = l; if (l < 5) ui.toast(t('l' + l), l); snd('timp', 45, 0.5); }
   G.joyWant = (l / 5) * 0.55; ui.count(G.planet.litCount, G.planet.houses.length);
@@ -127,13 +127,13 @@ function land(h, jumped) {
 }
 /** A gift thrown in time sends a spark on to the next note of the tune. On the longest carols every gift does. */
 const sparks = [];
-function spark(h) { const H = G.planet.houses, n = H.filter((o) => o.note.beat > h.note.beat).sort((a, b) => a.note.beat - b.note.beat)[0]; if (!n || n.target > 0.5 || n.claimed) return; n.claimed = true; sparks.push({ a: h, b: n, t: 0, p: G.planet }); }
+function spark(h, pl) { const H = G.planet.houses, n = H.filter((o) => o.note.beat > h.note.beat).sort((a, b) => a.note.beat - b.note.beat)[0]; if (!n || n.target > 0.5 || n.claimed) return; n.claimed = true; sparks.push({ a: h, b: n, t: 0, p: G.planet, pl }); }
 function updateSparks(dt) {
   for (let i = sparks.length; i--;) {
     const s = sparks[i]; if (s.p !== G.planet || G.mode !== 'fly') { s.b.claimed = false; sparks.splice(i, 1); continue; }
     s.t = Math.min(1, s.t + dt / 0.5); v1.copy(s.a.dir).multiplyScalar(s.a.r + s.a.top); v2.copy(s.b.dir).multiplyScalar(s.b.r + s.b.top); v1.lerp(v2, s.t); v2.copy(v1).normalize(); v1.addScaledVector(v2, Math.sin(s.t * Math.PI) * 4);
     for (let k = 0; k < 3; k++) fx.emit(v1.x, v1.y, v1.z, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, GOLD, 1.5, 0.5);
-    if (s.t >= 1) { sparks.splice(i, 1); land(s.b, true); }
+    if (s.t >= 1) { sparks.splice(i, 1); if (s.pl) s.pl.n++; land(s.b, true, s.pl); }
   }
 }
 function updateGifts(dt) {
@@ -142,7 +142,7 @@ function updateGifts(dt) {
     if (!g.on) continue; g.t += dt / g.dur; const k = Math.min(1, g.t), h = g.h;
     v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.75); v2.lerpVectors(g.from, v1, k).addScaledVector(h.dir, Math.sin(k * Math.PI) * g.up);
     g.m.position.copy(v2); g.m.rotation.set(k * 7, k * 9, 0); g.m.scale.setScalar(0.85 * (1 - 0.45 * k * k)); if (Math.random() < 0.7) fx.emit(v2.x, v2.y, v2.z, 0, 0, 0, GOLD, 0.8, 0.5);
-    if (k >= 1) { g.on = false; g.m.visible = false; if (G.mode === 'fly') land(h); else h.claimed = false; }
+    if (k >= 1) { g.on = false; g.m.visible = false; if (G.mode === 'fly') land(h, false, g.pl); else h.claimed = false; }
   }
 }
 
