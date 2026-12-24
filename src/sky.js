@@ -47,7 +47,7 @@ export class Sky {
       fragmentShader: 'varying float a; uniform vec3 uMoon; void main(){ float l=length(gl_PointCoord-.5)*2.; gl_FragColor = vec4(mix(uMoon,vec3(1.),.4)*.95, a*smoothstep(1.,.3,l)*.8); }',
     }));
     this.snow.frustumCulled = false; stage.scene.add(this.snow); stage.noShadow.push(this.snow);
-    this.off = new THREE.Vector3(); this.pc = new THREE.Vector3(); this.wind = new THREE.Vector3();
+    this.wind = new THREE.Vector3();
   }
   /** The other planets of the shelf hang in the night, glowing if they already play. */
   neighbours(list) {
@@ -63,14 +63,14 @@ export class Sky {
     });
   }
   biome(b) { this.mat.uniforms.uTop.value.set(b.top); this.mat.uniforms.uHor.value.set(b.horizon); this.storm = b.storm ?? 0; }
-  update(dt, cam, up, moonDir, { orbit, aurora, snowAmt, moonSize }) {
+  update(dt, cam, up, moonDir, mem, { orbit, aurora, snowAmt, moonSize }) {
     const u = this.mat.uniforms; u.uUp.value.copy(up); u.uOrbit.value = orbit; u.uAur.value = aurora;
     this.moon.position.copy(cam.position).addScaledVector(moonDir, 400); this.moon.scale.setScalar(moonSize); this.moon.quaternion.copy(cam.quaternion);
     for (const g of this.near ?? []) { g.visible = orbit < 0.6; g.position.copy(cam.position).addScaledVector(g.userData.dir, 330); g.scale.setScalar(g.userData.s * (1 - orbit)); g.rotation.y += dt * g.userData.spin; }
     // offset accumulates the fall plus the camera's own movement, so flakes stay put in the world
     this.wind.copy(up).multiplyScalar(-(2.4 + this.storm * 3)); if (this.storm) { this.wind.addScaledVector(moonDir, -9); }
-    this.off.addScaledVector(this.wind, -dt); this.off.add(cam.position).sub(this.pc); this.pc.copy(cam.position);
-    const s = this.snow.material.uniforms; s.uOff.value.copy(this.off); s.uAmt.value = snowAmt; s.uPx.value = this.stage.H / Math.tan((cam.fov * Math.PI) / 360) / 2 * 1.0;
+    mem.off ??= new THREE.Vector3(); mem.pc ??= cam.position.clone(); mem.off.addScaledVector(this.wind, -dt).add(cam.position).sub(mem.pc); mem.pc.copy(cam.position);
+    const s = this.snow.material.uniforms; s.uOff.value.copy(mem.off); s.uAmt.value = snowAmt; s.uPx.value = (this.stage.vh ?? this.stage.H) / Math.tan((cam.fov * Math.PI) / 360) / 2 * 1.0;
     this.snow.visible = snowAmt > 0.01;
   }
 }

@@ -10,6 +10,8 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 **The empty seat.** At a Polish Christmas Eve supper one place is always laid for an unexpected guest. Somebody is lost in the snow on each of the first eight planets, under a thread of light. Fly low past them and they climb into the sleigh, whistle along with the carol, and take their chair at the table on the ninth planet.
 
+**Two players.** Two sleighs on a split screen: A D and space for the red one, ← → and Enter for the green one. One gamepad goes to the green sleigh, two gamepads take one each. On a tablet each player gets half of the glass.
+
 **Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
 
 **Just listen.** The planets wake up and play one after another. Good for a big screen in a dark room.

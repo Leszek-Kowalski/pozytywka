@@ -7,11 +7,11 @@ import { clamp, damp, lonOf, latOf } from './util.js';
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion();
 
 export class Sleigh {
-  constructor(stage) {
+  constructor(stage, { paint = M.PAL.ruby, coat = M.PAL.sapphire, hat = M.PAL.ruby, trail = '#ffb84e' } = {}) {
     this.stage = stage; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.root.add(this.tilt); stage.scene.add(this.root);
     this.mat = toyMaterial({ lit: 1 }); this.mat.uniforms.uState.value.set(1, 0, 0.3);
     const mk = (g) => { const o = new THREE.Mesh(g, this.mat); o.frustumCulled = false; return o; };
-    this.body = new THREE.Group(); this.body.add(mk(M.sleigh())); this.gnome = mk(M.skrzat()); this.gnome.position.set(-0.12, 0.92, 0.12); this.gnome.scale.setScalar(1.18); this.body.add(this.gnome); this.tilt.add(this.body);
+    this.body = new THREE.Group(); this.body.add(mk(M.sleigh(paint))); this.gnome = mk(M.skrzat(coat, hat)); this.gnome.position.set(-0.12, 0.92, 0.12); this.gnome.scale.setScalar(1.18); this.body.add(this.gnome); this.tilt.add(this.body);
     this.deer = [];
     const lg = M.leg('#b9763f'), lg2 = M.leg('#8f5530');
     [[-0.75, 4.3, '#c07f46', M.PAL.emerald, lg, 0], [0.75, 4.3, '#96592f', M.PAL.sapphire, lg2, 0.5]].forEach(([x, z, c, s, l, ph]) => {
@@ -21,7 +21,7 @@ export class Sleigh {
     });
     const r = new Builder(); for (const s of [-1, 1]) { r.tube([[s * 0.6, 1.0, 1.4], [s * 0.62, 0.95, 2.6], [s * 0.75 + s * 0.35, 1.25, 4.2]], 0.035, M.PAL.gold, { metal: 0.8, n: 12, rs: 5 }).tube([[s * 0.2, 1.35, 0.7], [s * 0.35, 1.2, 2.4], [s * 0.6, 1.75, 4.9]], 0.022, M.PAL.ruby, { n: 12, rs: 4 }); }
     this.tilt.add(mk(r.build()));
-    this.trails = [new Ribbon(stage, '#ffb84e', 0.12), new Ribbon(stage, '#ffb84e', 0.12)];
+    this.trails = [new Ribbon(stage, trail, 0.12), new Ribbon(stage, trail, 0.12)];
     this.p = new THREE.Vector3(0, 0, 1); this.f = new THREE.Vector3(1, 0, 0); this.side = new THREE.Vector3();
     this.speed = 0; this.yaw = 0; this.bank = 0; this.alt = 6; this.boost = 0; this.hop = 0; this.pos = new THREE.Vector3(); this.prow = new THREE.Vector3();
   }

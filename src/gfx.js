@@ -277,16 +277,28 @@ export class Stage {
     c.lookAt(center); c.updateProjectionMatrix(); c.updateMatrixWorld();
     U.uLightVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
   }
-  render(time) {
-    const r = this.renderer;
+  /** One view, or two side by side (or above each other on a tall screen). Each view brings its own camera and moonlight. */
+  render(time, views = [() => {}]) {
+    const r = this.renderer, two = views.length > 1, wide = this.w > this.h;
     U.uShadowOn.value = this.quality > 0 ? 1 : 0;
+    this.main.scissorTest = false; this.main.viewport.set(0, 0, this.W, this.H); r.setRenderTarget(this.main); r.setClearColor(0x070a1c, 1); r.clear();
+    views.forEach((setup, i) => {
+      const w = two && wide ? this.W >> 1 : this.W, h = two && !wide ? this.H >> 1 : this.H, x = two && wide ? i * (this.W - w) : 0, y = two && !wide ? (1 - i) * (this.H - h) : 0;
+      this.vh = h; setup(two && wide ? this.w / 2 : this.w, two && !wide ? this.h / 2 : this.h); this.main.viewport.set(x, y, w, h); this.main.scissor.set(x, y, w, h); this.main.scissorTest = two; this.view();
+    });
+    this.finish(time);
+  }
+  view() {
+    const r = this.renderer;
     if (this.quality > 0) {
       const vis = this.noShadow.map((o) => o.visible); this.noShadow.forEach((o) => (o.visible = false));
       this.scene.overrideMaterial = this.depthMat;
-      r.setRenderTarget(this.shadowRT); r.clear(); r.render(this.scene, this.lightCam);
+      r.setRenderTarget(this.shadowRT); r.setClearColor(0x000000, 1); r.clear(); r.render(this.scene, this.lightCam);
       this.scene.overrideMaterial = null; this.noShadow.forEach((o, i) => (o.visible = vis[i]));
     }
-    r.setRenderTarget(this.main); r.setClearColor(0x070a1c, 1); r.clear(); r.render(this.scene, this.camera);
+    r.setRenderTarget(this.main); r.render(this.scene, this.camera);
+  }
+  finish(time) {
     let src = this.main;
     this.chain.forEach((t, i) => {
       const u = this.mDown.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i === 0 ? 1 : 0;

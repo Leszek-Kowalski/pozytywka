@@ -25,7 +25,7 @@ export class Draught {
     if (!G.store.get('draught', 0)) G.store.set('draught', 1); G.ui.toast(t('draught'), 'd'); G.tr.orch?.play('whoosh', 0, G.tr.orch.ctx.currentTime, 1.4, 1, -12);
   }
   /** Called when the player throws: returns true if the draught was close enough to be scared off. */
-  shoo() { if (!this.on || this.flee) return false; if (this.p.distanceTo(this.G.sleigh.p) * this.G.planet.R > 14) return false; this.scare(); return true; }
+  shoo(s) { if (!this.on || this.flee) return false; if (this.p.distanceTo(s.p) * this.G.planet.R > 14) return false; this.scare(); return true; }
   scare() {
     const G = this.G; this.flee = 1; this.victim = null; G.ui.pop(t('draughtGone')); G.fx.burst(v.copy(this.mesh.position), this.p, ICE, 60, 13, 1.5, 1.4, { grav: 3 }); G.fx.burst(v, this.p, ICE, 16, 6, 3, 1.5, { soft: 1 });
     const o = G.tr.orch; if (o) { const n = o.ctx.currentTime; [0, 1, 2, 3].forEach((i) => o.play('bells', 0, n + i * 0.09, 1.4)); o.play('whoosh', 0, n, 1.5, 1, 5); }
@@ -37,7 +37,7 @@ export class Draught {
     if (this.flee && this.scale < 0.05) { this.hide(); G.nextDraught = 24; return; }
     if (!this.victim || this.victim.target < 0.5) { let b = null, bd = 9; for (const h of pl.houses) if (h.target > 0.5 && !h.gold) { const d = h.dir.distanceTo(this.p) + Math.random() * 0.3; if (d < bd) { bd = d; b = h; } } this.victim = b; this.blow = 0; }
     let speed = 9, arrived = false;
-    if (this.flee) { w.copy(this.p).sub(G.sleigh.p); speed = 46; } else if (this.victim) { w.copy(this.victim.dir).sub(this.p); arrived = w.length() * pl.R < 5; if (arrived) speed = 0; } else w.copy(this.f);
+    if (this.flee) { w.copy(this.p).sub(G.nearest(this.p).p); speed = 46; } else if (this.victim) { w.copy(this.victim.dir).sub(this.p); arrived = w.length() * pl.R < 5; if (arrived) speed = 0; } else w.copy(this.f);
     w.addScaledVector(this.p, -w.dot(this.p)); if (w.lengthSq() > 1e-8) this.f.lerp(w.normalize(), 1 - Math.exp(-2.5 * dt)); this.f.addScaledVector(this.p, -this.f.dot(this.p)).normalize();
     v.crossVectors(this.p, this.f).normalize(); q.setFromAxisAngle(v, (speed * dt) / pl.R); this.p.applyQuaternion(q).normalize(); this.f.applyQuaternion(q);
     if (arrived && !this.flee) {
@@ -45,7 +45,7 @@ export class Draught {
       h.lit = Math.min(h.lit, 0.55 + 0.45 * Math.random());
       if (this.blow > 3.2) { h.target = 0; this.victim = null; G.ui.count(pl.litCount, pl.houses.length); G.ui.toast(t('blown'), 'd'); G.tr.orch?.play('whoosh', 0, G.tr.orch.ctx.currentTime, 1.2, 1, -5); }
     }
-    if (!this.flee && this.p.distanceTo(G.sleigh.p) * pl.R < 4.2) this.scare();
+    if (!this.flee && this.p.distanceTo(G.nearest(this.p).p) * pl.R < 4.2) this.scare();
     const alt = pl.height(this.p) + 6.4 + Math.sin(time * 2.3) * 0.7; v.crossVectors(this.p, this.f); m.makeBasis(v, this.p, this.f); this.mesh.position.copy(this.p).multiplyScalar(pl.R + Math.max(alt, 5)); this.mesh.quaternion.setFromRotationMatrix(m);
     const puff = arrived ? 1 + 0.12 * Math.sin(time * 9) : 1; this.mesh.scale.setScalar(Math.max(0.01, this.scale * 1.25 * puff)); this.trail.push(w.copy(this.mesh.position).addScaledVector(this.f, -3), v);
   }

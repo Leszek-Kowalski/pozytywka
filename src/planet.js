@@ -137,7 +137,7 @@ export class Planet {
     this.glowRT = new THREE.WebGLRenderTarget(GLOW_W, GLOW_H, { type: THREE.HalfFloatType, depthBuffer: false });
     this.glowRT.texture.wrapS = THREE.RepeatWrapping; this.glowRT.texture.generateMipmaps = false;
     this.glowScene = new THREE.Scene(); this.glowCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
-    const q = new THREE.PlaneGeometry(2, 2), n = (this.edit ? 260 : this.song.notes.length) * 2 + 2;
+    const q = new THREE.PlaneGeometry(2, 2), n = (this.edit ? 260 : this.song.notes.length) * 2 + 4;
     const g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.attributes.position = q.attributes.position;
     this.gPos = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.gCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.gPos.setUsage(THREE.DynamicDrawUsage); this.gCol.setUsage(THREE.DynamicDrawUsage);
@@ -269,12 +269,13 @@ export class Planet {
     add(S.table()); this.seated = Object.keys(S.GUEST).map((id, i) => { if (!found[id]) return null; const a = S.seatAngle(i), o = add(S.GUEST[id]()); o.position.set(Math.sin(a) * S.SEAT_R, 2.6, Math.cos(a) * S.SEAT_R); o.rotation.y = a + Math.PI; o.scale.setScalar(2.3); o.userData.hop = 0; return o; });
     const st = M.paperStar(); this.topStar = add(st); this.topStar.position.y = 12.8; this.topStar.scale.setScalar(3);
   }
+  aim(target) { this.groundMat.uniforms.uTarget.value.set(target?.dir.x ?? 0, target?.dir.y ?? 0, target?.dir.z ?? 0, target ? 1 : 0); }
   setLit(i, v = 1) { this.houses[i].target = v; }
   hit(i, amt = 1) { this.houses[i].pulse = amt; const t = this.houses[i].note.step + 1; if (this.vibe[t] !== undefined) this.vibe[t] = 1; }
   pluckTine(step) { this.vibe[clamp(step + 1, 0, 14)] = 1; }
   get litCount() { return this.houses.reduce((a, h) => a + (h.target > 0.5 ? 1 : 0), 0); }
 
-  update(dt, time, lonComb, target) {
+  update(dt, time, lonComb, targets) {
     const m4 = this._m4 ??= new THREE.Matrix4(), v = this._v ??= new THREE.Vector3();
     this.comb.rotation.y = lonComb; U.uCombDir.value.set(Math.sin(lonComb), 0, Math.cos(lonComb));
     this.key.rotation.y = lonComb * 2; this.crank.rotation.z = -lonComb * 4;
@@ -289,14 +290,14 @@ export class Planet {
       const mesh = this.houseMeshes[h.kind]; mesh.state.setXYZ(h.slot, h.lit * (h.gold ? 1.35 : 1), h.pulse * h.lit + (h.lit < 0.5 ? h.pulse * 0.25 : 0), h.seed);
       if (h.grow < 1) { h.grow = Math.min(1, h.grow + dt * 3.2); const e = h.grow, s = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2; mesh.setMatrixAt(h.slot, standAt(h.dir, h.r, h.yaw, h.size * Math.max(0.01, s), m4)); mesh.instanceMatrix.needsUpdate = true; }
       // hovering star over each dark house
-      const s = (1 - h.lit) * (target === h ? 1.5 : 1) * (this.edit ? 0 : 1);
+      const s = (1 - h.lit) * (targets.includes(h) ? 1.5 : 1) * (this.edit ? 0 : 1);
       v.copy(h.dir); standAt(v, h.r + h.top + 1.3 + Math.sin(time * 2 + h.seed * 9) * 0.25, time * 1.4 + h.seed * 9, Math.max(0.001, s * 0.9), m4); this.stars.setMatrixAt(h.i, m4);
       this.stars.state.setXYZ(h.i, 1, 0, h.seed);
       const big = this.houseMat.uniforms.uBig.value, power = h.lit * (0.62 + (big > 1.3 ? 0.9 : 1.9) * h.pulse), rad = ((6.2 + (h.gold ? 1.8 : 0) + 3.2 * h.pulse) * (0.45 + 0.55 * big)) / this.R;
       const u = mod(h.note.lon / TAU, 1), w = h.note.lat / Math.PI + 0.5, ru = rad / TAU / Math.cos(h.note.lat), rv = rad / Math.PI;
       for (const o of [0, u > 0.5 ? -1 : 1]) { gp.set([u + o, w, ru, rv], gi * 4); gc.set([h.tint.r * power, h.tint.g * power, h.tint.b * power], gi * 3); gi++; }
     }
-    if (this.lantern) { const L = this.lantern, u = L.lon / TAU, w = L.lat / Math.PI + 0.5, rad = 9 / this.R; for (const o of [0, u > 0.5 ? -1 : 1]) { gp.set([u + o, w, rad / TAU / Math.max(0.2, Math.cos(L.lat)), rad / Math.PI], gi * 4); gc.set([0.30, 0.19, 0.08], gi * 3); gi++; } }
+    for (const L of this.lanterns ?? []) { const u = L.lon / TAU, w = L.lat / Math.PI + 0.5, rad = 9 / this.R; for (const o of [0, u > 0.5 ? -1 : 1]) { gp.set([u + o, w, rad / TAU / Math.max(0.2, Math.cos(L.lat)), rad / Math.PI], gi * 4); gc.set([0.30, 0.19, 0.08], gi * 3); gi++; } }
     this.glowGeo.instanceCount = gi; this.gPos.needsUpdate = this.gCol.needsUpdate = true;
     for (const m of this.houseMeshes) m.state.needsUpdate = true;
     this.stars.instanceMatrix.needsUpdate = this.stars.state.needsUpdate = true;
@@ -317,7 +318,6 @@ export class Planet {
       if (i === 0) { this.train.smoke = v.clone().multiplyScalar(this.R + this.height(v) + 3.2); this.train.up = v.clone(); }
     });
     this.lamps.forEach((l, i) => { if (passed(l.lon)) l.on = 1; l.on = (l.on ?? 0) * Math.exp(-dt * 1.2); this.lampMesh.state.setXYZ(i, Math.max(0.12 + 0.8 * U.uJoy.value, l.on), 0, l.seed); }); this.lampMesh.state.needsUpdate = true;
-    this.groundMat.uniforms.uTarget.value.set(target?.dir.x ?? 0, target?.dir.y ?? 0, target?.dir.z ?? 0, target ? 1 : 0);
     const r = this.stage.renderer; r.setRenderTarget(this.glowRT); r.setClearColor(0, 1); r.clear(); r.render(this.glowScene, this.glowCam);
   }
   dispose() {

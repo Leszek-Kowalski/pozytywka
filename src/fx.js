@@ -23,8 +23,8 @@ export class Particles {
   burst(pos, up, col, n, speed, size = 0.9, life = 1.1, opt) {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, z = Math.random() * 2 - 1, s = Math.sqrt(1 - z * z), k = speed * (0.4 + Math.random() * 0.7); this.emit(pos.x, pos.y, pos.z, Math.cos(a) * s * k + up.x * speed * 0.5, z * k + up.y * speed * 0.5, Math.sin(a) * s * k + up.z * speed * 0.5, col, size * (0.5 + Math.random()), life * (0.6 + Math.random() * 0.7), opt); }
   }
+  scale() { this.mat.uniforms.uPx.value = (this.stage.vh ?? this.stage.H) / Math.tan((this.stage.camera.fov * Math.PI) / 360) / 2; }
   update(dt) {
-    this.mat.uniforms.uPx.value = this.stage.H / Math.tan((this.stage.camera.fov * Math.PI) / 360) / 2;
     for (let i = 0; i < this.n; i++) {
       if (this.life[i] <= 0) { this.s[i] = 0; continue; }
       this.life[i] -= dt; const j = i * 3, k = Math.max(0, this.life[i] / this.max[i]), x = this.p[j], y = this.p[j + 1], z = this.p[j + 2], l = Math.hypot(x, y, z) || 1, g = (this.g[i] * dt) / l, d = Math.exp(-this.drag[i] * dt);
