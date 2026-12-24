@@ -63,6 +63,7 @@ export class UI {
     const G = this.G, e = $('#learn'), on = this.teach && G.mode === 'fly' && !G.paused && !G.auto && G.planet.litCount < 3; if (e.hidden === on) e.hidden = !on; if (!on) { if (this.teach && G.mode === 'fly' && G.planet.litCount >= 3) this.teach = false; return; }
     const k = G.input.kind, id = k + t('back'); if (id !== this.taught) { this.taught = id; const c = { keys: ['<kbd>←</kbd><kbd>→</kbd>', `<kbd class="w">${t('space')}</kbd>`], pad: ['<kbd class="o">L</kbd>', '<kbd class="o">✕</kbd>'], touch: ['<kbd class="o">↔</kbd>', '<kbd class="o">●</kbd>'] }[k]; e.innerHTML = `<span>${c[0]}${t(k === 'touch' ? 'lDrag' : 'lSteer')}</span><span class="th">${c[1]}${t(k === 'touch' ? 'lTap' : 'lThrow')}</span>`; }
     e.classList.toggle('now', !!G.players[0].target);
+    if (G.elapsed > 25 && !e.querySelector('button')) { const b = document.createElement('button'); b.className = 'link'; b.textContent = t('help'); b.onclick = () => { G.auto = true; G.store.set('auto', true); this.toast(t('helped')); }; e.append(b); }
   }
   frame(dt, beat) {
     this.learn();

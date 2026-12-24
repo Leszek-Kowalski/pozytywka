@@ -34,7 +34,7 @@ export class Draught {
     const G = this.G, pl = G.planet;
     if (!this.on) { if (!G.draughty) return; G.nextDraught -= dt; if (G.nextDraught < 0) { const f = pl.litCount / pl.houses.length; G.nextDraught = 5; if (f > 0.25 && f < 0.93) { this.spawn(); G.nextDraught = 22; } } return; }
     this.scale = damp(this.scale, this.flee ? 0 : 1, this.flee ? 1.6 : 3, dt);
-    if (this.flee && this.scale < 0.05) { this.hide(); G.nextDraught = 24; return; }
+    if (this.flee && this.scale < 0.05) { this.hide(); G.nextDraught = G.auto ? 40 : 24; return; }
     if (!this.victim || this.victim.target < 0.5) { let b = null, bd = 9; for (const h of pl.houses) if (h.target > 0.5 && !h.gold) { const d = h.dir.distanceTo(this.p) + Math.random() * 0.3; if (d < bd) { bd = d; b = h; } } this.victim = b; this.blow = 0; }
     let speed = 9, arrived = false;
     if (this.flee) { w.copy(this.p).sub(G.nearest(this.p).p); speed = 46; } else if (this.victim) { w.copy(this.victim.dir).sub(this.p); arrived = w.length() * pl.R < 5; if (arrived) speed = 0; } else w.copy(this.f);
@@ -43,7 +43,7 @@ export class Draught {
     if (arrived && !this.flee) {
       this.blow += dt; const h = this.victim; if (Math.random() < 0.6) { v.copy(this.mesh.position); w.copy(h.dir).multiplyScalar(h.r + 2).sub(v).multiplyScalar(1.6); G.fx.emit(v.x, v.y, v.z, w.x, w.y, w.z, ICE, 1.6, 0.6, { soft: 1 }); }
       h.lit = Math.min(h.lit, 0.55 + 0.45 * Math.random());
-      if (this.blow > 3.2) { h.target = 0; this.victim = null; G.ui.count(pl.litCount, pl.houses.length); G.ui.toast(t('blown'), 'd'); G.tr.orch?.play('whoosh', 0, G.tr.orch.ctx.currentTime, 1.2, 1, -5); }
+      if (this.blow > (G.auto ? 7 : 3.2)) { h.target = 0; this.victim = null; G.ui.count(pl.litCount, pl.houses.length); G.ui.toast(t('blown'), 'd'); G.tr.orch?.play('whoosh', 0, G.tr.orch.ctx.currentTime, 1.2, 1, -5); }
     }
     if (!this.flee && this.p.distanceTo(G.nearest(this.p).p) * pl.R < 4.2) this.scare();
     const alt = pl.height(this.p) + 6.4 + Math.sin(time * 2.3) * 0.7; v.crossVectors(this.p, this.f); m.makeBasis(v, this.p, this.f); this.mesh.position.copy(this.p).multiplyScalar(pl.R + Math.max(alt, 5)); this.mesh.quaternion.setFromRotationMatrix(m);

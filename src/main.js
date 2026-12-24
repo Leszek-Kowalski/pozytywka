@@ -207,7 +207,7 @@ export function frame(dt) {
     // the poles are only scenery: nudge the sleigh back towards the staff
     const la = latOf(sleigh.p), over = Math.abs(la) - 0.82; if (over > 0) { const out = sleigh.f.y * Math.sign(la); if (out > -0.1) { const east = sleigh.f.x * sleigh.p.z - sleigh.f.z * sleigh.p.x > 0 ? 1 : -1; steer = clamp(steer + east * Math.sign(la) * clamp(over * 9 * (0.4 + out), 0, 1.2), -1, 1); } }
     sleigh.update(dt, G.time, p, steer, inp.throttle, inp.boost, G.cruise);
-    pl.target = pickTarget(sleigh);
+    pl.target = pickTarget(sleigh); if (G.auto) draught.shoo(sleigh);
     if (G.auto && pl.target && !G.gifts.some((g) => g.on && g.pl === pl && g.t < 0.8)) { const d = pl.target.dir.distanceTo(sleigh.p) * p.R; if (d < 10) throwGift(pl.target, pl); }
     for (let i = 0; i < Math.min(inp.throws, 2); i++) { if (draught.shoo(sleigh)) continue; const h = pickTarget(sleigh); if (h) throwGift(h, pl); else { snd('bells', 0, 0.9); } }
     if (sleigh.boost > 0.4 && Math.random() < 0.8) { v1.set((Math.random() - 0.5) * 1.6, 0.3, -2).applyMatrix4(sleigh.tilt.matrixWorld); fx.emit(v1.x, v1.y, v1.z, 0, 0, 0, GOLD, 0.7, 0.7); } }
