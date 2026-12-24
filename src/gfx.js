@@ -44,7 +44,7 @@ float shadowAt(vec3 wp, vec3 n){
 }
 vec2 dirUV(vec3 d){ return vec2(atan(d.x,d.z)/(2.*PI)+ (d.x<0.&&false?1.:0.), asin(clamp(d.y,-1.,1.))/PI+.5); }
 vec3 glowAt(vec3 d){ vec2 uv = dirUV(d); uv.x = fract(uv.x); vec3 g = textureLod(uGlow, uv, 0.).rgb; return g/(1.+max(g.r,max(g.g,g.b))*.45); }
-vec3 applyFog(vec3 c, float dist){ float f = 1.-exp(-pow(dist*uFog,1.6)); return mix(c, uFogCol, f); }
+vec3 applyFog(vec3 c, float dist){ float f = 1.-exp(-pow(max(dist*uFog,0.),1.6)); return mix(c, uFogCol, f); }
 vec3 envMap(vec3 r, vec3 up){           // a painted studio for brass and foil
   float h = dot(r, up);
   vec3 c = mix(vec3(.05,.05,.13), vec3(.30,.34,.62), smoothstep(-.4,.9,h));
@@ -103,10 +103,10 @@ void main(){
     vec3 crinkle = (hash33(floor(vW*3.1)+floor(n*4.))-.5)*.35*step(vM.y,.75);
     vec3 r = reflect(-v, normalize(n+crinkle));
     vec3 e = envMap(r, uSpace>.5?vec3(0.,1.,0.):up);
-    float f = pow(1.-max(dot(n,v),0.),4.);
+    float f = pow(max(1.-max(dot(n,v),0.),0.),4.);
     c = mix(c, col*e*2.1 + e*f*.5 + col*lightv*.35 + col*g*.8, vM.y);
   }
-  float rim = pow(1.-max(dot(n,v),0.),3.)*(.35+.65*sky);
+  float rim = pow(max(1.-max(dot(n,v),0.),0.),3.)*(.35+.65*sky);
   c += uSky*rim*.35;
   if(vM.x>.01){
     float fl = .92+.08*sin(uTime*7.+vState.z*40.)*sin(uTime*3.1+vState.z*17.);

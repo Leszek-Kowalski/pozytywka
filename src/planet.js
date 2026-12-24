@@ -132,19 +132,19 @@ export class Planet {
             if(a<6.){ vec3 e1 = normalize(vec3(uPond.z,0.,-uPond.x)), e2 = cross(uPond.xyz,e1); vec2 s = vec2(dot(q,e1),dot(q,e2));
               float edge = smoothstep(${(POND + 0.15).toFixed(2)},${(POND - 0.15).toFixed(2)},a+.35*(vnoise(vW*1.7)-.5));
               float cut = 0.; for(int i=0;i<5;i++){ float f = float(i); vec2 o = .9*vec2(cos(f*2.4),sin(f*2.4)); cut = max(cut, 1.-smoothstep(.02,.06,abs(length(s-o)-(2.1+.32*f)))); }
-              vec3 r = reflect(-v,d); vec3 ice = mix(uShade*1.15,uSky*.95,.35+.65*pow(1.-max(dot(v,d),0.),1.5)); ice += uSky*.22*smoothstep(.45,.7,vnoise(vW*.9+4.));
+              vec3 r = reflect(-v,d); vec3 ice = mix(uShade*1.15,uSky*.95,.35+.65*pow(max(1.-max(dot(v,d),0.),0.),1.5)); ice += uSky*.22*smoothstep(.45,.7,vnoise(vW*.9+4.));
               ice += uMoon*(pow(max(dot(r,uLight),0.),40.)*1.1) + g*1.6 + cut*uMoon*.22; ice *= mix(.62,1.,sh); c = mix(c, ice, edge); } }
           // the comb's line of light and its warm wake
           vec3 cd = uCombDir; float ahead = dot(d, vec3(cd.z,0.,-cd.x)); float side = dot(vec3(d.x,0.,d.z),cd);
           if(side>0.){ float along = ahead*uR; float band = step(abs(lat),46.);
             c += band*uWarm*(exp(-along*along*5.)*1.1 + step(along,0.)*exp(along*.28)*.20); }
           // target ring
-          if(uTarget.w>.01){ float a = distance(d*uR, uTarget.xyz*uR); float rr = 3.1+.25*sin(uTime*6.); c += uTarget.w*uWarm*(exp(-pow((a-rr)*4.,2.))*1.3+exp(-a*.7)*.25); }
+          if(uTarget.w>.01){ float a = distance(d*uR, uTarget.xyz*uR); float rr = 3.1+.25*sin(uTime*6.); c += uTarget.w*uWarm*(exp(-(a-rr)*(a-rr)*16.)*1.3+exp(-a*.7)*.25); }
           // glitter
           vec3 cell = floor(vW*5.5); float h = hash31(cell); float dotr = smoothstep(.34,.1,length(fract(vW*5.5)-.5-(hash33(cell+9.)-.5)*.4)); vec3 gn = normalize(hash33(cell+3.)-.5+n*.6);
           float spark = pow(max(dot(gn,normalize(uLight+v)),0.),60.)*step(.8,h)*dotr*1.5*smoothstep(60.,8.,dist);
           c += spark*(uMoon*2.6*sh + g*7.);
-          c += uSky*pow(1.-max(dot(n,v),0.),4.)*.45;
+          c += uSky*pow(max(1.-max(dot(n,v),0.),0.),4.)*.45;
           c = applyFog(c, dist);
           gl_FragColor = vec4(c,1.);
         }`,

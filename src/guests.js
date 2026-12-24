@@ -15,7 +15,7 @@ export class Guests {
     // a thread of light, so that the traveller can be seen from over the horizon
     const g = new THREE.CylinderGeometry(0.5, 0.12, 1, 10, 1, true); g.translate(0, 0.5, 0);
     this.beam = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { a: { value: 1 }, uTime: U.uTime }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-      vertexShader: 'varying float h; void main(){ h = position.y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float h; uniform float a, uTime; void main(){ float k = pow(1.-h,1.6)*smoothstep(0.,.04,h)*(.8+.2*sin(h*40.-uTime*5.)); gl_FragColor = vec4(vec3(1.,.72,.34)*k*a*.75,1.); }' }));
+      vertexShader: 'varying float h; void main(){ h = position.y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float h; uniform float a, uTime; void main(){ float k = pow(max(1.-h,0.),1.6)*smoothstep(0.,.04,h)*(.8+.2*sin(h*40.-uTime*5.)); gl_FragColor = vec4(vec3(1.,.72,.34)*k*a*.75,1.); }' }));
     this.beam.frustumCulled = false; this.beam.matrixAutoUpdate = false; stage.scene.add(this.beam); stage.noShadow.push(this.beam); this.clear();
   }
   get found() { return this.G.store.get('guests', {}); }
