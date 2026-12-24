@@ -88,7 +88,7 @@ const parOf = (s) => Math.round(40 + s.notes.length * (s.notes.length > 80 ? 0.8
 function setPaused(p) { if (G.mode !== 'fly') return; G.paused = p; input.enabled = !p; tr.setRate(p ? 0.0001 : 1); ui.pause(p); }
 input.onPause = () => { if (G.mode === 'fly') setPaused(!G.paused); else if (G.mode === 'compose') G.composer.escape(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'fly' && !G.paused) setPaused(true); tr.orch?.ctx.suspend(); } else if (!G.muted) tr.orch?.ctx.resume(); });
-Object.assign(G, { home, startFlight, finale, setPaused, frame });
+Object.assign(G, { parOf, home, startFlight, finale, setPaused, frame });
 
 // ------------------------------------------------------------------ sound
 

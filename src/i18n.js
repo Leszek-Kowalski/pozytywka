@@ -29,6 +29,8 @@ const T = {
   duo: ['Two players', 'Na dwa zaprzęgi'], duoK: ['Red: A D and space. Green: ← → and Enter, or a gamepad', 'Czerwone: A D i spacja. Zielone: ← → i Enter albo pad'], duoT: ['One half of the screen each. Drag to steer, tap to throw', 'Każdy ma swoją połowę ekranu. Przesuwaj, by skręcać, stukaj, by rzucać'],
   help: ['Help me fly', 'Pomóż mi lecieć'], helped: ['The reindeer know the way. You can still steer', 'Renifery znają drogę. Nadal możesz skręcać'],
   echo: ['Repeat', 'Powtórz'], echoNone: ['Put up a few houses first', 'Najpierw postaw kilka domków'], echoFull: ['The planet is already full to the last bar', 'Planeta jest już pełna do ostatniego taktu'],
+  goalTime: ['Next star: finish within {t}', 'Kolejna gwiazdka: zdąż w {t}'], goalGold: ['Next star: light {n} houses in time', 'Kolejna gwiazdka: traf w punkt {n} razy'], goalBoth: ['Next star: be quick and in time in one flight', 'Kolejna gwiazdka: szybko i w punkt w jednym locie'],
+  goalGuest: ['Somebody here is still waiting in the snow', 'Ktoś tu jeszcze czeka na śniegu'], goalDone: ['Everything is done here', 'Tu wszystko już gra'],
   space: ['Space', 'Spacja'], lSteer: ['steer', 'skręcaj'], lThrow: ['throw a gift', 'rzuć prezent'], lDrag: ['drag to steer', 'przesuwaj, by skręcać'], lTap: ['tap to throw a gift', 'stuknij, by rzucić prezent'],
   duoRed: ['The red sleigh lit more houses', 'Czerwone sanie zapaliły więcej domów'], duoGreen: ['The green sleigh lit more houses', 'Zielone sanie zapaliły więcej domów'], duoTie: ['A perfect tie', 'Idealny remis'],
   concert: ['Just listen', 'Tylko posłuchaj'], stop: ['Stop the concert', 'Zakończ koncert'], card: ['Save a picture card', 'Zapisz kartkę'], stol: ['Christmas Eve table', 'Stół wigilijny'],

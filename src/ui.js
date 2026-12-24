@@ -15,7 +15,7 @@ export class UI {
   constructor(G) {
     this.G = G; this.root = $('#ui');
     this.root.innerHTML = `
-      <section class="view off" id="home"><div class="copy"><h1>Pozytywka</h1><p class="tag it"></p><div class="song"><h2></h2><p></p></div><div class="row"><button class="btn main" id="fly"></button><button class="btn" id="mk"></button><button class="link" id="du"></button><button class="link" id="cc"></button></div></div><div class="shelf"></div></section>
+      <section class="view off" id="home"><div class="copy"><h1>Pozytywka</h1><p class="tag it"></p><div class="song"><h2></h2><p></p><p class="goal it"></p></div><div class="row"><button class="btn main" id="fly"></button><button class="btn" id="mk"></button><button class="link" id="du"></button><button class="link" id="cc"></button></div></div><div class="shelf"></div></section>
       <section class="view off" id="conc"><div class="cap"><h2></h2><p></p></div><button class="btn" id="cs"></button></section>
       <section class="view off" id="hud"><div class="cnt"><canvas width="180" height="180"></canvas><div><b></b><div class="band"><i></i><i></i><i></i><i></i><i></i></div></div></div><p id="toast" class="it" aria-live="polite"></p><p id="pop"></p><div id="learn" hidden></div><canvas id="strip"></canvas><button class="tbtn" id="tb" aria-label="Boost">${I.boost}</button></section>
       <section class="view off" id="result"><div class="box"></div></section>
@@ -84,8 +84,14 @@ export class UI {
   loading(k) { if (this.booting && this.winding) $('#wind').style.backgroundImage = `linear-gradient(90deg,#e8a82488 ${k * 100}%,transparent 0)`; }
 
   pick(i) { const n = mod(i, SONGS.length); if (n === this.G.idx && this.G.mode === 'home' && !this.G.song.custom) return; if (this.G.song.custom) history.replaceState(null, '', location.pathname); this.go(() => { this.G.store.set('last', n); this.G.home(n); }); }
+  /** One line on what is still to be had on a planet you have already saved. */
+  goal(s) {
+    const G = this.G, b = !s.custom && G.best[s.id]; if (!b) return ''; const n = Math.ceil(s.notes.length * 0.2), par = G.parOf(s);
+    if (b.stars < 3) { if (b.time >= par) return t('goalTime', { t: `${Math.floor(par / 60)}:${String(par % 60).padStart(2, '0')}` }); if (b.inTime < n) return t('goalGold', { n }); return t('goalBoth'); }
+    return s.biome === 'stol' ? (G.guests.count < 8 ? '' : t('goalDone')) : G.guests.found[s.id] ? t('goalDone') : t('goalGuest');
+  }
   home(s) {
-    if (this.booting) return; if (this.G.concert) return this.concertStart(s); this.show('home'); this.G.zoom = 1; this.G.lonOff = 0; this.songText(s); this.layout(); const sh = $('.shelf'); sh.innerHTML = '';
+    if (this.booting) return; if (this.G.concert) return this.concertStart(s); this.show('home'); this.G.zoom = 1; this.G.lonOff = 0; this.songText(s); $('#home .goal').textContent = this.goal(s); this.layout(); const sh = $('.shelf'); sh.innerHTML = '';
     SONGS.forEach((q, i) => {
       const b = document.createElement('button'), c = document.createElement('canvas'), best = this.G.best[q.id]; c.width = c.height = 170; medallion(c.getContext('2d'), 85, 85, 80, seedOf(q.id), q.biome); if (!best) c.style.filter = 'saturate(.75) brightness(.7)';
       b.append(c); b.setAttribute('aria-label', q.title[code()]); b.setAttribute('aria-pressed', !s.custom && i === this.G.idx); if (best) { const d = document.createElement('span'); d.className = 'st'; d.textContent = '★'.repeat(best.stars); b.append(d); } if (this.G.guests.found[q.id]) { const d = document.createElement('span'); d.className = 'gs'; b.append(d); }
