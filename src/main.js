@@ -23,6 +23,7 @@ const P1 = pilot(0, sleigh); let P2 = null, players = [P1];
 const GOLD = new THREE.Color('#ffc65a'), SNOW = new THREE.Color('#cfdcff');
 const REACH = 10.5, LEVELS = [0.12, 0.32, 0.55, 0.78, 0.9999];
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('poz.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('poz.' + k, JSON.stringify(v)); } catch { /* ignore */ } } };
 
 export const G = {
@@ -72,10 +73,10 @@ export function startFlight(song, duo = G.duo) {
   ui.flight(song);
 }
 function finale() {
-  G.mode = 'finale'; input.enabled = false; G.orbitWant = 1; if (G.duo) { G.orbit = 1; ui.root.classList.remove('duo'); } G.joyWant = 1; tr.level = 5; G.finT = 0; clearDraught(); stage.mEnd.uniforms.flash.value = 0.25;
+  G.mode = 'finale'; input.enabled = false; G.orbitWant = 1; if (G.duo) { G.orbit = 1; ui.root.classList.remove('duo'); } G.joyWant = 1; tr.level = 5; G.finT = 0; clearDraught(); stage.mEnd.uniforms.flash.value = calm.matches ? 0 : 0.25;
   const n = G.planet.houses.length, par = parOf(G.song), stars = 1 + (G.elapsed < par ? 1 : 0) + (G.inTime >= n * 0.25 ? 1 : 0);
   const old = G.best[G.song.id]; const res = { stars, time: Math.round(G.elapsed), inTime: G.inTime, n, par, each: G.duo ? players.map((p) => p.n) : null };
-  if (!G.song.custom && (!old || stars > old.stars || (stars === old.stars && res.time < old.time))) { G.best[G.song.id] = res; store.set('best', G.best); }
+  if (!G.song.custom && (!old || (!G.duo && (stars > old.stars || (stars === old.stars && res.time < old.time))))) { G.best[G.song.id] = res; store.set('best', G.best); }
   G.result = res; G.close = G.song.biome === 'stol' && guests.count > 0; ui.finale(G.song);   // the table is worth a closer look
 }
 const parOf = (s) => Math.round(40 + s.notes.length * 1.35);
@@ -103,8 +104,7 @@ const giftMat = toyMaterial({ space: true });
 const giftGeos = [[PAL.ruby, PAL.gold], [PAL.sapphire, PAL.gold], [PAL.emerald, PAL.ruby], [PAL.magenta, PAL.gold], [PAL.cream, PAL.ruby]].map((c) => giftBox(...c));
 for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(giftGeos[i % 5], giftMat); m.visible = false; m.frustumCulled = false; stage.scene.add(m); G.gifts.push({ m, t: 1, on: false, from: V(), h: null }); }
 function throwGift(h, pl) {
-  const sleigh = pl.sleigh; pl.n++;
-  const g = G.gifts.find((x) => !x.on); if (!g) return;
+  const sleigh = pl.sleigh, g = G.gifts.find((x) => !x.on); if (!g) return; pl.n++;
   h.claimed = true; g.h = h; g.t = 0; g.on = true; g.pl = pl; g.m.visible = true; g.from.set(0, 1.9, -0.6).applyMatrix4(sleigh.tilt.matrixWorld); G.thrown++; g.up = 4 + Math.random() * 2; g.dur = 0.36 + sleigh.pos.distanceTo(h.pos) * 0.014;
   sleigh.look = 0; snd('whoosh', 0, 0.55, Math.random() * 4); return g;
 }
@@ -146,7 +146,7 @@ function flyPose(dt, pl, a) {
   const ch = Math.max(s.alt + high, G.planet.height(v2) + 5); pl.camH = damp(pl.camH ?? ch, ch, 5, dt);
   camPose.p.copy(v2).multiplyScalar(R + pl.camH);
   q1.setFromAxisAngle(v1, ahead / R); v3.copy(s.p).applyQuaternion(q1); camPose.l.copy(v3).multiplyScalar(R + 2.2);
-  camPose.u.copy(s.p).addScaledVector(v4.crossVectors(pl.camF, s.p), s.bank * 0.16).normalize();
+  camPose.u.copy(s.p).addScaledVector(v4.crossVectors(pl.camF, s.p), calm.matches ? 0 : s.bank * 0.16).normalize();
 }
 function orbitPose(dt, lonComb, a) {
   const R = G.planet.R;
@@ -222,7 +222,7 @@ function look(pl, dtOrb, dt, lonComb, w, h) {
     const r = lerp(camPose.p.length(), orbPose.p.length(), k * k * (3 - 2 * k)); v1.copy(camPose.p).normalize().lerp(v2.copy(orbPose.p).normalize(), k).normalize(); cam.position.copy(v1).multiplyScalar(r);
     v3.lerpVectors(camPose.l, orbPose.l, k); cam.up.lerpVectors(camPose.u, orbPose.u, k).normalize();
   }
-  cam.lookAt(v3); cam.aspect = w / h; const fov = lerp(60 + sleigh.boost * 9, 42, k); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; }
+  cam.lookAt(v3); cam.aspect = w / h; const fov = lerp(60 + (calm.matches ? 0 : sleigh.boost * 9), 42, k); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; }
   // leave room for the words next to the planet
   const off = G.viewOff ?? [0, 0]; G.vo = [damp(G.vo?.[0] ?? off[0], off[0] * k, 5, dt), damp(G.vo?.[1] ?? off[1], off[1] * k, 5, dt)];
   cam.setViewOffset(w, h, -G.vo[0] * w, -G.vo[1] * h, w, h);
