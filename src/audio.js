@@ -97,8 +97,10 @@ export function arrange(song) {
   for (const n of song.notes) {
     const c = song.chords.find((c) => n.beat >= c.beat && n.beat < c.beat + c.dur); if (!c) continue;
     for (let d = 3; d < 10; d++) if (c.pcs.includes(mod(n.midi - d, 12))) { add(n.beat, 5, 'box', n.midi - d, 0.42, n.dur); break; }
-    add(n.beat, 5, 'glock', n.midi + 12, 0.55, n.dur);
+    // every other time round the violins take the tune and the chimes run in between
+    add(n.beat, 5, 'glock', n.midi + 12, 0.55, n.dur); ev.at(-1).lap = 0; add(n.beat, 5, 'strings', n.midi, 0.85, n.dur); ev.at(-1).lap = 1;
   }
+  if (feel !== 'storm') for (const c of song.chords) { const v = c.pcs.map((pc) => pick(pc, 79)).sort((a, b) => a - b), run = [v[0], v[1], v[2], v[1]]; for (let h = 0; h < c.dur * 2; h++) if (h % 2 || feel !== 'lullaby') { add(c.beat + h / 2, 4, 'glock', run[h % 4], h % 2 ? 0.3 : 0.38, 0.5); ev.at(-1).lap = 1; } }
   // whoever rides along whistles a line above the tune: chord tones that climb and come back
   song.chords.forEach((c, i) => {
     const n = [...song.notes].reverse().find((q) => q.beat <= c.beat + 1e-6) ?? song.notes[0]; if (!n) return; let up = n.midi + 3; while (!c.pcs.includes(mod(up, 12))) up++; while (up > 91) up -= 12;
@@ -167,7 +169,7 @@ export class Transport {
     const to = this.manual ? this.beat0 : vis + 0.13 * this.bps;
     if (to < this.done) this.done = to;                    // wound backwards by hand
     if (to - this.done > 4) this.done = to - 0.05;         // woke up from a pause: skip, do not machine-gun
-    const each = (arr, fn) => { const a = this.done, L0 = Math.floor(a / N), L1 = Math.floor(to / N); for (let l = L0; l <= L1; l++) for (const e of arr) { const b = l * N + e.beat; if (b >= a && b < to) fn(e, b); } };
+    const each = (arr, fn) => { const a = this.done, L0 = Math.floor(a / N), L1 = Math.floor(to / N); for (let l = L0; l <= L1; l++) for (const e of arr) { const b = l * N + e.beat; if (b >= a && b < to && (e.lap === undefined || e.lap === mod(l, 2))) fn(e, b); } };
     const when = (b) => (this.manual ? now : this.t0 + (b - this.beat0) / this.bps);
     const o = this.orch, spb = 1 / this.bps;
     each(this.song.notes, (n, b) => { const lit = this.isLit(n); if (o) { if (lit) o.play('box', n.midi, when(b), 0.72 + (n.beat % this.song.bar === 0 ? 0.22 : 0), n.dur * spb); else if (this.ghost) o.play('tok', n.midi, when(b), 0.55 * this.ghost); } this.queue.push({ beat: b, note: n, lit }); });

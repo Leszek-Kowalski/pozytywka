@@ -76,7 +76,7 @@ function finale() {
   const n = G.planet.houses.length, par = parOf(G.song), stars = 1 + (G.elapsed < par ? 1 : 0) + (G.inTime >= n * 0.25 ? 1 : 0);
   const old = G.best[G.song.id]; const res = { stars, time: Math.round(G.elapsed), inTime: G.inTime, n, par, each: G.duo ? players.map((p) => p.n) : null };
   if (!G.song.custom && (!old || stars > old.stars || (stars === old.stars && res.time < old.time))) { G.best[G.song.id] = res; store.set('best', G.best); }
-  G.result = res; ui.finale(G.song);
+  G.result = res; G.close = G.song.biome === 'stol' && guests.count > 0; ui.finale(G.song);   // the table is worth a closer look
 }
 const parOf = (s) => Math.round(40 + s.notes.length * 1.35);
 function setPaused(p) { if (G.mode !== 'fly') return; G.paused = p; input.enabled = !p; tr.setRate(p ? 0.0001 : 1); ui.pause(p); }
@@ -155,8 +155,9 @@ function orbitPose(dt, lonComb, a) {
   let d = mod(follow - G.lonCam + Math.PI, TAU) - Math.PI; const k = G.mode === 'home' || G.mode === 'compose' ? 6 : 0.9; G.lonCam += d * (1 - Math.exp(-k * dt)) * (G.drag ? 0 : 1);
   if (G.mode === 'compose' && !G.follow) { G.lonCam = G.lonFree ??= follow; } else if (G.mode === 'compose') G.lonFree = G.lonCam;
   const lat = G.lat, half = Math.tan((stage.camera.fov * Math.PI) / 360), fit = Math.min(1, a * (a > 1 ? 1 : 1.0));
-  const D = (R * 2.12) / (half * fit) * (G.zoom ?? 1);
-  dirOf(lat, G.lonCam, v1); orbPose.p.copy(v1).multiplyScalar(D); orbPose.l.set(0, -R * 0.17, 0); orbPose.u.set(0, 1, 0);
+  G.zNow = G.mode === 'finale' ? damp(G.zNow ?? 1, G.zoom, 1.1, dt) : G.zoom ?? 1; G.lookY = damp(G.lookY ?? -0.17, G.mode === 'finale' && G.close ? 0.92 : -0.17, G.mode === 'finale' ? 1.1 : 30, dt);
+  const D = (R * 2.12) / (half * fit) * G.zNow;
+  dirOf(lat, G.lonCam, v1); orbPose.p.copy(v1).multiplyScalar(D); orbPose.l.set(0, R * G.lookY, 0); orbPose.u.set(0, 1, 0);
   G.orbD = D;
 }
 
@@ -196,7 +197,7 @@ export function frame(dt) {
   } else if (G.mode === 'finale') {
     G.finT += dt; for (const pl of players) { pl.sleigh.update(dt, G.time, p, pl.k ? -0.1 : 0.12, 0, false, G.cruise * 0.7); pl.target = null; } p.lanterns = players.map((q) => q.sleigh.lantern); guests.update(dt, G.time);
     if (Math.random() < dt * 2.6 && G.finT < 40) { dirOf((Math.random() - 0.3) * 1.2, G.lonCam + (Math.random() - 0.5) * 1.9, v1); v2.copy(v1).multiplyScalar(p.R + 26 + Math.random() * 14); const c = p.houses[Math.floor(Math.random() * p.houses.length)].tint; fx.burst(v2, v1, c, 60, 17, 5.5, 1.9, { grav: 7, drag: 1.1 }); snd('brush', 0, 0.35, -9); }
-    if (G.finT > 5 && !G.shown) { G.shown = true; ui.result(G.result, G.song); }
+    if (G.finT > (G.close ? 11 : 5) && !G.shown) { G.shown = true; G.close = false; ui.finale(G.song); ui.result(G.result, G.song); }
   } else { p.lanterns = null; for (const pl of players) pl.target = null; input.read(0); }
   if (G.mode !== 'finale') G.shown = false;
   updateGifts(dt); fx.update(dt);

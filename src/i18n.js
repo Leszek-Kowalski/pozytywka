@@ -1,6 +1,6 @@
 const T = {
   tagline: ['A small planet that is also a music box', 'Mała planeta, która jest też pozytywką'],
-  fly: ['Fly', 'Leć'], listen: ['Listen', 'Posłuchaj'], compose: ['Compose a planet', 'Skomponuj planetę'], back: ['Back', 'Wróć'],
+  fly: ['Fly', 'Leć'], compose: ['Compose a planet', 'Skomponuj planetę'], back: ['Back', 'Wróć'],
   windup: ['Wind it up', 'Nakręć'], loading: ['Tuning the comb…', 'Stroję grzebień…'],
   howto: ['Every house is a note. Light them and the carol comes back.', 'Każdy domek to nuta. Zapal je, a kolęda wróci.'],
   keys: ['Steer with ← →, throw a gift with space, speed up with ↑', 'Steruj ← →, rzucaj prezenty spacją, przyspieszaj ↑'],
@@ -11,9 +11,9 @@ const T = {
   l1: ['The double bass wakes up', 'Budzi się kontrabas'], l2: ['The strings are plucked', 'Dołączają szarpane struny'], l3: ['The violins join in', 'Dołączają skrzypce'], l4: ['Drums and sleigh bells', 'Bębenki i dzwoneczki'], l5: ['The whole planet sings', 'Śpiewa cała planeta'],
   intime: ['In time!', 'W punkt!'], combo: ['In time ×{n}', 'W punkt ×{n}'],
   draught: ['A draught! Chase it away! Only gold houses are safe', 'Przeciąg! Przegoń go! Tylko złote domki są bezpieczne'], draughtGone: ['Off it goes!', 'Uciekł!'], blown: ['The draught blew one out', 'Przeciąg zdmuchnął światło'],
-  done: ['{t} plays again', '{t} znów gra'], time: ['Time', 'Czas'], intimeN: ['In time', 'W punkt'], next: ['Next planet', 'Następna planeta'], again: ['Fly it again', 'Leć jeszcze raz'], home: ['All planets', 'Wszystkie planety'], stay: ['Just listen', 'Posłuchaj'],
+  done: ['{t} plays again', '{t} znów gra'], time: ['Time', 'Czas'], intimeN: ['In time', 'W punkt'], next: ['Next planet', 'Następna planeta'], again: ['Fly it again', 'Leć jeszcze raz'], home: ['All planets', 'Wszystkie planety'],
   pause: ['Paused', 'Pauza'], resume: ['Keep flying', 'Leć dalej'], little: ['Little pilot: gifts fly by themselves', 'Mały pilot: prezenty lecą same'], sound: ['Sound', 'Dźwięk'], quality: ['Picture', 'Obraz'], q0: ['light', 'lekki'], q1: ['normal', 'zwykły'], q2: ['high', 'wysoki'], restart: ['Start this planet over', 'Zacznij planetę od nowa'], quit: ['Leave the planet', 'Opuść planetę'],
-  crank: ['Drag the planet to turn it by hand', 'Przeciągnij planetę, by zakręcić nią ręką'],
+ 
   cTitle: ['Compose a planet', 'Skomponuj planetę'], cHow: ['Tap the snow to plant a house. Tap it again to take it away. Drag to look around.', 'Stuknij w śnieg, by postawić domek. Stuknij znowu, by go zabrać. Przeciągnij, by się rozejrzeć.'],
   mood: ['Mood', 'Nastrój'], bright: ['bright', 'jasny'], folk: ['highland', 'góralski'], dusky: ['dusky', 'zmierzch'], deep: ['deep', 'głęboki'],
   feel: ['Rhythm', 'Rytm'], trot: ['trot', 'kłus'], lullaby: ['lullaby', 'kołysanka'], mazur: ['mazur', 'mazur'], polonaise: ['polonaise', 'polonez'], storm: ['storm', 'zamieć'],
@@ -29,7 +29,7 @@ const T = {
   duo: ['Two players', 'Na dwa zaprzęgi'], duoK: ['Red: A D and space. Green: ← → and Enter, or a gamepad', 'Czerwone: A D i spacja. Zielone: ← → i Enter albo pad'], duoT: ['One half of the screen each. Drag to steer, tap to throw', 'Każdy ma swoją połowę ekranu. Przesuwaj, by skręcać, stukaj, by rzucać'],
   concert: ['Just listen', 'Tylko posłuchaj'], stop: ['Stop the concert', 'Zakończ koncert'], card: ['Save a picture card', 'Zapisz kartkę'], stol: ['Christmas Eve table', 'Stół wigilijny'],
   gotT: ['Someone sent you a planet', 'Ktoś przysłał ci planetę'], unnamed: ['A planet without a name', 'Planeta bez nazwy'], change: ['Change it', 'Przerób ją'], close: ['Close', 'Zamknij'],
-  dawn: ['3 stars under {t}', '3 gwiazdki poniżej {t}'],
+ 
 };
 export let lang = 0;
 try { const s = localStorage.getItem('poz.lang'); lang = s ? +s : (navigator.language || '').startsWith('pl') ? 1 : 0; } catch { /* private mode */ }

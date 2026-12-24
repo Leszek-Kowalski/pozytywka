@@ -63,7 +63,7 @@ export class UI {
     if (l > G.tr.level) { G.tr.level = l; G.joyWant = l / 5; if (l === 5) { G.tr.guest = G.guestWas; } } G.lat = (G.song.biome === 'stol' ? 0.62 : 0.26) + 0.1 * Math.sin(G.time * 0.13);
     if (beat >= this.cEnd && !G.drag) this.go(() => G.home(G.idx + 1), 900);
   }
-  layout() { const G = this.G, wide = innerWidth > innerHeight, m = G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : G.concert ? [0, wide ? -0.03 : -0.06] : m === 'home' ? (wide ? [0.2, -0.045] : [0, -0.2]) : m === 'finale' ? [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
+  layout() { const G = this.G, wide = innerWidth > innerHeight, m = G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : G.concert ? [0, wide ? -0.03 : -0.06] : m === 'home' ? (wide ? [0.2, -0.045] : [0, -0.2]) : m === 'finale' ? G.close ? [0, 0.04] : [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
 
   boot(got) { this.got = got; if (got) this.texts(); this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.G.zoom = innerWidth > innerHeight ? 1.42 : 1.1; this.layout(); this.onBoot?.(); }
   wind() {
@@ -105,7 +105,7 @@ export class UI {
     c.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { G.stage.scale = 1; G.stage.setQuality(+b.dataset.q); G.store.set('quality', +b.dataset.q); c.querySelectorAll('[data-q]').forEach((o) => o.setAttribute('aria-pressed', o === b)); }));
     $('#rs').onclick = () => G.setPaused(false); $('#ro').onclick = () => { G.tr.setRate(1); this.go(() => G.startFlight(G.song)); }; $('#qt').onclick = () => { G.tr.setRate(1); this.go(() => (G.song.custom ? G.openComposer(G.song) : G.home())); }; $('#rs').focus({ preventScroll: true });
   }
-  finale(s) { this.show(); this.G.zoom = innerWidth > innerHeight ? 1.3 : 1.12; if (s.biome === 'stol') this.G.lat = 0.8; this.layout(); }
+  finale(s) { this.show(); const G = this.G; G.zoom = G.close ? (innerWidth > innerHeight ? 0.42 : 0.6) : innerWidth > innerHeight ? 1.3 : 1.12; if (s.biome === 'stol') G.lat = G.close ? 0.62 : 0.8; this.layout(); }
   result(r, s) {
     if (this.G.mode !== 'finale') return; const G = this.G, mm = `${Math.floor(r.time / 60)}:${String(r.time % 60).padStart(2, '0')}`, last = SONGS.indexOf(s) === SONGS.length - 1;
     $('#result .box').innerHTML = `<h2></h2>${s.custom && s.msg ? '<p class="it msg" style="font-size:1.5rem;margin-top:.6rem"></p>' : ''}<div class="stars">${[0, 1, 2].map((i) => I.star.replace('<svg', `<svg style="--i:${i}" class="${i < r.stars ? 'on' : ''}"`)).join('')}</div><p>${t('time')} ${mm}, ${t('intimeN').toLowerCase()} ${r.inTime} / ${r.n}</p>${r.each ? `<p class="each"><i style="--c:#c81e3a"></i>${r.each[0]} <i style="--c:#0e8f63"></i>${r.each[1]}</p>` : ''}${s.custom ? '' : `<p class="it gl">${s.biome === 'stol' ? t(G.guests.count === 8 ? 'all' : G.guests.count ? 'seats' : 'seats0') : t(G.guests.state === 'ride' ? 'came' : 'left')}</p>`}<div class="row"><button class="btn main" id="nx"></button><button class="btn" id="ag">${t('again')}</button><button class="link" id="hm">${t('home')}</button></div>`;

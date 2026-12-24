@@ -34,7 +34,7 @@ export class Composer {
   }
   open(song) {
     const G = this.G; this.s = { ...DEFAULT, ...(song ? { cells: song.cells, bars: song.bars, bpm: song.bpm, mood: song.mood, feel: song.feel, biome: song.biome, name: song.name, msg: song.msg } : G.store.get('draft', {})) }; this.s.cells = this.s.cells.map((c) => [...c]);
-    G.mode = 'compose'; G.homeLit = false; G.input.enabled = false; G.paused = false; G.tr.setRate(1); G.hideSleighs(); G.draught.hide(); G.guests.clear(); G.orbit = G.orbitWant = 1; G.lat = 0.16; G.zoom = 0.9; G.follow = false; G.lonFree = undefined; this.hist = [];
+    G.mode = 'compose'; G.homeLit = false; G.input.enabled = false; G.paused = false; G.tr.setRate(1); G.hideSleighs(); G.draught.hide(); G.guests.clear(); G.orbit = G.orbitWant = 1; G.lat = 0.16; G.zoom = innerWidth > innerHeight ? 0.9 : 0.74; G.follow = false; G.lonFree = undefined; this.hist = [];
     this.rebuild(0); G.lonFree = 0.75; this.panel(); G.ui.show('comp'); G.ui.layout();
     if (!this.s.cells.length) setTimeout(() => G.mode === 'compose' && this.say(t('cHow'), 6500), 500);
   }

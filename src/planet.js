@@ -56,7 +56,7 @@ export class Planet {
     let h = (noise3(d.x * 4 * k + 9, d.y * 4 * k, d.z * 4 * k) - 0.5) * 1.7;
     const m = smooth(0.74, 1.02, al) * (1 - smooth(1.2, 1.42, al));
     if (m > 0) { const n = noise3(d.x * 7 * k, d.y * 7 * k + 30, d.z * 7 * k); const rid = 1 - Math.abs(n * 2 - 1); h += m * b.peaks * (0.25 + rid * rid * 1.1); }
-    if (b.feast && d.y > 0.8) { const c = d.y, k2 = smooth(0.86, 0.46, Math.acos(Math.min(1, c))); return h * (1 - k2) + (this.R * (1 / c - 1)) * k2; }   // a level place for the table
+    if (b.feast && d.y > 0.64) { const c = d.y, k2 = smooth(0.86, 0.46, Math.acos(Math.min(1, c))); return h * (1 - k2) + (this.R * (1 / c - 1)) * k2; }   // a level place for the table
     return h - smooth(1.36, 1.48, al) * 1.2;
   }
   makeGround() {
