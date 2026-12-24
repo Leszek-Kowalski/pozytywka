@@ -3,7 +3,7 @@ import { rng, TAU } from './util.js';
 
 const SETS = {
   pines: ['#0e8f63', '#c81e3a', '#e8a824', '#f7e6c4'], szopka: ['#cf2f86', '#2456cf', '#e8a824', '#0e8f63'], meadow: ['#5aa0dc', '#0e8f63', '#f7e6c4', '#e2583e'],
-  alps: ['#2456cf', '#f7e6c4', '#c81e3a', '#5aa0dc'], tatry: ['#c81e3a', '#e8a824', '#7a2a5a', '#0e8f63'], blizzard: ['#5aa0dc', '#f7e6c4', '#2456cf', '#e8a824'], piernik: ['#a4602c', '#ff6f91', '#fff1f0', '#58c7b0'], gdansk: ['#1d4d7a', '#c9553f', '#e0a93e', '#3f8f86'],
+  alps: ['#2456cf', '#f7e6c4', '#c81e3a', '#5aa0dc'], tatry: ['#c81e3a', '#e8a824', '#7a2a5a', '#0e8f63'], blizzard: ['#5aa0dc', '#f7e6c4', '#2456cf', '#e8a824'], piernik: ['#a4602c', '#ff6f91', '#fff1f0', '#58c7b0'], gdansk: ['#1d4d7a', '#c9553f', '#e0a93e', '#3f8f86'], stol: ['#c81e3a', '#0e8f63', '#fff8ea', '#e8a824'],
 };
 /** Draw a round paper-cut medallion. progress 0..1 leaves later layers uncut (dark). */
 export function medallion(ctx, x, y, R, seed, set = 'pines', { dim = 0, base = '#f7e6c4' } = {}) {

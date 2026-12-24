@@ -11,6 +11,7 @@ import { giftBox, PAL } from './models.js';
 import { UI } from './ui.js';
 import { t } from './i18n.js';
 import { Composer } from './composer.js';
+import { Guests } from './guests.js';
 import { TAU, clamp, lerp, damp, smooth, mod, dirOf, lonOf, latOf } from './util.js';
 
 const canvas = document.getElementById('c');
@@ -30,7 +31,7 @@ export const G = {
 // ------------------------------------------------------------------ planets
 
 function loadPlanet(song, lit) {
-  G.planet?.dispose(); G.song = song; G.planet = new Planet(stage, song, { edit: G.mode === 'compose' });
+  G.planet?.dispose(); G.song = song; G.planet = new Planet(stage, song, { edit: G.mode === 'compose', found: store.get('guests', {}) });
   sky.biome(G.planet.biome); G.target = null;
   G.planet.houses.forEach((h) => { h.target = h.lit = lit ? 1 : 0; });
   U.uJoy.value = G.joyWant = lit ? 1 : 0; tr.isLit = (n) => G.planet.houses[n.i]?.target > 0.5;
@@ -40,6 +41,7 @@ G.loadPlanet = loadPlanet;
 tr.onBeat = () => { const T = G.planet?.train; if (T?.smoke) for (let i = 0; i < 3; i++) fx.emit(T.smoke.x, T.smoke.y, T.smoke.z, T.up.x * 2.4 + Math.random() - 0.5, T.up.y * 2.4 + Math.random() - 0.5, T.up.z * 2.4 + Math.random() - 0.5, SNOW, 2.2, 2, { soft: 1 }); };
 tr.onNote = (n, lit) => {
   const p = G.planet, h = G.mode === 'compose' ? p.houses.find((q) => q.note === n) : p.houses[n.i]; if (!h) return;
+  if (G.concert && G.mode === 'home') h.target = 1;
   p.pluckTine(n.step); p.hit(h.i, lit ? 1 : 0.5);
   if (lit) { v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.9); fx.burst(v1, h.dir, h.tint, 5, 3.2, 0.75, 0.9, { grav: 2 }); if (Math.random() < 0.7) fx.emit(v1.x, v1.y, v1.z, h.dir.x * 2, h.dir.y * 2, h.dir.z * 2, SNOW, 1.6, 1.8, { soft: 1 }); }
   if (G.mode === 'fly') ui.strip.ping(n.i, lit); if (G.mode === 'compose') G.composer.plucked(n.step);
@@ -52,13 +54,13 @@ const level = () => { const f = G.planet.litCount / G.planet.houses.length; let 
 export function home(idx = G.idx) {
   G.mode = 'home'; G.idx = mod(idx, SONGS.length); G.paused = false; input.enabled = false; const s = SONGS[G.idx];
   tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
-  G.orbitWant = 1; G.orbit = 1; sleigh.visible(false); clearDraught(); ui.home(s);
+  G.orbitWant = 1; G.orbit = 1; sleigh.visible(false); clearDraught(); guests.clear(); tr.guest = s.biome === 'stol' ? guests.count > 0 : !!guests.found[s.id]; G.lat = s.biome === 'stol' ? 0.62 : 0.3; ui.home(s);
 }
 export function startFlight(song) {
   G.mode = 'fly'; G.homeLit = false; G.paused = false; loadPlanet(song, false); tr.ghost = 1; tr.jump(-song.bar);
   sleigh.visible(true); sleigh.place(dirOf(0.02, -0.35), v1.set(1, 0, 0)); G.camF.copy(sleigh.f); G.camP.copy(sleigh.p);
   G.lightT.copy(sleigh.f).addScaledVector(UPY, 0.75).normalize();
-  G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.throwQ = 0; clearDraught(); G.nextDraught = 14;
+  G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.throwQ = 0; clearDraught(); guests.place(song); if (song.biome === 'stol') tr.guest = guests.count > 0; G.lat = song.biome === 'stol' ? 0.62 : 0.3; G.nextDraught = 14;
   // a touch faster than the comb, so you can ride along with the tune or overtake it
   G.cruise = clamp(((TAU * song.R) / ((song.beats * 60) / song.bpm)) * 1.12, 12.5, 21);
   sky.neighbours(SONGS.map((s, i) => ({ s, i, color: BIOME[s.biome].snow, done: !!G.best[s.id] })).filter((o) => o.s !== song).slice(0, 5));
@@ -124,6 +126,7 @@ function updateGifts(dt) {
 
 import { Draught } from './draught.js';
 const draught = new Draught(stage, G); G.draught = draught;
+const guests = new Guests(stage, G); G.guests = guests;
 function clearDraught() { draught.hide(); }
 
 // ------------------------------------------------------------------ camera
@@ -156,7 +159,7 @@ function orbitPose(dt, lonComb) {
 let last = performance.now(), slow = 0, fpsT = 0, frames = 0;
 /** Little pilot: the nearest dark house, preferring the ones ahead. */
 function nextGoal() {
-  let best = null, bs = 1e9; const s = sleigh;
+  let best = null, bs = 1e9; const s = sleigh; if (guests.state === 'wait' && G.planet.litCount > G.planet.houses.length * 0.35) return guests;
   for (const h of G.planet.houses) { if (h.target > 0.5 || h.claimed) continue; v1.copy(h.dir).sub(s.p); const d = v1.length() * G.planet.R - v1.dot(s.f) * G.planet.R * 0.5; if (d < bs) { bs = d; best = h; } }
   return best;
 }
@@ -174,7 +177,7 @@ export function frame(dt) {
   const inp = input.read();
   if (G.mode === 'fly' && !G.paused) {
     G.elapsed += dt; let steer = inp.steer;
-    const goal = G.auto ? G.target ?? nextGoal() : null;
+    const ng = G.auto ? nextGoal() : null, goal = ng === guests ? ng : G.auto ? G.target ?? ng : null;
     if (goal) { v1.copy(goal.dir).sub(sleigh.p); const side = v1.dot(sleigh.side) * p.R; steer = clamp(steer + clamp((v1.dot(sleigh.f) < 0 ? Math.sign(side || 1) * 0.8 : side * 0.12), -0.8, 0.8) * (1 - Math.abs(inp.steer)), -1, 1); }
     // the poles are only scenery: nudge the sleigh back towards the staff
     const la = latOf(sleigh.p), over = Math.abs(la) - 0.82; if (over > 0) { const out = sleigh.f.y * Math.sign(la); if (out > -0.1) { const east = sleigh.f.x * sleigh.p.z - sleigh.f.z * sleigh.p.x > 0 ? 1 : -1; steer = clamp(steer + east * Math.sign(la) * clamp(over * 9 * (0.4 + out), 0, 1.2), -1, 1); } }
@@ -183,10 +186,10 @@ export function frame(dt) {
     if (G.auto && G.target && !G.gifts.some((g) => g.on && g.t < 0.8)) { const d = G.target.dir.distanceTo(sleigh.p) * p.R; if (d < 8) throwGift(G.target); }
     for (let i = 0; i < Math.min(inp.throws, 2); i++) { if (draught.shoo()) continue; const h = pickTarget(); if (h) throwGift(h); else { snd('bells', 0, 0.9); } }
     if (sleigh.boost > 0.4 && Math.random() < 0.8) { v1.set((Math.random() - 0.5) * 1.6, 0.3, -2).applyMatrix4(sleigh.tilt.matrixWorld); fx.emit(v1.x, v1.y, v1.z, 0, 0, 0, GOLD, 0.7, 0.7); }
-    draught.update(dt, G.time); ui.hud(G);
+    draught.update(dt, G.time); guests.update(dt, G.time); ui.hud(G);
     p.lantern = sleigh.lantern;
   } else if (G.mode === 'finale') {
-    G.finT += dt; sleigh.update(dt, G.time, p, 0.12, 0, false, G.cruise * 0.7); p.lantern = sleigh.lantern; G.target = null;
+    G.finT += dt; sleigh.update(dt, G.time, p, 0.12, 0, false, G.cruise * 0.7); p.lantern = sleigh.lantern; G.target = null; guests.update(dt, G.time);
     if (Math.random() < dt * 2.6 && G.finT < 40) { dirOf((Math.random() - 0.3) * 1.2, G.lonCam + (Math.random() - 0.5) * 1.9, v1); v2.copy(v1).multiplyScalar(p.R + 26 + Math.random() * 14); const c = p.houses[Math.floor(Math.random() * p.houses.length)].tint; fx.burst(v2, v1, c, 60, 17, 5.5, 1.9, { grav: 7, drag: 1.1 }); snd('brush', 0, 0.35, -9); }
     if (G.finT > 5 && !G.shown) { G.shown = true; ui.result(G.result, G.song); }
   } else { p.lantern = null; G.target = null; }
@@ -258,3 +261,6 @@ stage.setQuality(store.get('quality', 1));
 }
 window.__G = G; window.__frame = frame;
 requestAnimationFrame(loop);
+
+// keep a copy for offline play; the network always wins when there is one
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

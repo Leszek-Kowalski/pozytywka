@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { U, LIGHTING, toyMaterial, toyInstances, Builder } from './gfx.js';
 import * as M from './models.js';
+import * as S from './supper.js';
 import { STEP_DEG, MID_STEP } from './songs.js';
 import { TAU, clamp, lerp, damp, smooth, rng, dirOf, lonOf, latOf, standAt, noise3, mod } from './util.js';
 
@@ -22,6 +23,8 @@ export const BIOME = {
     short: () => [M.tenement('#c9553f', P.cream, 2), M.tenement('#e0a93e', '#fff6e0', 3), M.tenement('#3f8f86', P.cream, 2), M.tenement('#b8648c', '#fff6e0', 3)], long: () => [M.lighthouse(), M.tenement('#4a6fb8', P.gold, 4)] },
   blizzard: { fog: '#3a4f62', shade: '#1a2c42', sky: '#4f7d92', moon: '#cfeaf0', snow: '#e0eef0', top: '#0a1822', horizon: '#577781', trees: [['#23514c', '#2d625a']], density: 0.8, peaks: 7, storm: 1,
     short: () => [M.khata(P.sapphire), M.khata(P.ruby), M.khata(P.emerald)], long: () => [M.khata(P.gold, true), M.chapel('#f4f1e6', P.emerald)] },
+  stol: { fog: '#6a3a48', shade: '#4a2a40', sky: '#a87a80', moon: '#ffe6cc', snow: '#fffaf0', top: '#1a0a18', horizon: '#94524a', trees: [[P.pine, P.pine2]], density: 0.4, peaks: 0, feast: true,
+    short: () => [S.candle(P.ruby), S.candle('#d2263c', 1), S.candle(P.cream, 2)], long: () => [S.candelabra(P.cream), S.candelabra(P.ruby)] },
 };
 
 const TINTS = ['#ff6a3c', '#ff7d3a', '#ff9440', '#ffa648', '#ffb84e', '#ffc552', '#ffd060', '#ffd878', '#ffcf8a', '#ffb98a', '#ffa294', '#ff8fa8', '#f98fc0', '#ee94d8', '#dd9cf0'].map((c) => new THREE.Color(c));
@@ -31,14 +34,14 @@ const GLOW_W = 1024, GLOW_H = 512;
 export const CLEF = [[0.1, 1.3], [-0.7, 1.9], [-0.5, 3.1], [0.5, 3.6], [1.6, 2.9], [1.8, 1.4], [0.9, 0.1], [-0.7, 0], [-2.1, 1.2], [-2.2, 3.2], [-1.1, 5.2], [0.4, 6.8], [1.2, 8.6], [1.0, 10.4], [0.3, 11.2], [-0.4, 10], [-0.4, 8], [0.1, 4.5], [0.6, 1], [0.9, -1.6], [0.4, -3], [-0.8, -3.2], [-1.4, -2.4]];
 
 export class Planet {
-  constructor(stage, song, { edit = false } = {}) {
+  constructor(stage, song, { edit = false, found = {} } = {}) {
     this.stage = stage; this.song = song; this.R = song.R; this.edit = edit;
     this.group = new THREE.Group(); stage.scene.add(this.group);
     this.biome = BIOME[song.biome];
     this.mat = toyMaterial(); this.houseMat = toyMaterial(); this.disposables = [this.mat, this.houseMat];
     this.seed = [...song.id + song.biome].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
     this.vibe = new Float32Array(15);
-    this.makeGround(); this.makeGlow(); this.makeHouses(); this.makeScenery(); this.makeComb(); this.makeClef(); this.makeKey();
+    this.makeGround(); this.makeGlow(); this.makeHouses(); this.makeScenery(); this.makeComb(); this.makeClef(); this.makeKey(); if (this.biome.feast) this.makeTable(found);
     this.applyBiome();
   }
   applyBiome() {
@@ -53,6 +56,7 @@ export class Planet {
     let h = (noise3(d.x * 4 * k + 9, d.y * 4 * k, d.z * 4 * k) - 0.5) * 1.7;
     const m = smooth(0.74, 1.02, al) * (1 - smooth(1.2, 1.42, al));
     if (m > 0) { const n = noise3(d.x * 7 * k, d.y * 7 * k + 30, d.z * 7 * k); const rid = 1 - Math.abs(n * 2 - 1); h += m * b.peaks * (0.25 + rid * rid * 1.1); }
+    if (b.feast && d.y > 0.8) { const c = d.y, k2 = smooth(0.86, 0.46, Math.acos(Math.min(1, c))); return h * (1 - k2) + (this.R * (1 / c - 1)) * k2; }   // a level place for the table
     return h - smooth(1.36, 1.48, al) * 1.2;
   }
   makeGround() {
@@ -179,7 +183,7 @@ export class Planet {
     const want = Math.round(620 * b.density * (R / 60) ** 2);
     for (let i = 0; i < want * 5 && spots.length < want; i++) {
       d.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); if (d.lengthSq() > 1 || d.lengthSq() < 0.01) continue; d.normalize();
-      const lat = Math.abs(latOf(d)); if (lat > 1.34) continue;
+      const lat = Math.abs(latOf(d)); if (lat > (b.feast ? 0.98 : 1.34)) continue;
       const cl = noise3(d.x * 5 + 50, d.y * 5, d.z * 5);
       if (cl < (lat > 0.62 ? 0.36 : 0.56)) continue;
       if (near(d, 3.3)) continue;
@@ -198,7 +202,7 @@ export class Planet {
     // dancers: snowmen or sheep, who hop when the comb passes over them
     const free = (n, u, latMax) => { const out = []; for (let i = 0; i < 4000 && out.length < n; i++) { const la = (r() * 2 - 1) * latMax; dirOf(la, r() * TAU, d); if (near(d, u) || out.some((o) => o.dir.distanceTo(d) * R < 5)) continue; out.push({ dir: d.clone(), s: 0.85 + r() * 0.3, yaw: r() * TAU, seed: r(), hop: 0, lon: 0 }); out.at(-1).lon = lonOf(d); } return out; };
     this.dancers = free(b.sheep ? 26 : 14, 3, 0.6);
-    this.dancerMesh = put(b.sheep ? M.sheep() : b.sweet ? M.piernikMan() : M.snowman(), this.dancers);
+    this.dancerMesh = put(b.feast ? S.pierog() : b.sheep ? M.sheep() : b.sweet ? M.piernikMan() : M.snowman(), this.dancers);
     if (b.sheep) put(M.haystack(), free(14, 3.4, 0.65));
     if (b.peaks > 6) put(M.rock(), free(24, 4, 1.1).map((o) => ({ ...o, s: o.s * 1.3 })));
     // a toy train goes round at the edge of the staff, one lap for every turn of the comb
@@ -254,9 +258,16 @@ export class Planet {
     this.hub = new THREE.Mesh(M.hub(s), this.combMat); this.hub.position.y = -this.R + 1;
     this.group.add(this.key, this.hub);
     // the drum and its crank belong to the comb: the planet turns, they stand still
-    const cols = { pines: [P.emerald, P.ruby, P.gold], szopka: ['#5a2a86', P.ruby, P.gold], meadow: ['#1f6f96', P.coral, P.gold], alps: [P.sapphire, P.ruby, P.gold], tatry: [P.ruby, P.sapphire, P.gold], blizzard: ['#1c5a6e', P.ruby, '#7cc4e8'], piernik: ['#8a4a22', '#ff6f91', '#ffd9e4'], gdansk: ['#1d4d7a', P.coral, P.gold] }[this.song.biome];
+    const cols = { pines: [P.emerald, P.ruby, P.gold], szopka: ['#5a2a86', P.ruby, P.gold], meadow: ['#1f6f96', P.coral, P.gold], alps: [P.sapphire, P.ruby, P.gold], tatry: [P.ruby, P.sapphire, P.gold], blizzard: ['#1c5a6e', P.ruby, '#7cc4e8'], piernik: ['#8a4a22', '#ff6f91', '#ffd9e4'], gdansk: ['#1d4d7a', P.coral, P.gold], stol: ['#8e1330', P.emerald, P.gold] }[this.song.biome];
     this.boxMat = toyMaterial({ space: true }); this.disposables.push(this.boxMat); this.box = new THREE.Group(); const box = new THREE.Mesh(M.musicBox(this.R, cols), this.boxMat); this.crank = new THREE.Mesh(M.crank(this.R), this.boxMat);
     this.box.position.y = -this.R * 1.2; this.crank.position.set(Math.sin(0.35) * this.R * 0.6, -this.R * 0.28, Math.cos(0.35) * this.R * 0.6); this.crank.rotation.order = 'YXZ'; this.crank.rotation.y = 0.35; box.frustumCulled = this.crank.frustumCulled = false; this.box.add(box, this.crank); this.comb.add(this.box);
+  }
+  /** On the Christmas Eve planet the pole carries a table; guests found on other planets are sitting at it. */
+  makeTable(found) {
+    const y = this.R - 0.1; this.feast = new THREE.Group(); this.feast.position.y = y; this.feast.scale.setScalar(1.32); this.group.add(this.feast); this.key.visible = false;
+    this.feastMat = toyMaterial({ lit: 1 }); this.disposables.push(this.feastMat); const add = (g, p = this.feast) => { const o = new THREE.Mesh(g, this.feastMat); o.frustumCulled = false; p.add(o); return o; };
+    add(S.table()); this.seated = Object.keys(S.GUEST).map((id, i) => { if (!found[id]) return null; const a = S.seatAngle(i), o = add(S.GUEST[id]()); o.position.set(Math.sin(a) * S.SEAT_R, 2.6, Math.cos(a) * S.SEAT_R); o.rotation.y = a + Math.PI; o.scale.setScalar(2.3); o.userData.hop = 0; return o; });
+    const st = M.paperStar(); this.topStar = add(st); this.topStar.position.y = 12.8; this.topStar.scale.setScalar(3);
   }
   setLit(i, v = 1) { this.houses[i].target = v; }
   hit(i, amt = 1) { this.houses[i].pulse = amt; const t = this.houses[i].note.step + 1; if (this.vibe[t] !== undefined) this.vibe[t] = 1; }
@@ -300,6 +311,7 @@ export class Planet {
       if (c.hop > 0) { c.hop = Math.max(0, c.hop - dt * 1.7); c.yaw += dt * 5 * (c.seed > 0.5 ? 1 : -1); }
       const y = Math.abs(Math.sin(c.hop * TAU)) * 1.5; this.dancerMesh.setMatrixAt(i, standAt(c.dir, this.R + this.height(c.dir) - 0.1 + y, c.yaw, c.s, m4));
     }); this.dancerMesh.instanceMatrix.needsUpdate = true;
+    if (this.feast) { this.topStar.rotation.y = time * 0.5; const b = Math.floor(mod(lonComb / TAU, 1) * this.song.beats); if (b !== this._fb) { this._fb = b; const c = this.seated.filter(Boolean); if (c.length) c[(b * 5) % c.length].userData.hop = 1; } for (const o of this.seated) if (o) { o.userData.hop = Math.max(0, o.userData.hop - dt * 2); o.position.y = 2.6 + Math.sin(o.userData.hop * Math.PI) * 1.1; } }
     if (this.train) this.train.cars.forEach((c, i) => {
       const la = this.train.lat, lon = lonComb * 1 + 0.8 - (i * 2.75) / (this.R * Math.cos(la)); dirOf(la, lon, v); standAt(v, this.R + this.height(v) + 0.1, Math.PI / 2, 1.15, c.matrix); c.matrixWorldNeedsUpdate = true;
       if (i === 0) { this.train.smoke = v.clone().multiplyScalar(this.R + this.height(v) + 3.2); this.train.up = v.clone(); }

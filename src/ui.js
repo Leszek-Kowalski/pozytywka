@@ -1,5 +1,5 @@
 import { SONGS } from './songs.js';
-import { CLEF, tintOf } from './planet.js';
+import { CLEF, BIOME, tintOf } from './planet.js';
 import { medallion } from './wycinanka.js';
 import { t, code, lang, setLang } from './i18n.js';
 import { TAU, lonOf, latOf, mod, clamp } from './util.js';
@@ -15,38 +15,54 @@ export class UI {
   constructor(G) {
     this.G = G; this.root = $('#ui');
     this.root.innerHTML = `
-      <section class="view off" id="home"><div class="copy"><h1>Pozytywka</h1><p class="tag it"></p><div class="song"><h2></h2><p></p></div><div class="row"><button class="btn main" id="fly"></button><button class="btn" id="mk"></button></div></div><div class="shelf"></div></section>
+      <section class="view off" id="home"><div class="copy"><h1>Pozytywka</h1><p class="tag it"></p><div class="song"><h2></h2><p></p></div><div class="row"><button class="btn main" id="fly"></button><button class="btn" id="mk"></button><button class="link" id="cc"></button></div></div><div class="shelf"></div></section>
+      <section class="view off" id="conc"><div class="cap"><h2></h2><p></p></div><button class="btn" id="cs"></button></section>
       <section class="view off" id="hud"><div class="cnt"><canvas width="180" height="180"></canvas><div><b></b><div class="band"><i></i><i></i><i></i><i></i><i></i></div></div></div><p id="toast" class="it" aria-live="polite"></p><p id="pop"></p><canvas id="strip"></canvas><button class="tbtn" id="tb" aria-label="Boost">${I.boost}</button></section>
       <section class="view off" id="result"><div class="box"></div></section>
       <section class="view off" id="pausev"><div class="card"></div></section>
       <section class="view" id="boot"><div><h1>Pozytywka</h1><p class="tag it"></p><button class="btn main" id="wind"></button></div></section>
       <div class="top"><button class="ic" id="lang"></button><button class="ic" id="snd"></button><button class="ic" id="pz" hidden>${I.pause}</button></div>`;
-    this.views = ['home', 'hud', 'result', 'pausev', 'boot'];
+    this.views = ['conc', 'home', 'hud', 'result', 'pausev', 'boot'];
     this.strip = new Strip($('#strip'), G);
     $('#fly').onclick = () => { G.sound(); this.go(() => G.startFlight(G.song.custom ? G.song : SONGS[G.idx])); };
     $('#mk').onclick = () => { G.sound(); G.openComposer?.(G.song.custom ? G.song : undefined); };
+    $('#cc').onclick = () => { G.sound(); this.concert(true); }; $('#cs').onclick = () => this.concert(false); const wake = () => { if (!G.concert) return; this.root.classList.add('stir'); clearTimeout(this.stirT); this.stirT = setTimeout(() => this.root.classList.remove('stir'), 3200); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); addEventListener('keydown', (e) => { if (G.concert && e.code === 'Escape') this.concert(false); });
     $('#lang').onclick = () => { setLang(lang ? 0 : 1); this.texts(); };
     $('#snd').onclick = () => { G.sound(); G.setMuted(!G.muted); this.icons(); };
     $('#pz').onclick = () => G.setPaused(!G.paused);
     $('#wind').onclick = () => this.wind();
     const tb = $('#tb'), b = (v) => (e) => { e.preventDefault(); G.input.touchBoost = v; }; tb.addEventListener('pointerdown', b(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) tb.addEventListener(e, b(false));
-    addEventListener('keydown', (e) => { if (G.mode !== 'home' || this.booting || e.target.matches('input,textarea')) return; if (e.code === 'ArrowRight') this.pick(G.idx + 1); if (e.code === 'ArrowLeft') this.pick(G.idx - 1); });
+    addEventListener('keydown', (e) => { if (G.mode !== 'home' || this.booting || G.concert || e.target.matches('input,textarea')) return; if (e.code === 'ArrowRight') this.pick(G.idx + 1); if (e.code === 'ArrowLeft') this.pick(G.idx - 1); });
     G.input.onPadMenu = (a) => this.pad(a);
     this.booting = true; this.texts(); this.icons();
   }
   show(...ids) { this.shown = ids; for (const v of this.views) $('#' + v)?.classList.toggle('off', !ids.includes(v)); $('#pz').hidden = !ids.includes('hud'); this.root.classList.toggle('touch', this.G.input.kind === 'touch'); }
   icons() { const s = $('#snd'); s.innerHTML = this.G.muted ? I.mute : I.sound; s.setAttribute('aria-label', t('sound')); s.setAttribute('aria-pressed', !this.G.muted); }
   texts() {
-    $('#boot .tag').textContent = this.got ? t('gotT') : t('tagline'); $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
+    $('#boot .tag').textContent = this.got ? t('gotT') : t('tagline'); $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#cc').textContent = t('concert'); $('#cs').textContent = t('stop'); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
     if (this.G.song) this.songText(this.G.song); this.extraTexts?.();
   }
-  songText(s) { $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#home h1').hidden = $('#home .tag').hidden = !!s.custom; }
+  songText(s) { this.root.style.setProperty('--night', BIOME[s.biome].top); $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.biome === 'stol' ? (this.G.guests?.count ? t('table', { n: this.G.guests.count }) : t('seats0')) : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#home h1').hidden = $('#home .tag').hidden = !!s.custom; }
   /** Fade to night, do the heavy work, fade back in. */
   go(fn, ms = 260) {
     if (this.busy) return; this.busy = true; const u = this.G.stage.mEnd.uniforms.fade, t0 = performance.now();
     const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); u.value = k; if (k < 1) return requestAnimationFrame(step); requestAnimationFrame(() => { fn(); const t1 = performance.now(); const out = () => { const q = Math.min(1, (performance.now() - t1) / (ms * 1.6)); u.value = 1 - q; if (q < 1) requestAnimationFrame(out); }; requestAnimationFrame(() => requestAnimationFrame(out)); this.busy = false; }); }; step();
   }
-  layout() { const wide = innerWidth > innerHeight; const m = this.G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : m === 'home' ? (wide ? [0.2, -0.045] : [0, -0.2]) : m === 'finale' ? [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
+  /** The planets wake up and play one after another, with nobody at the reins. */
+  concert(on) {
+    const G = this.G; if (on === !!G.concert || this.busy) return; G.concert = on; this.root.classList.toggle('quiet', on);
+    if (on) { navigator.wakeLock?.request('screen').then((l) => (this.lock = l)).catch(() => {}); this.go(() => { G.homeLit = false; G.home(G.song.custom ? 0 : G.idx); }); } else { this.lock?.release().catch(() => {}); this.lock = null; this.go(() => { G.homeLit = false; G.home(); }); }
+  }
+  concertStart(s) {
+    const G = this.G, len = (s.beats * 60) / s.bpm; this.show('conc'); this.layout(); G.zoom = innerWidth > innerHeight ? 0.94 : 1; G.homeLit = false; G.planet.houses.forEach((h) => (h.target = h.lit = 0)); G.joyWant = 0; G.tr.level = 0; G.tr.isLit = () => true; G.tr.jump(-s.bar); G.guestWas = G.tr.guest; G.tr.guest = false; this.cEnd = s.beats * Math.max(2, Math.ceil(48 / len));
+    const c = $('#conc .cap'); $('#conc h2').textContent = s.title[code()]; $('#conc p').textContent = s.origin[code()]; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
+  }
+  frame(dt, beat) {
+    const G = this.G; if (!G.concert || G.mode !== 'home' || this.busy) return; const N = G.song.beats, l = clamp(Math.floor((beat / N) * 6), 0, 5);
+    if (l > G.tr.level) { G.tr.level = l; G.joyWant = l / 5; if (l === 5) { G.tr.guest = G.guestWas; } } G.lat = (G.song.biome === 'stol' ? 0.62 : 0.26) + 0.1 * Math.sin(G.time * 0.13);
+    if (beat >= this.cEnd && !G.drag) this.go(() => G.home(G.idx + 1), 900);
+  }
+  layout() { const G = this.G, wide = innerWidth > innerHeight, m = G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : G.concert ? [0, wide ? -0.03 : -0.06] : m === 'home' ? (wide ? [0.2, -0.045] : [0, -0.2]) : m === 'finale' ? [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
 
   boot(got) { this.got = got; if (got) this.texts(); this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.G.zoom = innerWidth > innerHeight ? 1.42 : 1.1; this.layout(); this.onBoot?.(); }
   wind() {
@@ -60,7 +76,7 @@ export class UI {
 
   pick(i) { const n = mod(i, SONGS.length); if (n === this.G.idx && this.G.mode === 'home' && !this.G.song.custom) return; if (this.G.song.custom) history.replaceState(null, '', location.pathname); this.go(() => { this.G.store.set('last', n); this.G.home(n); }); }
   home(s) {
-    if (this.booting) return; this.show('home'); this.G.zoom = 1; this.G.lonOff = 0; this.songText(s); this.layout(); const sh = $('.shelf'); sh.innerHTML = '';
+    if (this.booting) return; if (this.G.concert) return this.concertStart(s); this.show('home'); this.G.zoom = 1; this.G.lonOff = 0; this.songText(s); this.layout(); const sh = $('.shelf'); sh.innerHTML = '';
     SONGS.forEach((q, i) => {
       const b = document.createElement('button'), c = document.createElement('canvas'), best = this.G.best[q.id]; c.width = c.height = 170; medallion(c.getContext('2d'), 85, 85, 80, seedOf(q.id), q.biome); if (!best) c.style.filter = 'saturate(.75) brightness(.7)';
       b.append(c); b.setAttribute('aria-label', q.title[code()]); b.setAttribute('aria-pressed', !s.custom && i === this.G.idx); if (best) { const d = document.createElement('span'); d.className = 'st'; d.textContent = '★'.repeat(best.stars); b.append(d); }
@@ -69,7 +85,7 @@ export class UI {
   }
   flight(s) {
     const G = this.G; this.show('hud'); this.layout(); this.strip.set(s); G.draughty = ['lulajze', 'silent', 'gdy', 'bog', 'shchedryk'].includes(s.id); this.lastN = -1; this.count(0, s.notes.length);
-    const k = G.input.kind; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300); setTimeout(() => { if (G.mode === 'fly' && G.inTime < 2) this.toast(t('gold')); }, 15000);
+    const k = G.input.kind; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300); setTimeout(() => { if (G.mode === 'fly' && G.inTime < 2) this.toast(t('gold')); }, 15000); setTimeout(() => { if (G.mode === 'fly' && G.song === s && G.guests.state === 'wait') this.toast(t('lost')); }, 24000);
   }
   count(a, b) {
     $('#hud .cnt b').textContent = `${a} / ${b}`; $('#hud .cnt b').setAttribute('aria-label', t('lit', { a, b }));
@@ -88,10 +104,10 @@ export class UI {
     c.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { G.stage.scale = 1; G.stage.setQuality(+b.dataset.q); G.store.set('quality', +b.dataset.q); c.querySelectorAll('[data-q]').forEach((o) => o.setAttribute('aria-pressed', o === b)); }));
     $('#rs').onclick = () => G.setPaused(false); $('#ro').onclick = () => { G.tr.setRate(1); this.go(() => G.startFlight(G.song)); }; $('#qt').onclick = () => { G.tr.setRate(1); this.go(() => (G.song.custom ? G.openComposer(G.song) : G.home())); }; $('#rs').focus({ preventScroll: true });
   }
-  finale(s) { this.show(); this.G.zoom = innerWidth > innerHeight ? 1.3 : 1.12; this.layout(); }
+  finale(s) { this.show(); this.G.zoom = innerWidth > innerHeight ? 1.3 : 1.12; if (s.biome === 'stol') this.G.lat = 0.8; this.layout(); }
   result(r, s) {
     if (this.G.mode !== 'finale') return; const G = this.G, mm = `${Math.floor(r.time / 60)}:${String(r.time % 60).padStart(2, '0')}`, last = SONGS.indexOf(s) === SONGS.length - 1;
-    $('#result .box').innerHTML = `<h2></h2>${s.custom && s.msg ? '<p class="it msg" style="font-size:1.5rem;margin-top:.6rem"></p>' : ''}<div class="stars">${[0, 1, 2].map((i) => I.star.replace('<svg', `<svg style="--i:${i}" class="${i < r.stars ? 'on' : ''}"`)).join('')}</div><p>${t('time')} ${mm}, ${t('intimeN').toLowerCase()} ${r.inTime} / ${r.n}</p><div class="row"><button class="btn main" id="nx"></button><button class="btn" id="ag">${t('again')}</button><button class="link" id="hm">${t('home')}</button></div>`;
+    $('#result .box').innerHTML = `<h2></h2>${s.custom && s.msg ? '<p class="it msg" style="font-size:1.5rem;margin-top:.6rem"></p>' : ''}<div class="stars">${[0, 1, 2].map((i) => I.star.replace('<svg', `<svg style="--i:${i}" class="${i < r.stars ? 'on' : ''}"`)).join('')}</div><p>${t('time')} ${mm}, ${t('intimeN').toLowerCase()} ${r.inTime} / ${r.n}</p>${s.custom ? '' : `<p class="it gl">${s.biome === 'stol' ? t(G.guests.count === 8 ? 'all' : G.guests.count ? 'seats' : 'seats0') : t(G.guests.state === 'ride' ? 'came' : 'left')}</p>`}<div class="row"><button class="btn main" id="nx"></button><button class="btn" id="ag">${t('again')}</button><button class="link" id="hm">${t('home')}</button></div>`;
     $('#result h2').textContent = t('done', { t: s.custom ? s.name || t('unnamed') : s.title[code()] }); if (s.custom && s.msg) $('#result .msg').textContent = s.msg;
     $('#nx').textContent = s.custom ? t('compose') : last ? t('compose') : t('next'); $('#nx').onclick = () => (s.custom ? G.openComposer(s) : last ? G.openComposer?.() : this.go(() => { G.idx++; G.store.set('last', G.idx); G.startFlight(SONGS[G.idx]); }));
     $('#ag').onclick = () => this.go(() => G.startFlight(s)); $('#hm').onclick = () => this.go(() => G.home()); this.show('result');
@@ -107,7 +123,10 @@ export class UI {
 class Strip {
   constructor(c, G) { this.c = c; this.G = G; this.x = c.getContext('2d'); this.pings = []; }
   resize() { const d = Math.min(2, devicePixelRatio || 1), r = this.c.getBoundingClientRect(); this.w = r.width; this.h = r.height; this.c.width = r.width * d; this.c.height = r.height * d; this.d = d; }
-  set(s) { this.s = s; this.pings = new Array(s.notes.length).fill(0); this.resize(); }
+  set(s) { this.s = s; this.pings = new Array(s.notes.length).fill(0);
+    // short notes inside one beat share a beam, as they would on paper
+    this.beam = s.notes.map(() => null); let g = []; const close = () => { if (g.length > 1 && new Set(g.map((n) => n.beat)).size > 1) { const up = g.reduce((a, n) => a + n.step, 0) / g.length < 6 ? -1 : 1; for (const n of g) this.beam[n.i] = { g, up }; } g = []; };
+    for (const n of s.notes) { if (n.dur >= 1 || (g.length && Math.floor(n.beat) !== Math.floor(g[0].beat))) close(); if (n.dur < 1) g.push(n); } close(); this.resize(); }
   ping(i, lit) { this.pings[i] = lit ? 1 : 0.35; }
   /** On a narrow screen only the part around the sleigh is shown. */
   px(lon) { const l = this.h * 0.62, W = this.w - l - 8; if (this.w >= 620) return l + mod(lon / TAU, 1) * W; const span = Math.max(0.28, 0.42 * (40 / Math.max(40, this.s.notes.length))), d = mod((lon - lonOf(this.G.sleigh.p)) / TAU + 0.5, 1) - 0.5; return l + W * (0.42 + d / span); }
@@ -121,10 +140,13 @@ class Strip {
       if (w < 620) { const q = this.px(n.lon) + 4; if (q < h * 0.5 || q > w + 8) continue; }
       const H = G.planet.houses[n.i], lit = H.target > 0.5, X = this.px(n.lon) + 4, Y = this.py(n.step); this.pings[n.i] *= 0.92; const p = this.pings[n.i], r = this.u * (1.02 + p * 0.7);
       x.globalAlpha = lit ? 1 : 0.85; x.fillStyle = x.strokeStyle = lit ? '#' + tintOf(n.step).getHexString() : '#8d97cf'; x.save(); x.translate(X, Y); x.rotate(-0.35); x.beginPath(); x.ellipse(0, 0, r * 1.22, r * 0.88, 0, 0, TAU); if (n.dur >= 2) { x.lineWidth = 1.6; x.stroke(); } else x.fill(); x.restore();
-      if (n.dur < 4) { const up = n.step < 6 ? -1 : 1; x.lineWidth = 1.3; x.beginPath(); x.moveTo(X - up * r * 1.05, Y); x.lineTo(X - up * r * 1.05, Y + up * this.u * 5.4); if (n.dur < 1) x.quadraticCurveTo(X - up * r * 1.05 + 5, Y + up * this.u * 4, X - up * r * 1.05 + 5, Y + up * this.u * 2.6); x.stroke(); }
+      if (n.dur < 4) { const bm = this.beam[n.i], up = bm ? bm.up : n.step < 6 ? -1 : 1, sx = X - up * this.u * 1.05; let sy = Y + up * this.u * 5.4; x.lineWidth = 1.3; x.beginPath();
+        if (bm) { sy = bm.g.reduce((a, q) => (up < 0 ? Math.min(a, this.py(q.step)) : Math.max(a, this.py(q.step))), Y) + up * this.u * 4.4; const j = bm.g.indexOf(n), nx = bm.g[j + 1]; if (nx) { const ex = this.px(nx.lon) + 4 - up * this.u * 1.05; if (ex > sx) x.rect(sx, sy - (up > 0 ? 2.4 : 0), ex - sx, 2.4); } x.fill(); x.beginPath(); }
+        x.moveTo(sx, Y); x.lineTo(sx, sy); if (n.dur < 1 && !bm) x.quadraticCurveTo(X - up * r * 1.05 + 5, Y + up * this.u * 4, X - up * r * 1.05 + 5, Y + up * this.u * 2.6); x.stroke(); }
       if (n.step === 0) { x.beginPath(); x.moveTo(X - r * 2, Y); x.lineTo(X + r * 2, Y); x.stroke(); } x.globalAlpha = 1;
     }
     const mark = (p, f, col, r) => { const X = this.px(lonOf(p)) + 4, Y = clamp(this.py((latOf(p) * 180) / Math.PI / 5.4 + 6), 5, h - 5), e = f.x * p.z - f.z * p.x; x.save(); x.translate(X, Y); x.rotate(Math.atan2(-f.y, e)); x.fillStyle = col; x.strokeStyle = '#0b1030'; x.lineWidth = 2; x.beginPath(); x.moveTo(r * 1.5, 0); x.lineTo(-r, r); x.lineTo(-r * 0.4, 0); x.lineTo(-r, -r); x.closePath(); x.stroke(); x.fill(); x.restore(); };
+    if (G.guests.state === 'wait') { const X = this.px(G.guests.lon) + 4, k = 0.5 + 0.5 * Math.sin(G.time * 4); if (X > h * 0.5 && X < w) { x.strokeStyle = '#ffd77a'; x.globalAlpha = 0.5 + 0.5 * k; x.lineWidth = 2; x.beginPath(); x.arc(X, 7, 4 + k * 1.5, 0, TAU); x.stroke(); x.globalAlpha = 1; } }
     if (G.draught.on) mark(G.draught.p, G.draught.f, '#7cc4ff', 6); mark(G.sleigh.p, G.sleigh.f, '#ff5a6e', 7);
   }
 }

@@ -118,6 +118,15 @@ const RAW = [
            bes' a'8 bes' g'4 | bes' a'8 bes' g'4 | bes' a'8 bes' g'4 | bes' a'8 bes' g'4`,
     chords: 'Gm Gm/F Eb Gm/D Gm Gm/F Eb Gm/D Eb Bb Cm Gm Cm Gm/D Cm Gm D D7:2 Gm:1 D D7:2 Gm:1 Gm Gm/F Eb Gm/D',
   },
+  {
+    id: 'wsrod', bar: 4, bpm: 92, feel: 'trot', biome: 'stol',
+    title: { en: 'In the Still of the Night', pl: 'Wśród nocnej ciszy' },
+    origin: { en: 'The Christmas Eve table', pl: 'Stół wigilijny' },
+    tune: `bes'4 c''8 a' bes'4 f' | d''8 d'' es'' c'' d''4 r | bes'4 c''8 a' bes'4 f' | d''8 d'' es'' c'' d''4 r |
+           bes'8 d'' bes' d'' es''8. c''16 a'8 f' | bes'8 d'' bes' d'' es''8. c''16 a'8 f' | bes'8 bes' c'' c'' bes'4 r |
+           bes'8 d'' bes' d'' es''8. c''16 a'8 f' | bes'8 d'' bes' d'' es''8. c''16 a'8 f' | bes'8 bes' c'' c'' bes'4 r`,
+    chords: 'Bb:1 F7:1 Bb:2 Bb:1 F7:1 Bb:2 Bb:1 F7:1 Bb:2 Bb:1 F7:1 Bb:2 Bb:2 F7:2 Bb:2 F7:2 Bb:1 F7:1 Bb:2 Bb:2 F7:2 Bb:2 F7:2 Bb:1 F7:1 Bb:2',
+  },
 ];
 
 export const STEP_DEG = 5.4;          // degrees of latitude per staff step
@@ -238,4 +247,4 @@ export function decodePlanet(str) {
   return s;
 }
 
-export const BIOMES = ['pines', 'szopka', 'meadow', 'alps', 'tatry', 'blizzard', 'piernik', 'gdansk'];
+export const BIOMES = ['pines', 'szopka', 'meadow', 'alps', 'tatry', 'blizzard', 'piernik', 'gdansk', 'stol'];

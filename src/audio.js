@@ -36,6 +36,7 @@ const RECIPES = {
   strings: () => norm(padLoop(4, 60, 6, (h, f) => (1 / h) * Math.exp(-f / 2100)), 0.6),
   choir: () => norm(padLoop(4, 65, 5, (h, f) => (1 / h ** 0.35) * formant(f, [[640, 170, 1], [1080, 160, 0.5], [2700, 300, 0.09]])), 0.6),
   reed: () => norm(padLoop(3, 62, 2, (h, f) => (h % 2 ? 1 : 0.55) * (1 / h ** 0.9) * Math.exp(-f / 2800)), 0.5),
+  flute: () => norm(padLoop(3, 77, 1, (h, f) => [0, 1, 0.22, 0.10, 0.03][h] ?? 0), 0.5),
   bells: () => { const o = buf(0.5), r = rng(11); for (let k = 0; k < 26; k++) { const f = 4200 + r() * 7000, d = 0.03 + r() * 0.09, a = 0.3 + r() * 0.7, st = Math.floor(r() * 500); for (let i = st; i < o.length; i++) o[i] += a * Math.sin((TAU * f * i) / SR + k) * Math.exp(-(i - st) / SR / d); } return norm(tail(o)); },
   kick: () => { const o = buf(0.5); let ph = 0; for (let i = 0; i < o.length; i++) { const t = i / SR; ph += (TAU * (46 + 80 * Math.exp(-t / 0.03))) / SR; o[i] = Math.sin(ph) * Math.exp(-t / 0.13); } return norm(tail(o)); },
   brush: () => { const o = buf(0.3); let l = 0, h = 0; for (let i = 0; i < o.length; i++) { const t = i / SR, x = nz(); l += (x - l) * 0.55; h += (l - h) * 0.12; o[i] = (l - h) * (Math.exp(-t / 0.05) + 0.25 * Math.exp(-((t - 0.05) ** 2) / 0.0012)); } return norm(tail(o)); },
@@ -46,10 +47,10 @@ const RECIPES = {
   whoosh: () => { const o = buf(0.7); let l = 0, b = 0; for (let i = 0; i < o.length; i++) { const t = i / o.length, k = 0.03 + 0.22 * Math.sin(Math.PI * t); l += (nz() - l) * k; b += (l - b) * 0.02; o[i] = (l - b) * Math.sin(Math.PI * t) ** 1.5; } return norm(tail(o)); },
   wind: () => { const n = SR * 6, o = new Float32Array(n), x = new Float32Array(n); let l = 0, m = 0; for (let i = 0; i < n * 2; i++) { l += (nz() - l) * 0.045; m += (l - m) * 0.012; x[i % n] = l - m; } const f = 9000; for (let i = 0; i < n; i++) o[i] = i < f ? x[i] * (i / f) ** 0.5 + x[n - f + i] * (1 - i / f) ** 0.5 : x[i]; return norm(o.slice(0, n - f), 0.8); },
 };
-const BASE = { box: 79, glock: 91, tok: 67, bass: 40, pluck: 60, strings: 60, choir: 65, reed: 62, timp: 45 };
-const SUSTAIN = { strings: [0.16, 0.35], choir: [0.22, 0.45], reed: [0.03, 0.08] };
+const BASE = { box: 79, glock: 91, tok: 67, bass: 40, pluck: 60, strings: 60, choir: 65, reed: 62, flute: 77, timp: 45 };
+const SUSTAIN = { strings: [0.16, 0.35], choir: [0.22, 0.45], reed: [0.03, 0.08], flute: [0.05, 0.12] };
 //            gain, reverb send, pan
-const MIX = { box: [0.3, 0.42, 0], glock: [0.13, 0.5, 0.25], tok: [0.10, 0.25, 0], bass: [0.28, 0.06, 0], pluck: [0.14, 0.2, -0.25], strings: [0.115, 0.45, -0.1], choir: [0.125, 0.6, 0.12], reed: [0.075, 0.2, 0.3], bells: [0.14, 0.2, 0.3], kick: [0.33, 0.05, 0], brush: [0.16, 0.15, -0.15], drum: [0.26, 0.25, 0.1], timp: [0.3, 0.35, -0.1], cym: [0.11, 0.4, 0.1], tick: [0.045, 0.15, 0], whoosh: [0.16, 0.2, 0], wind: [0.1, 0, 0] };
+const MIX = { box: [0.3, 0.42, 0], glock: [0.13, 0.5, 0.25], tok: [0.10, 0.25, 0], bass: [0.28, 0.06, 0], pluck: [0.14, 0.2, -0.25], strings: [0.115, 0.45, -0.1], choir: [0.125, 0.6, 0.12], reed: [0.075, 0.2, 0.3], flute: [0.115, 0.5, 0.2], bells: [0.14, 0.2, 0.3], kick: [0.33, 0.05, 0], brush: [0.16, 0.15, -0.15], drum: [0.26, 0.25, 0.1], timp: [0.3, 0.35, -0.1], cym: [0.11, 0.4, 0.1], tick: [0.045, 0.15, 0], whoosh: [0.16, 0.2, 0], wind: [0.1, 0, 0] };
 
 // ------------------------------------------------------------------ arrangement
 
@@ -98,6 +99,12 @@ export function arrange(song) {
     for (let d = 3; d < 10; d++) if (c.pcs.includes(mod(n.midi - d, 12))) { add(n.beat, 5, 'box', n.midi - d, 0.42, n.dur); break; }
     add(n.beat, 5, 'glock', n.midi + 12, 0.55, n.dur);
   }
+  // whoever rides along whistles a line above the tune: chord tones that climb and come back
+  song.chords.forEach((c, i) => {
+    const n = [...song.notes].reverse().find((q) => q.beat <= c.beat + 1e-6) ?? song.notes[0]; if (!n) return; let up = n.midi + 3; while (!c.pcs.includes(mod(up, 12))) up++; while (up > 91) up -= 12;
+    const next = (x, d) => { do x += d; while (!c.pcs.includes(mod(x, 12))); return x; }, hi = next(up, i % 2 ? -1 : 1);
+    if (c.dur < 2) add(c.beat, 6, 'flute', up, 0.7, c.dur * 0.9); else { const h = c.dur / 2; add(c.beat, 6, 'flute', up, 0.8, h * 0.95); if (c.dur >= 4) { add(c.beat + h, 6, 'flute', hi, 0.75, 0.95); add(c.beat + h + 1, 6, 'flute', up, 0.65, h - 1.1); } else add(c.beat + h, 6, 'flute', hi, 0.7, h * 0.9); }
+  });
   return ev.map((e) => ({ ...e, beat: mod(e.beat, beats) })).sort((a, b) => a.beat - b.beat);
 }
 
@@ -164,7 +171,7 @@ export class Transport {
     const when = (b) => (this.manual ? now : this.t0 + (b - this.beat0) / this.bps);
     const o = this.orch, spb = 1 / this.bps;
     each(this.song.notes, (n, b) => { const lit = this.isLit(n); if (o) { if (lit) o.play('box', n.midi, when(b), 0.72 + (n.beat % this.song.bar === 0 ? 0.22 : 0), n.dur * spb); else if (this.ghost) o.play('tok', n.midi, when(b), 0.55 * this.ghost); } this.queue.push({ beat: b, note: n, lit }); });
-    if (o) each(this.events, (e, b) => { if (e.layer > this.level) return; if (this.manual && e.layer > 2) return; o.play(e.inst, e.midi, when(b), e.vel * (e.inst === 'box' ? 0.8 : 1), Math.max(0.08, e.dur * spb)); });
+    if (o) each(this.events, (e, b) => { if (e.layer === 6 ? !this.guest : e.layer > this.level) return; if (this.manual && e.layer > 2) return; o.play(e.inst, e.midi, when(b), e.vel * (e.inst === 'box' ? 0.8 : 1), Math.max(0.08, e.dur * spb)); });
     if (o && !this.manual) for (let b = Math.ceil(this.done); b < to; b++) o.play('tick', 0, when(b), b % this.song.bar === 0 ? 0.9 : 0.5);
     this.done = Math.max(this.done, to);
     while (this.queue.length && this.queue[0].beat <= vis + 1e-6) { const q = this.queue.shift(); this.onNote(q.note, q.lit); }
