@@ -350,3 +350,27 @@ export function trainCar(kind, c) {
   else { b.box(1.3, 0.5, 2.2, c, { at: [0, 0.85, 0] }); [[-0.3, -0.6, P.ruby], [0.3, -0.5, P.sapphire], [0, 0.1, P.emerald], [-0.25, 0.7, P.magenta], [0.35, 0.65, P.gold]].forEach(([x, z, k], i) => b.box(0.6, 0.6, 0.6, k, { at: [x, 1.35, z], rot: [0, i, 0] }).box(0.14, 0.62, 0.62, P.cream, { at: [x, 1.35, z], rot: [0, i, 0] })); }
   return b.build();
 }
+
+/** A painted toy ship under sail, bow towards +z. */
+export function ship() {
+  const b = new Builder(), H = '#a8432f', W = '#fff3d6';
+  b.ball(1, H, { at: [0, 0.55, 0], scale: [1.15, 1.05, 2.9], seg: 18 }).box(1.9, 0.5, 3.6, P.wood, { at: [0, 1.25, 0] }).box(2.0, 0.16, 3.8, P.gold, { at: [0, 1.52, 0], metal: 0.6 });
+  b.box(1.7, 0.9, 1.1, H, { at: [0, 1.95, -1.55] }).box(1.85, 0.14, 1.25, P.gold, { at: [0, 2.45, -1.55], metal: 0.6 }).box(1.2, 0.5, 0.8, H, { at: [0, 1.8, 1.75] });
+  for (const s of [-1, 0, 1]) b.box(0.3, 0.36, 0.06, '#ffd98a', { at: [s * 0.5, 2.0, -2.12], glow: 1 });
+  b.cyl(0.09, 0.11, 6, P.wood, { at: [0, 4.2, 0.1], seg: 7 }).cyl(0.07, 0.09, 4.2, P.wood, { at: [0, 3.5, 1.7], seg: 7 }).cyl(0.05, 0.08, 2, P.wood, { at: [0, 2.3, 3.1], rot: [1.15, 0, 0], seg: 6 });
+  // square sails, each a stack of bands leaning out in the middle as if the wind had them
+  const sail = (w, h, y, z, cols) => { const n = 6; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, d = Math.sin(u * Math.PI) * 0.5; b.box(w * (1 - 0.16 * u), h / n + 0.03, 0.1, cols[i % cols.length], { at: [0, y - h / 2 + u * h, z + d], rot: [-(Math.cos(u * Math.PI) * 0.5), 0, 0] }); } b.cyl(0.07, 0.07, w * 1.08, P.wood, { at: [0, y + h / 2, z], rot: [0, 0, Math.PI / 2], seg: 6 }); };
+  sail(3.1, 2.4, 3.9, 0.3, [W, P.ruby]); sail(2.1, 1.4, 6.0, 0.25, [W]); sail(2.2, 1.9, 3.9, 1.85, [W, P.sapphire]);
+  b.box(0.05, 0.4, 1.0, P.sapphire, { at: [0, 7.2, -0.45] }).ball(0.16, P.gold, { at: [0, 7.45, 0.1], metal: 0.9, seg: 8 });
+  return b.build();
+}
+/** The swallow from the old words of Shchedryk: body and one wing, so that it can beat them. */
+export function swallow() {
+  const b = new Builder(), N = '#33509e';
+  b.ball(0.34, N, { scale: [0.8, 0.75, 1.9], seg: 12 }).ball(0.3, '#fff6e6', { at: [0, -0.09, 0.05], scale: [0.75, 0.7, 1.75], seg: 12 }).ball(0.27, N, { at: [0, 0.1, 0.6], seg: 10 }).ball(0.16, '#d2553a', { at: [0, -0.04, 0.76], seg: 8 }).cone(0.06, 0.24, '#ffc552', { at: [0, 0.08, 0.94], rot: [Math.PI / 2, 0, 0], seg: 6 });
+  for (const s of [-1, 1]) b.tube([[s * 0.05, 0, -0.5], [s * 0.16, 0.02, -1.0], [s * 0.4, 0.05, -1.7]], 0.075, N, { n: 6 });
+  return b.build();
+}
+export function wing() {
+  const b = new Builder(), N = '#4465b8'; b.ball(1, N, { at: [0.62, 0, 0.04], scale: [0.72, 0.05, 0.34], seg: 12 }).ball(1, N, { at: [1.35, 0, -0.18], scale: [0.78, 0.04, 0.16], rot: [0, 0.62, 0], seg: 12 }); return b.build();
+}

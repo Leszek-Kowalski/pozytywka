@@ -33,7 +33,7 @@ export const tintOf = (step) => TINTS[clamp(step + 1, 0, 14)];
 const GLOW_W = 1024, GLOW_H = 512;
 export const CLEF = [[0.1, 1.3], [-0.7, 1.9], [-0.5, 3.1], [0.5, 3.6], [1.6, 2.9], [1.8, 1.4], [0.9, 0.1], [-0.7, 0], [-2.1, 1.2], [-2.2, 3.2], [-1.1, 5.2], [0.4, 6.8], [1.2, 8.6], [1.0, 10.4], [0.3, 11.2], [-0.4, 10], [-0.4, 8], [0.1, 4.5], [0.6, 1], [0.9, -1.6], [0.4, -3], [-0.8, -3.2], [-1.4, -2.4]];
 
-const POND = 4.7;
+const POND = 4.7, EU = new THREE.Euler();
 export class Planet {
   constructor(stage, song, { edit = false, found = {} } = {}) {
     this.stage = stage; this.song = song; this.R = song.R; this.edit = edit;
@@ -231,6 +231,9 @@ export class Planet {
       const rb = new Builder(); rb.box(0.22, 0.12, 1.7, '#5b3520', { at: [0, 0.12, 0] }); for (const s of [-1, 1]) rb.box(1.35, 0.1, 0.1, P.brass, { at: [0, 0.24, s * 0.55], metal: 0.8 }); this.railMesh = put(rb.build(), rail);
       for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) + 0.7) * R < 2.6) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); });
     }
+    const own = (g, n) => Array.from({ length: n }, () => { const m = new THREE.Mesh(g, this.lifeMat ??= toyMaterial({ lit: 1 })); m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); return m; });
+    if (this.song.biome === 'gdansk') { this.ship = own(M.ship(), 1)[0]; for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) - 0.6) * R < 5) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); }); }
+    if (this.song.biome === 'blizzard') { const B = own(M.swallow(), 9), w = M.wing(), L = own(w, 9), Rr = own(w, 9); this.birds = B.map((m, i) => ({ m, l: L[i], r: Rr[i] })); }
     // lamp posts mark the bar lines at the edges of the staff
     const lamps = [], bars = this.song.beats / this.song.bar;
     for (let i = 0; i < bars; i++) for (const st of [1, 11]) lamps.push({ dir: dirOf(((st - MID_STEP) * STEP_DEG * Math.PI) / 180, (i / bars) * TAU), s: 0.9, yaw: 0, seed: r(), lon: (i / bars) * TAU });
@@ -344,6 +347,15 @@ export class Planet {
         m.matrix.makeBasis(X.multiplyScalar(1.5), Y.multiplyScalar(1.5), Z.multiplyScalar(1.5)).setPosition(T); m.matrixWorldNeedsUpdate = true;
       });
     }
+    if (this.ship) {   // under full sail over the drifts, once round for every turn of the comb
+      const lon = lonComb + 0.55, la = 0.6 + 0.03 * Math.sin(lon * 3); dirOf(la, lon, v); standAt(v, this.R + this.height(v) + 0.7 + Math.sin(time * 1.4) * 0.25, Math.PI / 2, 1.25, this.ship.matrix); this.ship.matrix.multiply(m4.makeRotationFromEuler(EU.set(Math.sin(time * 1.4 + 0.8) * 0.07, 0, Math.sin(time * 1.05) * 0.09))); this.ship.matrixWorldNeedsUpdate = true;
+    }
+    if (this.birds) this.birds.forEach((o, i) => {   // the swallows keep a little ahead of the comb, over the notes being played
+      const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, lon = lonComb + 0.34 - row * 0.05 + 0.02 * Math.sin(time * 0.7 + i), la = 0.2 * Math.sin(lonComb * 5) + sd * row * 0.05 + 0.012 * Math.sin(time * 1.9 + i * 2);
+      dirOf(la, lon, v); standAt(v, this.R + 9.5 + 0.9 * Math.sin(time * 1.3 + i * 1.7), Math.PI / 2, 1.25, o.m.matrix); o.m.matrix.multiply(m4.makeRotationZ(-0.35 * Math.cos(lonComb * 5) + 0.1 * Math.sin(time + i)));
+      const glide = 0.5 + 0.5 * Math.sin(time * 0.9 + i), f = 0.18 + Math.sin(time * 13 + i * 1.1) * (0.25 + 0.5 * glide);
+      o.l.matrix.copy(o.m.matrix).multiply(m4.makeRotationZ(f)); o.r.matrix.copy(o.m.matrix).multiply(m4.makeRotationZ(-f)).multiply(m4.makeRotationY(0)).scale(v.set(-1, 1, 1)); for (const x of [o.m, o.l, o.r]) x.matrixWorldNeedsUpdate = true;
+    });
     if (this.train) this.train.cars.forEach((c, i) => {
       const la = this.train.lat, lon = lonComb * 1 + 0.8 - (i * 2.75) / (this.R * Math.cos(la)); dirOf(la, lon, v); standAt(v, this.R + this.height(v) + 0.1, Math.PI / 2, 1.15, c.matrix); c.matrixWorldNeedsUpdate = true;
       if (i === 0) { this.train.smoke = v.clone().multiplyScalar(this.R + this.height(v) + 3.2); this.train.up = v.clone(); }
