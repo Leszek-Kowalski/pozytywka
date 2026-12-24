@@ -37,7 +37,7 @@ export class UI {
   show(...ids) { this.shown = ids; for (const v of this.views) $('#' + v)?.classList.toggle('off', !ids.includes(v)); $('#pz').hidden = !ids.includes('hud'); this.root.classList.toggle('touch', this.G.input.kind === 'touch'); }
   icons() { const s = $('#snd'); s.innerHTML = this.G.muted ? I.mute : I.sound; s.setAttribute('aria-label', t('sound')); s.setAttribute('aria-pressed', !this.G.muted); }
   texts() {
-    $('#boot .tag').textContent = $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
+    $('#boot .tag').textContent = $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
     if (this.G.song) this.songText(this.G.song); this.extraTexts?.();
   }
   songText(s) { $('#home h2').textContent = s.title[code()]; $('#home .song p').textContent = s.origin[code()]; }
