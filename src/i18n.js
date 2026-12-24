@@ -7,7 +7,7 @@ const T = {
   touch: ['Drag to steer. Tap to throw a gift.', 'Przesuwaj palcem, by skręcać. Stuknij, by rzucić prezent.'],
   pad: ['Steer with the stick, throw with ✕, speed up with R2', 'Steruj gałką, rzucaj ✕, przyspieszaj R2'],
   lit: ['{a} of {b} houses lit', 'Świeci {a} z {b} domków'],
-  gold: ['Light a house just as the comb reaches it and it turns gold', 'Zapal domek, gdy sięga go grzebień, a stanie się złoty'],
+  gold: ['Light a house just as the comb reaches it: it turns gold and sends a spark to the next one', 'Zapal domek, gdy sięga go grzebień: będzie złoty i pośle iskrę do następnego'],
   l1: ['The double bass wakes up', 'Budzi się kontrabas'], l2: ['The strings are plucked', 'Dołączają szarpane struny'], l3: ['The violins join in', 'Dołączają skrzypce'], l4: ['Drums and sleigh bells', 'Bębenki i dzwoneczki'], l5: ['The whole planet sings', 'Śpiewa cała planeta'],
   intime: ['In time!', 'W punkt!'], combo: ['In time ×{n}', 'W punkt ×{n}'],
   draught: ['A draught! Chase it away! Only gold houses are safe', 'Przeciąg! Przegoń go! Tylko złote domki są bezpieczne'], draughtGone: ['Off it goes!', 'Uciekł!'], blown: ['The draught blew one out', 'Przeciąg zdmuchnął światło'],
@@ -28,6 +28,7 @@ const T = {
   all: ['Everyone is here. One place is always left empty, and tonight it is yours.', 'Są już wszyscy. Jedno miejsce zawsze zostaje puste, a dziś jest twoje.'],
   duo: ['Two players', 'Na dwa zaprzęgi'], duoK: ['Red: A D and space. Green: ← → and Enter, or a gamepad', 'Czerwone: A D i spacja. Zielone: ← → i Enter albo pad'], duoT: ['One half of the screen each. Drag to steer, tap to throw', 'Każdy ma swoją połowę ekranu. Przesuwaj, by skręcać, stukaj, by rzucać'],
   space: ['Space', 'Spacja'], lSteer: ['steer', 'skręcaj'], lThrow: ['throw a gift', 'rzuć prezent'], lDrag: ['drag to steer', 'przesuwaj, by skręcać'], lTap: ['tap to throw a gift', 'stuknij, by rzucić prezent'],
+  duoRed: ['The red sleigh lit more houses', 'Czerwone sanie zapaliły więcej domów'], duoGreen: ['The green sleigh lit more houses', 'Zielone sanie zapaliły więcej domów'], duoTie: ['A perfect tie', 'Idealny remis'],
   concert: ['Just listen', 'Tylko posłuchaj'], stop: ['Stop the concert', 'Zakończ koncert'], card: ['Save a picture card', 'Zapisz kartkę'], stol: ['Christmas Eve table', 'Stół wigilijny'],
   gotT: ['Someone sent you a planet', 'Ktoś przysłał ci planetę'], unnamed: ['A planet without a name', 'Planeta bez nazwy'], change: ['Change it', 'Przerób ją'], close: ['Close', 'Zamknij'],
  
