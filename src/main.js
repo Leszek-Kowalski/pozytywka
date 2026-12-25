@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Stage, U, Builder, toyMaterial } from './gfx.js';
 import { SONGS, buildCustom, decodePlanet } from './songs.js';
-import { planetOfTheDay } from './daily.js';
+import { planetOfTheDay, dayKey } from './daily.js';
 import { Planet, BIOME } from './planet.js';
 import { Sky } from './sky.js';
 import { Sleigh } from './sleigh.js';
@@ -70,6 +70,7 @@ G.hideSleighs = () => { sleigh.visible(false); P2?.sleigh.visible(false); player
 G.whole = () => guests.count === 8 && SONGS.every((s) => G.best[s.id]?.stars === 3);
 /** At Christmas the planet of the day comes in paper, until you open it. */
 const sealed = (s) => !!s.daily && season() === 'xmas' && store.get('opened', '') !== s.daily;
+G.waiting = () => season() === 'xmas' && store.get('opened', '') !== dayKey();
 G.unwrap = () => { if (!parcel.on || parcel.going) return false; if (G.song.daily) store.set('opened', G.song.daily); parcel.open(stage.camera.position); G.rustle(); return true; };
 export function home(idx = G.idx, own = null) {
   G.mode = 'home'; G.idx = mod(idx, SONGS.length); G.paused = false; input.enabled = false; const s = own ?? SONGS[G.idx];

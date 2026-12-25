@@ -21,6 +21,7 @@ function draft(R, { mood, feel, bars }) {
 
 const NAMES = [["Copper kettle", "Miedziany czajnik"], ["Lamplighter’s round", "Obchód latarnika"], ["Three warm mittens", "Trzy ciepłe rękawiczki"], ["The baker is up early", "Piekarz wstał wcześnie"], ["Snow on the piano", "Śnieg na pianinie"], ["A fox at the crossroads", "Lis na rozstajach"], ["Honey and cloves", "Miód i goździki"], ["The last tram home", "Ostatni tramwaj do domu"], ["Grandfather clock", "Zegar po dziadku"], ["Paper lanterns", "Papierowe latarenki"], ["Orange peel", "Skórka pomarańczy"], ["The owl’s errand", "Sowa ma sprawę"], ["Skates over the shoulder", "Łyżwy na ramieniu"], ["Poppy seed moon", "Makowy księżyc"], ["A letter without a stamp", "List bez znaczka"], ["Hay under the tablecloth", "Siano pod obrusem"], ["The cat by the stove", "Kot przy piecu"], ["Frost flowers", "Kwiaty na szybie"], ["Juniper smoke", "Dym z jałowca"], ["The long way round", "Dłuższą drogą"], ["Walnut boats", "Łódki z orzecha"], ["Eleven sheep and a dog", "Jedenaście owiec i pies"], ["Tin soldiers’ day off", "Wolne ołowianych żołnierzyków"], ["Plum jam", "Powidła"], ["Someone is whistling", "Ktoś pogwizduje"], ["The church mouse", "Mysz kościelna"], ["Wool socks", "Wełniane skarpety"], ["The first star", "Pierwsza gwiazdka"], ["Icicle choir", "Chór sopli"], ["Sleigh in the wrong garden", "Sanie w cudzym ogrodzie"], ["Morning, still blue", "Ranek, jeszcze niebieski"]];
 const PACE = { trot: [138, 168], lullaby: [92, 112], mazur: [132, 156], polonaise: [92, 108], storm: [150, 176] };
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 /** One new planet for every date, the same for everyone who looks that day. */
 export function planetOfTheDay(now = new Date()) {
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), n = Math.round(Date.UTC(y, m, d) / 864e5), R = rng(n * 7919 + 11); R(); R();
@@ -28,7 +29,7 @@ export function planetOfTheDay(now = new Date()) {
   // step through lands and names so that two days in a row never look alike
   const s = { bars: 16, bar: barOf(feel), feel, mood, biome: lands[(n * 3) % lands.length], bpm: Math.round((lo + R() * (hi - lo)) / 2) * 2 };
   const song = buildCustom({ ...s, cells: inventTune(R, s) }), name = NAMES[(n * 12) % NAMES.length];
-  song.daily = `${y}-${m + 1}-${d}`;
+  song.daily = dayKey(now);
   song.show = ['meadow', 'szopka', 'gdansk', 'tatry', 'blizzard'][n % 5];
   Object.defineProperty(song, 'name', { enumerable: true, get: () => name[code() === 'pl' ? 1 : 0] });
   Object.defineProperty(song, 'msg', { enumerable: true, get: () => t('dayMsg', { d: song.date }) });
