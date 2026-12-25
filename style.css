@@ -168,3 +168,9 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 @media(max-height:480px) and (min-aspect-ratio:1/1){#learn{left:1rem;translate:0 0;font-size:.95rem;gap:1rem;padding:.4rem .8rem;bottom:calc(4.9rem + var(--sb))}#learn kbd{min-width:1.7rem;height:1.7rem}
 #pausev .card,.sheet .card{padding:1.1rem 1.6rem}.card h2{font-size:1.6rem}#ui:has(#pausev:not(.off),.sheet:not(.off)) .top{opacity:0;pointer-events:none}.card textarea{height:3.6rem}
 #comp .pan.open{grid-template-columns:1fr 1fr;gap:.4rem 1.4rem;max-height:calc(100dvh - 1.6rem);bottom:.8rem;padding:.8rem 1.1rem;align-items:start}#comp .dock{bottom:calc(4.6rem + var(--sb));justify-content:flex-end;padding-inline:1.2rem}#comp .tines{height:4rem;left:50%;right:auto;translate:-50% 0;width:96vw}}
+
+/* composer: the hint sits on a dark label under the planet, and the panel fits a laptop */
+#comp #c-say{top:auto;bottom:calc(12.6rem + var(--sb));left:calc(50% + min(11.5rem,17vw));width:max-content;max-width:min(34rem,56vw);font-size:1.2rem;padding:.6rem 1.1rem .7rem;border-radius:.6rem;background:#0f1740e6;text-shadow:none}
+@media(orientation:portrait){#comp #c-say{left:50%;max-width:88vw;bottom:calc(12.4rem + var(--sb));font-size:1.1rem}}
+@media(max-height:480px){#comp #c-say{bottom:auto;top:26%;left:calc(1.2rem + var(--sl));translate:none;max-width:38vw;text-align:left}}
+@media(min-height:561px) and (max-height:860px) and (orientation:landscape){#comp .pan{gap:.5rem;top:1rem}#comp .pan h2{font-size:1.9rem}#comp .seg2 button{padding:.42rem .62rem .48rem;font-size:.95rem}#comp .lands button{width:2.5rem;height:2.5rem}#comp .tools .link{padding:.3rem 0}}
