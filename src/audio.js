@@ -55,18 +55,30 @@ const MIX = { box: [0.3, 0.42, 0], glock: [0.13, 0.5, 0.25], tok: [0.10, 0.25, 0
 // ------------------------------------------------------------------ arrangement
 
 const pick = (pc, lo) => lo + mod(pc - lo, 12);
+/** Carols that share a metre but should not sound like brothers: a way of playing, and who takes the tune the second time round. */
+const STYLE = { przybiezeli: 'pipes', gdy: 'anthem', wsrod: 'vigil', lulajze: 'cradle' }, LEAD = { przybiezeli: ['reed', 0.8], gdy: ['choir', 1.25], wsrod: ['flute', 1], lulajze: ['flute', 1], silent: ['choir', 1.25] };
 /** Everything except the tune: [{beat, layer, inst, midi, vel, dur}] sorted by beat. */
 export function arrange(song) {
   const ev = [], add = (beat, layer, inst, midi, vel, dur = 1) => ev.push({ beat, layer, inst, midi, vel, dur });
-  const { bar, feel, beats } = song, bars = beats / bar, reedy = feel === 'mazur' || feel === 'polonaise';
+  const { bar, feel, beats } = song, style = STYLE[song.id], lead = LEAD[song.id] ?? ['strings', 0.85], bars = beats / bar, reedy = feel === 'mazur' || feel === 'polonaise';
   for (const c of song.chords) {
     const v = c.pcs.map((pc) => pick(pc, 55)).sort((a, b) => a - b), low = pick(c.bass, 36), fifth = pick(c.pcs[2], 36);
     // strings and choir hold each chord
     v.slice(0, 3).forEach((n, i) => add(c.beat, 3, 'strings', n, 0.8, c.dur)); add(c.beat, 3, 'strings', low + 12, 0.7, c.dur);
     v.slice(0, 3).forEach((n) => add(c.beat, 5, 'choir', n + (n < 60 ? 12 : 0), 0.8, c.dur));
+    if (style === 'pipes') { add(c.beat, 3, 'reed', low + 12, 0.42, c.dur); add(c.beat, 3, 'reed', fifth + 12, 0.36, c.dur); }
     for (let b = 0; b < c.dur; b++) {
       const at = c.beat + b, pos = at % bar;
-      if (feel === 'trot') {
+      if (style === 'pipes') {                                            // shepherds on the march: bagpipe drone, skipping lute
+        add(at, 1, 'bass', pos % 2 ? fifth : low, pos % 2 ? 0.6 : 0.95); for (const [h, w] of pos % 2 ? [[0, 0.75], [0.5, 0.45]] : [[0.5, 0.6], [0.75, 0.5]]) v.forEach((n) => add(at + h, 2, 'pluck', n, w));
+      } else if (style === 'anthem') {                                    // broad and bright: walking bass, full strokes
+        add(at, 1, 'bass', [low, v[1] - 12, fifth, v[1] - 12][b % 4], b % 2 ? 0.6 : 0.95); if (pos % 2 === 0) v.forEach((n, i) => add(at + i * 0.04, 2, 'pluck', n + 12, 0.8)); else v.forEach((n) => add(at, 2, 'pluck', n, 0.5));
+        add(at, 3, 'strings', v[2] + (b % 2 ? 0 : 12), 0.4, 0.8);
+      } else if (style === 'vigil') {                                     // a story told by candlelight
+        if (b % 2 === 0) add(at, 1, 'bass', b % 4 ? fifth : low, 0.75, 2); const arp = [low + 12, v[0], v[1], v[2], v[0] + 12, v[2], v[1], v[0]]; for (const h of [0, 0.5]) add(at + h, 2, 'pluck', arp[Math.round((b + h) * 2) % 8], h ? 0.55 : 0.7);
+      } else if (style === 'cradle') {                                    // over and back again
+        if (b === 0) add(at, 1, 'bass', low, 0.75, c.dur); if (pos > 0) v.forEach((n, i) => add(at + i * 0.05, 2, 'pluck', n, pos === 1 ? 0.6 : 0.42)); else add(at, 2, 'pluck', low + 12, 0.6);
+      } else if (feel === 'trot') {
         if (pos % 2 === 0) add(at, 1, 'bass', pos % 4 === 0 || c.dur < bar ? low : fifth, 0.9);
         else v.forEach((n) => add(at, 2, 'pluck', n, 0.75));
         add(at + 0.5, 3, 'pluck', v[(b * 2 + 1) % v.length] + 12, 0.45);
@@ -86,7 +98,10 @@ export function arrange(song) {
   for (let b = 0; b < bars; b++) {
     const o = b * bar, last = b === bars - 1, A = (t, inst, vel, layer = 4, midi = 0) => t < bar && add(o + t, layer, inst, midi, vel);
     const root = pick(song.chords.find((c) => o >= c.beat && o < c.beat + c.dur).bass, 40);
-    if (feel === 'trot') { for (let t = 0; t < bar; t += 0.5) A(t, 'bells', t % 1 ? 0.5 : t % 2 === 1 ? 1 : 0.8); for (let t = 0; t < bar; t++) A(t, t % 2 ? 'brush' : 'kick', 0.85); if (b % 4 === 3) { A(bar - 0.5, 'brush', 0.6); } }
+    if (style === 'pipes') { for (const [t, v] of [[0, 1], [1, 0.5], [1.5, 0.4], [2, 0.85], [3, 0.55], [3.25, 0.35], [3.5, 0.5]]) A(t, 'drum', v * 0.8); A(0, 'bells', 0.8); A(2, 'bells', 0.6); }
+    else if (style === 'anthem') { A(0, 'kick', 0.8); A(2, 'drum', 0.7); A(0, 'bells', 0.7); A(2, 'bells', 0.4); A(0, 'timp', 0.7, 5, root); A(3, 'timp', 0.4, 5, root); if (b % 4 === 0) A(0, 'cym', 0.6, 5); const k = song.chords.find((c) => o >= c.beat && o < c.beat + c.dur).pcs.map((pc) => pick(pc, 72)).sort((x, y) => y - x); for (let t = 0; t < bar; t++) A(t, 'glock', 0.5, 4, k[t % 3]); }
+    else if (style === 'vigil') { if (b % 2 === 0) A(0, 'glock', 0.75, 4, root + 12); A(0, 'bells', 0.3); if (b >= bars / 2) { A(0, 'drum', 0.6); A(2, 'drum', 0.4); A(0, 'timp', 0.6, 5, root); A(2, 'bells', 0.4); } }
+    else if (feel === 'trot') { for (let t = 0; t < bar; t += 0.5) A(t, 'bells', t % 1 ? 0.5 : t % 2 === 1 ? 1 : 0.8); for (let t = 0; t < bar; t++) A(t, t % 2 ? 'brush' : 'kick', 0.85); if (b % 4 === 3) { A(bar - 0.5, 'brush', 0.6); } }
     if (feel === 'lullaby') { A(0, 'bells', 0.45); A(2, 'bells', 0.25); if (b % 4 === 0) A(0, 'timp', 0.4, 5, root); }
     if (feel === 'mazur') { A(0, 'kick', 1); A(0.5, 'brush', 0.4); A(1, 'drum', 0.95); A(2, 'drum', 0.6); A(2.5, 'brush', 0.35); for (const t of [0, 1, 2, 3]) A(t, 'bells', t === 1 ? 0.9 : 0.5); }
     if (feel === 'polonaise') { for (const [t, v] of [[0, 1], [0.5, 0.5], [0.75, 0.5], [1, 0.8], [1.5, 0.55], [2, 0.8], [2.5, 0.55]]) A(t, 'drum', v); A(0, 'kick', 0.9); A(0, 'timp', 0.8, 5, root); A(2, 'timp', 0.5, 5, root); if (b % 4 === 0) A(0, 'cym', 0.8, 5); }
@@ -98,7 +113,7 @@ export function arrange(song) {
     const c = song.chords.find((c) => n.beat >= c.beat && n.beat < c.beat + c.dur); if (!c) continue;
     for (let d = 3; d < 10; d++) if (c.pcs.includes(mod(n.midi - d, 12))) { add(n.beat, 5, 'box', n.midi - d, 0.42, n.dur); break; }
     // every other time round the violins take the tune and the chimes run in between
-    add(n.beat, 5, 'glock', n.midi + 12, 0.55, n.dur); ev.at(-1).lap = 0; add(n.beat, 5, 'strings', n.midi, 0.85, n.dur); ev.at(-1).lap = 1;
+    add(n.beat, 5, 'glock', n.midi + 12, 0.55, n.dur); ev.at(-1).lap = 0; add(n.beat, 5, lead[0], n.midi, lead[1], n.dur); ev.at(-1).lap = 1;
   }
   if (feel !== 'storm') for (const c of song.chords) { const v = c.pcs.map((pc) => pick(pc, 79)).sort((a, b) => a - b), run = [v[0], v[1], v[2], v[1]]; for (let h = 0; h < c.dur * 2; h++) if (h % 2 || feel !== 'lullaby') { add(c.beat + h / 2, 4, 'glock', run[h % 4], h % 2 ? 0.3 : 0.38, 0.5); ev.at(-1).lap = 1; } }
   // whoever rides along whistles a line above the tune: chord tones that climb and come back
@@ -128,7 +143,7 @@ export class Orchestra {
     this.bus = {};
     for (const k in MIX) { const g = ctx.createGain(); g.gain.value = MIX[k][0]; const p = ctx.createStereoPanner(); p.pan.value = MIX[k][2]; g.connect(p); p.connect(k === 'tick' || k === 'whoosh' || k === 'wind' ? this.fx : this.music); if (MIX[k][1]) { const s = ctx.createGain(); s.gain.value = MIX[k][1]; p.connect(s).connect(this.send); } this.bus[k] = g; }
   }
-  trim(song) { this.music.gain.value = 1.15 * ({ storm: 0.6, mazur: 0.88, polonaise: 0.88 }[song.feel] ?? 1); }
+  trim(song) { this.music.gain.value = 1.15 * ({ storm: 0.6, mazur: 0.88, polonaise: 0.88 }[song.feel] ?? 1) * ({ przybiezeli: 0.84, wsrod: 0.82 }[song.id] ?? 1); }
   /** Render the instruments a few at a time, so the page never freezes. */
   async load(onStep) {
     const ks = Object.keys(RECIPES);
