@@ -40,6 +40,12 @@ const SAY = {
     ['Tomorrow I say nothing. I promise.', 'Jutro nie powiem ani słowa. Obiecuję.'],
   ],
 };
+/** Table talk, one line for every guest. */
+const TABLE = {
+  jingle: ['Shall we sing before the beetroot soup?', 'Śpiewamy przed barszczem?'], dzisiaj: ['Balthazar here. Sorry I am late.', 'Baltazar. Przepraszam za spóźnienie.'], przybiezeli: ['Please nibble something else.', 'Proszę podgryzać coś innego.'],
+  lulajze: ['The lamb would like some hay.', 'Owieczka prosi o sianko.'], silent: ['A letter for you. It says: stay a while.', 'List do ciebie. Piszą: zostań jeszcze.'], gdy: ['I sailed all night for these pierogi.', 'Płynąłem całą noc na te pierogi.'],
+  bog: ['One more dance after the poppy seed cake!', 'Po makowcu jeszcze jeden taniec!'], shchedryk: ['Wake me in March.', 'Obudźcie mnie w marcu.'],
+};
 const v = new THREE.Vector3(), f = new THREE.Vector3();
 
 export class Talk {
@@ -50,19 +56,22 @@ export class Talk {
   /** Give one animal the floor: the bubble hangs over its head and a small voice chatters in the key of the carol. */
   say(c) {
     const kind = c.kind ?? this.G.planet.critters.kind, list = SAY[kind]; let line = SAY.first[0];
-    if (c.kind) { this.turn ??= {}; const i = this.turn[kind] = ((this.turn[kind] ?? -1) + 1) % list.length; line = list[i].slice(1); c.m = c.line[list[i][0]]; c.heard = true; this.track(c); } else if (this.any) { this.said[kind] ??= list.map((_, i) => i).sort(() => Math.random() - 0.5); const q = this.said[kind], i = q.shift(); q.push(i); line = list[i]; } if (!c.kind) this.any = true;
+    if (c.kind && c.kind !== 'table') { this.turn ??= {}; const i = this.turn[kind] = ((this.turn[kind] ?? -1) + 1) % list.length; line = list[i].slice(1); c.m = c.line[list[i][0]]; c.heard = true; this.track(c); } else if (c.kind === 'table') { line = TABLE[c.id]; this.track(c); } else if (this.any) { this.said[kind] ??= list.map((_, i) => i).sort(() => Math.random() - 0.5); const q = this.said[kind], i = q.shift(); q.push(i); line = list[i]; } if (!c.kind) this.any = true;
     this.who = c; this.t = 0; this.side = 0; this.el.textContent = line[code() === 'pl' ? 1 : 0]; this.life = 2 + this.el.textContent.length * 0.055; this.w = this.el.offsetWidth; this.h = this.el.offsetHeight; this.wait = 17 + Math.random() * 9;
     const notes = this.G.song.notes, n = Math.min(9, 3 + (this.el.textContent.length / 6) | 0); this.voice = Array.from({ length: n }, (_, i) => ({ at: 0.09 * i + Math.random() * 0.03, m: notes[(Math.random() * notes.length) | 0].midi + (kind === 'hare' ? 12 : c.kind ? -12 : 0) }));
   }
-  track(c) { const e = c.m.matrix.elements; c.d.set(e[12], e[13], e[14]); c.h = c.d.length() - this.G.planet.R + 1.6; c.d.normalize(); }
+  track(c) { if (c.kind === 'table') { c.d.setFromMatrixPosition(c.m.matrixWorld); c.h = c.d.length() - this.G.planet.R + 2.2; c.d.normalize(); return; } const e = c.m.matrix.elements; c.d.set(e[12], e[13], e[14]); c.h = c.d.length() - this.G.planet.R + 1.6; c.d.normalize(); }
   update(dt) {
     const G = this.G, P = G.planet, all = P?.critters?.all ?? [], show = P?.song.show ?? (P?.biome.feast ? 'meadow' : P?.song.biome);
     if (P?.parade && SAY[show] && this.crowd?.line !== P.parade.all) this.crowd = { kind: show, line: P.parade.all, d: new THREE.Vector3(), m: P.parade.all[1], P }; if (this.who?.kind) this.track(this.who);
-    if (this.who && (!(this.who.kind ? this.who.P === P : all.includes(this.who)) || G.concert || !(G.mode === 'fly' || G.mode === 'home'))) this.hush();
+    if (this.who && (!(this.who.kind ? this.who.P === P : all.includes(this.who)) || G.concert || !(G.mode === 'fly' || G.mode === 'home' || (G.mode === 'finale' && G.close)))) this.hush();
     if (G.mode === 'fly' && !G.duo && !G.paused) {
       this.wait -= dt; const news = this.crowd?.P === P && !this.crowd.heard; if (!this.who && this.wait < (news ? 13 : 0) && !document.querySelector('#toast')?.getAnimations().some((a) => a.playState === 'running')) {
         const s = G.players[0].sleigh; let best = null, bd = 44; const who = this.crowd?.P === P ? [...all, this.crowd] : all; if (who.length > all.length) { this.crowd.m = this.crowd.line[1]; this.track(this.crowd); } for (const c of this.wait < 0 ? who : [this.crowd]) { f.copy(c.d).sub(s.p); const d = f.length() * P.R; if (d > 19 && d < bd && f.dot(s.f) * P.R > d * 0.78) { bd = d; best = c; } } if (best) this.say(best);
       }
+    }
+    if (G.mode === 'finale' && G.close && P.seated) {   // the company at the table chats while the camera looks in
+      const ids = Object.keys(TABLE).filter((_, i) => P.seated[i]); if (G.finT < 1) this.told = 0; if (!this.who && ids.length && G.finT > 2.4 + (this.told ?? 0) * 2.9 && G.finT < 9) { this.first ??= 0; const id = ids[this.first++ % ids.length]; this.told = (this.told ?? 0) + 1; this.say({ kind: 'table', id, P, d: new THREE.Vector3(), m: P.seated[Object.keys(TABLE).indexOf(id)] }); this.life = Math.min(this.life, 2.7); }
     }
     const c = this.who; if (!c) return; if (!G.paused) this.t += dt;
     while (this.voice.length && this.voice[0].at < this.t) { const n = this.voice.shift(); this.snd('flute', n.m, 0.34, -5 + Math.random() * 10); }
@@ -70,7 +79,7 @@ export class Talk {
     if (this.t > this.life || (!seen && this.t > 0.2)) return this.hush();
     const x = (v.x * 0.5 + 0.5) * W, y = (0.5 - v.y * 0.5) * H, fly = G.mode === 'fly'; if (this.t <= dt || !this.side) this.side = x < W / 2 ? -1 : 1;
     let want = x; if (fly) { const free = Math.min(H * 0.09, W * 0.1), open = x + this.side * (this.w / 2 - 24); want = this.side > 0 ? Math.max(open, W / 2 + free + this.w / 2) : Math.min(open, W / 2 - free - this.w / 2); }   // opens away from the sleigh
-    const bx = clamp(want, this.w / 2 + 12, W - this.w / 2 - 12), by = clamp(y, this.h + 84, H - 120);
+    const bx = clamp(want, this.w / 2 + 12, W - this.w / 2 - 12), by = clamp(c.kind === 'table' && W < H ? y - H * 0.055 : y, this.h + 84, H - 120);
     this.el.style.translate = `${bx - this.w / 2}px ${by - this.h}px`; this.el.style.setProperty('--tail', `${clamp(x - bx + this.w / 2, 16, this.w - 16)}px`); if (!this.el.classList.contains('in')) this.el.classList.add('in');
   }
 }
