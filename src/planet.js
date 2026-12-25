@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { U, LIGHTING, toyMaterial, toyInstances, Builder } from './gfx.js';
 import * as M from './models.js';
 import * as S from './supper.js';
+import { Critters } from './critters.js';
 import { STEP_DEG, MID_STEP } from './songs.js';
 import { TAU, clamp, lerp, damp, smooth, rng, dirOf, lonOf, latOf, standAt, noise3, mod } from './util.js';
 
@@ -42,7 +43,7 @@ export class Planet {
     this.mat = toyMaterial(); this.houseMat = toyMaterial(); this.disposables = [this.mat, this.houseMat];
     this.seed = [...song.id + song.biome].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
     this.vibe = new Float32Array(15);
-    this.findPond(); this.makeGround(); this.makeGlow(); this.makeHouses(); this.makeScenery(); this.makeComb(); this.makeClef(); this.makeKey(); if (this.biome.feast) this.makeTable(found);
+    this.findPond(); this.makeGround(); this.makeGlow(); this.makeHouses(); this.makeScenery(); this.makeComb(); this.makeClef(); this.makeKey(); if (this.biome.feast) this.makeTable(found); this.critters = new Critters(this);
     this.applyBiome();
   }
   applyBiome() {
