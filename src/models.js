@@ -404,3 +404,30 @@ export function kulig(paint) {
   [[-0.28, -0.35, '#f5f0e4', '#20244c'], [0.28, 0.25, P.ruby, '#20244c']].forEach(([x, z, c, h]) => b.lathe([[0, 0], [0.34, 0.02], [0.3, 0.4], [0.14, 0.75]], c, { at: [x, 0.9, z], seg: 10 }).ball(0.24, '#f3c49b', { at: [x, 1.78, z], seg: 9 }).cyl(0.42, 0.42, 0.06, h, { at: [x, 1.95, z], seg: 12 }).cyl(0.2, 0.23, 0.22, h, { at: [x, 2.05, z], seg: 10 }));
   b.cyl(0.05, 0.05, 1.7, P.wood, { at: [0.66, 1.75, -0.5], seg: 6 }).ball(0.24, '#ffb84a', { at: [0.66, 2.8, -0.5], scale: [0.8, 1.5, 0.8], glow: 1.6, seg: 9 }); return b.build();
 }
+/** Kolędnicy: villagers in costume who go from house to house with a star and a horned beast that snaps its jaw. */
+const walker = (b, coat, face = '#f3c49b') => { b.lathe([[0, 0], [0.5, 0.03], [0.44, 0.6], [0.27, 1.25], [0.14, 1.36]], coat, { seg: 12 }).ball(0.3, face, { at: [0, 1.6, 0], seg: 11 }); for (const s of [-1, 1]) b.ball(0.04, '#14162a', { at: [s * 0.11, 1.66, 0.27], seg: 6 }); return b; };
+export function starBearer() {
+  const b = walker(new Builder(), '#8a5a34'); b.cyl(0.3, 0.34, 0.34, '#3b2d33', { at: [0, 1.88, 0], seg: 10 }).torus(0.42, 0.07, P.ruby, { at: [0, 0.72, 0], rot: [Math.PI / 2, 0, 0], seg: 14 }).tube([[0.36, 1.05, 0], [0.5, 1.05, 0.3], [0.3, 1.2, 0.5]], 0.1, '#8a5a34', { n: 6 }).cyl(0.045, 0.045, 2.9, P.wood, { at: [0.3, 1.9, 0.5], seg: 6 });
+  for (let k = 0; k < 8; k++) b.push(0.3, 3.7, 0.5, 0, 0, (k * Math.PI) / 4).cone(0.2, 0.8, [P.gold, P.ruby, P.gold, P.emerald][k % 4], { at: [0, 0.62, 0], seg: 4, scale: [1, 1, 0.5], glow: k % 2 ? 0 : 0.5 }).pop();
+  b.cyl(0.36, 0.36, 0.2, P.cream, { at: [0.3, 3.7, 0.5], rot: [Math.PI / 2, 0, 0], seg: 12, glow: 1.2 }); return b.build();
+}
+export function angel() {
+  const b = walker(new Builder(), '#fbf6ea'); b.ball(0.33, '#f0c552', { at: [0, 1.68, -0.07], seg: 10 }).torus(0.32, 0.045, P.gold, { at: [0, 2.12, 0], rot: [Math.PI / 2, 0, 0], seg: 18, glow: 0.8 }).torus(0.4, 0.05, P.gold, { at: [0, 0.85, 0], rot: [Math.PI / 2, 0, 0], seg: 14, metal: 0.8 });
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.ball(0.3, i ? '#ffffff' : '#ffe9b8', { at: [s * (0.45 + i * 0.2), 1.45 + 0.18 - i * 0.3, -0.3], scale: [1.35 - i * 0.2, 0.55, 0.28], rot: [0, 0, s * (0.75 - i * 0.35)], seg: 9 }); return b.build();
+}
+export function imp() {
+  const b = walker(new Builder(), '#2a1a2e', '#c8453a'); b.ball(0.33, '#2a1a2e', { at: [0, 1.7, -0.08], seg: 10 }).lathe([[0.3, 0], [0.42, 0.12]], P.ruby, { at: [0, 1.28, 0], seg: 12 }).tube([[0, 0.6, -0.4], [0, 0.45, -0.85], [0, 1.0, -1.1], [0, 1.25, -0.9]], 0.055, P.ruby, { n: 10 }).cone(0.13, 0.26, P.ruby, { at: [0, 1.4, -0.83], seg: 4 });
+  for (const s of [-1, 1]) b.tube([[s * 0.16, 1.88, 0], [s * 0.3, 2.12, 0], [s * 0.24, 2.34, 0.05]], 0.065, P.ruby, { n: 6 }); b.cyl(0.04, 0.04, 2, P.wood, { at: [0.48, 1.1, 0.35], seg: 5 }); for (const x of [-0.17, 0, 0.17]) b.cone(0.05, 0.45, P.gold, { at: [0.48 + x, 2.28, 0.35], seg: 5, metal: 0.8 }); b.box(0.44, 0.07, 0.07, P.gold, { at: [0.48, 2.08, 0.35], metal: 0.8 }); return b.build();
+}
+export function king() {
+  const b = walker(new Builder(), P.ruby); b.cyl(0.31, 0.27, 0.26, P.gold, { at: [0, 1.93, 0], seg: 10, metal: 0.9 }); for (let i = 0; i < 6; i++) b.cone(0.07, 0.24, P.gold, { at: [Math.sin(i * 1.047) * 0.27, 2.16, Math.cos(i * 1.047) * 0.27], seg: 4, metal: 0.9 });
+  b.lathe([[0, -0.5], [0.16, -0.3], [0.26, 0]], '#3b2d33', { at: [0, 1.55, 0.12], seg: 9 }).torus(0.46, 0.09, '#fbf6ea', { at: [0, 0.14, 0], rot: [Math.PI / 2, 0, 0], seg: 14 }).torus(0.24, 0.1, '#fbf6ea', { at: [0, 1.28, 0], rot: [Math.PI / 2, 0, 0], seg: 12 }).ball(0.16, P.gold, { at: [0.42, 1.0, 0.36], metal: 0.9, seg: 9 }); return b.build();
+}
+/** The turoń itself: somebody under a shaggy hide, holding up a horned head. The jaw is a separate piece, hinged at [0, 1.95, 0.75]. */
+export function turon() {
+  const b = new Builder(), H = '#3a2430', H2 = '#5a3a44'; b.lathe([[0, 0], [0.78, 0.04], [0.72, 0.7], [0.5, 1.35], [0.2, 1.65]], H, { seg: 11, scale: [1, 1, 1.35] }); for (let i = 0; i < 14; i++) { const a = i * 0.449; b.cone(0.17, 0.55, i % 2 ? H : H2, { at: [Math.sin(a) * 0.68, 0.32, Math.cos(a) * 0.92], rot: [Math.PI, 0, 0], seg: 4 }); }
+  b.tube([[0, 1.2, 0.35], [0, 1.75, 0.6], [0, 2.1, 0.75]], 0.27, H, { n: 6 }).ball(0.42, H, { at: [0, 2.2, 0.8], scale: [0.9, 0.85, 1], seg: 11 }).box(0.5, 0.26, 0.75, H2, { at: [0, 2.12, 1.25] }).box(0.44, 0.06, 0.66, '#fbf6ea', { at: [0, 1.97, 1.28] });
+  for (const s of [-1, 1]) b.tube([[s * 0.28, 2.45, 0.7], [s * 0.75, 2.6, 0.65], [s * 0.95, 3.05, 0.7]], 0.1, '#f1e2c0', { n: 8 }).ball(0.1, '#ffb84a', { at: [s * 0.24, 2.4, 1.1], glow: 1.3, seg: 8 }).cone(0.12, 0.36, H2, { at: [s * 0.45, 2.3, 0.65], rot: [0, 0, -s * 1.7], seg: 5 }).ball(0.05, '#14162a', { at: [s * 0.13, 2.2, 1.63], seg: 6 });
+  b.torus(0.36, 0.07, P.ruby, { at: [0, 1.62, 0.55], rot: [1.1, 0, 0], seg: 14 }).ball(0.15, P.gold, { at: [0, 1.42, 0.92], metal: 0.9, seg: 9 }); return b.build();
+}
+export function jaw() { const b = new Builder(); b.box(0.44, 0.14, 0.72, '#5a3a44', { at: [0, -0.1, 0.42] }).box(0.38, 0.05, 0.62, '#fbf6ea', { at: [0, -0.01, 0.42] }).box(0.22, 0.05, 0.5, P.ruby, { at: [0, 0.04, 0.36] }).cone(0.1, 0.4, '#d9c9b0', { at: [0, -0.35, 0.68], rot: [Math.PI, 0, 0], seg: 5 }); return b.build(); }
