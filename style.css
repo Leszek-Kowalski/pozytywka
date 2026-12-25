@@ -193,3 +193,7 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 .rm{position:absolute;right:.1rem;top:.1rem;min-width:2.2rem;height:2.2rem;border-radius:1.1rem;color:#5a4650;font-size:1.3rem;line-height:1}.rm.sure{background:#c81e3a;color:#fff6e0;font-size:.95rem;padding:0 .7rem}
 #home .goal{text-wrap:balance}
 @media(max-height:560px){#comp .album h2{display:block;font-size:1.6rem;margin:0 0 .5rem}.album .small{display:none}}
+#result .echo{color:var(--gold);font-size:1.35rem;margin-top:.15rem}
+@media(max-width:480px) and (orientation:portrait){#result .row{gap:.6rem .7rem}#result .row .btn{padding-inline:.95rem;font-size:min(1rem,4vw);flex:1 1 auto}#result .row .link{padding:.6rem 0;white-space:nowrap;font-size:min(1rem,3.75vw)}#result .brk{margin-bottom:-.6rem}}
+@media(max-height:720px) and (orientation:portrait){#result h2{font-size:1.9rem}#result .stars{margin:.5rem 0 .3rem}#result .stars svg{width:2.4rem;height:2.4rem}#result .gl{margin-top:.4rem;font-size:1.1rem}#result .echo{font-size:1.15rem}#result .row{margin-top:.8rem}}
+@media(max-height:480px) and (orientation:landscape){#result h2{font-size:1.75rem;padding-inline:2.2rem}#result .echo{font-size:1.1rem}#result .row{gap:.3rem .8rem}#result .row .btn{padding:.7rem 1rem .75rem;min-height:2.7rem;font-size:.95rem}#result .row .link{padding:.45rem 0;white-space:nowrap;font-size:.92rem}}

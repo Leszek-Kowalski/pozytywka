@@ -102,10 +102,10 @@ export function startFlight(song, duo = G.duo) {
 function finale() {
   if (G.paused) G.setPaused(false); G.mode = 'finale'; input.enabled = false; G.orbitWant = 1; if (G.duo) { G.orbit = 1; ui.root.classList.remove('duo'); } G.joyWant = 1; tr.level = 5; G.finT = 0; clearDraught(); stage.mEnd.uniforms.flash.value = calm.matches ? 0 : 0.25;
   const n = G.planet.houses.length, par = parOf(G.song), stars = 1 + (G.elapsed < par ? 1 : 0) + (G.inTime >= n * 0.2 ? 1 : 0);
-  const old = G.best[G.song.id]; let mine = false; const res = { stars, time: Math.round(G.elapsed), inTime: G.inTime, n, par, each: G.duo ? players.map((p) => p.n) : null };
+  const old = G.best[G.song.id]; const res = { stars, time: Math.round(G.elapsed), inTime: G.inTime, n, par, each: G.duo ? players.map((p) => p.n) : null };
   if (G.song.daily) { G.days = { [G.song.daily]: Math.max(stars, G.days[G.song.daily] ?? 0) }; store.set('days', G.days); }
-  if (!G.song.custom && (!old || (!G.duo && (stars > old.stars || (stars === old.stars && res.time < old.time))))) { mine = true; G.best[G.song.id] = res; store.set('best', G.best); }
-  res.echo = echo.finish(res, mine); G.result = res; G.close = G.song.biome === 'stol' && guests.count > 0; ui.finale(G.song);   // the table is worth a closer look
+  if (!G.song.custom && (!old || (!G.duo && (stars > old.stars || (stars === old.stars && res.time < old.time))))) { G.best[G.song.id] = res; store.set('best', G.best); }
+  res.echo = echo.finish(res); G.result = res; G.close = G.song.biome === 'stol' && guests.count > 0; ui.finale(G.song);   // the table is worth a closer look
 }
 const parOf = (s) => Math.round(36 + s.notes.length * (s.notes.length > 80 ? 0.72 : 1.15));
 function setPaused(p) { if (G.mode !== 'fly') return; G.paused = p; input.enabled = !p; tr.setRate(p ? 0.0001 : 1); ui.pause(p); }
@@ -194,7 +194,7 @@ import { Draught } from './draught.js';
 import { FallingStar } from './star.js';
 import { SnowGlobe } from './globe.js';
 import { Talk } from './talk.js';
-import { Echo } from './echo.js';
+import { Echo, unpackFlight } from './echo.js';
 const echo = (G.echo = new Echo(G));
 const draught = new Draught(stage, G); G.draught = draught; const globe = new SnowGlobe(stage); G.globe = globe; const star = new FallingStar(stage, G); G.star = star;
 const guests = new Guests(stage, G); G.guests = guests;
@@ -390,8 +390,9 @@ stage.setQuality(store.get('quality', 1));
   const m = /[#&]p=([\w-]+)/.exec(location.hash); let got = null;
   if (m) try { got = buildCustom(decodePlanet(m[1])); if (!got.notes.length) got = null; } catch { got = null; }
   if (/^#day\b/.test(location.hash)) got = planetOfTheDay();
-  if (got) { G.mode = 'home'; G.received = got; loadPlanet(got, true); G.homeLit = true; sleigh.visible(false); ui.boot(got); } else { home(store.get('last', 0)); ui.boot(); }
-  addEventListener('hashchange', () => { if (/p=/.test(location.hash)) location.reload(); });
+  const e = /[#&]e=([\w-]+)/.exec(location.hash), rival = e && unpackFlight(e[1]); if (rival) { echo.rival = rival; if (rival.idx === null) got = rival.song; }
+  if (got) { G.mode = 'home'; G.received = got; loadPlanet(got, true); G.homeLit = true; sleigh.visible(false); ui.boot(got); } else { home(rival ? rival.idx : store.get('last', 0)); ui.boot(); }
+  addEventListener('hashchange', () => { if (/[pe]=/.test(location.hash)) location.reload(); });
 }
 window.__G = G; window.__frame = frame;
 requestAnimationFrame(loop);
