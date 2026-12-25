@@ -12,17 +12,28 @@ export function holes(song) {
   let best = 1e9, T = 0; for (let k = -96; k <= 0; k++) { let e = 0; for (const q of song.notes) { const h = at(q.midi + k); if (h.bent) e++; e += Math.abs(h.n - 7) * 0.001; } if (e < best) { best = e; T = k; } }
   const seen = new Set(), list = []; let bent = 0; for (const q of [...song.notes].sort((a, b) => a.beat - b.beat)) { const h = at(q.midi + T), id = q.beat.toFixed(3) + ':' + h.n; if (h.bent) bent++; if (!seen.has(id)) { seen.add(id); list.push({ b: q.beat, n: h.n }); } }
   const last = {}; let near = 9; for (const h of list) { if (last[h.n] !== undefined) near = Math.min(near, h.b - last[h.n]); last[h.n] = h.b; }
-  return { list, bent, mm: Math.min(24, Math.max(8, AGAIN / near)) };
+  const mm = Math.min(24, Math.max(8, AGAIN / near)), low = [];
+  // a left hand from the chords: the bass on the long teeth, only where that tooth is free and the tune stays above it
+  for (const c of song.chords || []) {
+    if (!(c.beat >= 0 && c.beat < song.beats)) continue;
+    const above = Math.min(15, ...list.filter((h) => h.b >= c.beat - 0.01 && h.b < c.beat + 1).map((h) => h.n));
+    for (const pc of [c.bass, c.root, ...c.pcs]) {
+      const n = WHITE.indexOf(mod(pc + T, 12)); if (n < 0 || n > above - 2) continue;
+      if ([...list, ...low].some((h) => h.n === n && Math.abs(h.b - c.beat) * mm < AGAIN - 0.01)) continue;
+      low.push({ b: c.beat, n }); break;
+    }
+  }
+  return { list, low, bent, mm };
 }
 
 /** Lay the strips out on pages. All numbers are millimetres from the top left corner. */
 export function layout(song, [W, H]) {
-  const { list, bent, mm } = holes(song), top = 62, L = H - top - 12, per = 4, side = (W - per * WIDE - (per - 1) * 5) / 2, total = LEAD + song.beats * mm + TAIL - mm * 0.5, step = L - TAB, count = Math.max(1, Math.ceil((total - TAB) / step)), strips = [];
+  const { list, low, bent, mm } = holes(song), top = 62, L = H - top - 12, per = 4, side = (W - per * WIDE - (per - 1) * 5) / 2, total = LEAD + song.beats * mm + TAIL - mm * 0.5, step = L - TAB, count = Math.max(1, Math.ceil((total - TAB) / step)), strips = [];
   for (let i = 0; i < count; i++) {
-    const from = i * step, len = Math.min(L, total - from), x = side + (i % per) * (WIDE + 5), dots = [], beats = [];
-    for (const h of list) { const y = LEAD + h.b * mm - from; if (y > (i ? TAB - 1 : 0) && y < len + 1) dots.push([x + EDGE + h.n * GAP, top + y]); }
+    const from = i * step, len = Math.min(L, total - from), x = side + (i % per) * (WIDE + 5), dots = [], rings = [], beats = [];
+    for (const [hs, to] of [[list, dots], [low, rings]]) for (const h of hs) { const y = LEAD + h.b * mm - from; if (y > (i ? TAB - 1 : 0) && y < len + 1) to.push([x + EDGE + h.n * GAP, top + y]); }
     for (let b = 0; b <= song.beats; b++) { const y = LEAD + b * mm - from; if (y >= 0 && y <= len) beats.push([top + y, b % song.bar === 0]); }
-    strips.push({ i, page: Math.floor(i / per), x, y: top, len, dots, beats });
+    strips.push({ i, page: Math.floor(i / per), x, y: top, len, dots, rings, beats });
   }
   return { strips, pages: Math.ceil(count / per), count, bent, mm, total, top, side };
 }
@@ -35,7 +46,7 @@ async function paper(song, name, size, plan, page) {
   if (page === 0) {
     x.save(); x.translate(L, 11); x.scale(0.1, 0.1); medallion(x, 120, 120, 118, seedOf(song.custom ? name + 'karta' : song.id), song.biome); x.restore();
     let px = 9; do { x.font = `700 ${px}px Bona`; px -= 0.3; } while (x.measureText(name).width > W - L * 2 - 30 && px > 4); x.fillStyle = '#a3142e'; x.textAlign = 'left'; x.fillText(name, L + 29, 20);
-    const steps = [t('st1'), t('st2'), t('st3'), t('st4')]; if (plan.bent) steps.push(t('stBent', { n: plan.bent })); let y = 26.5; for (const s of steps) { let line = ''; for (const w of s.split(' ')) { const next = line ? line + ' ' + w : w; x.font = '400 3.5px Brygada'; if (x.measureText(next).width > W - L * 2 - 29) { text(line, L + 29, y, x.font); y += 4.2; line = w; } else line = next; } text(line, L + 29, y, '400 3.5px Brygada'); y += 4.7; }
+    const steps = [t('st1'), t('st2'), t('st3'), t('st4')]; if (plan.bent) text(t('stBent', { n: plan.bent }), W - L, 57, 'italic 400 3.3px Bona', '#7a7f99', 'right'); let y = 26.5; for (const s of steps) { let line = ''; for (const w of s.split(' ')) { const next = line ? line + ' ' + w : w; x.font = '400 3.3px Brygada'; if (x.measureText(next).width > W - L * 2 - 29) { text(line, L + 29, y, x.font); y += 3.9; line = w; } else line = next; } text(line, L + 29, y, '400 3.3px Brygada'); y += 4.4; }
   } else text(`${name}, ${page + 1} / ${plan.pages}`, L, 20, '700 6px Bona', '#a3142e');
   text('5 cm', L + 52, 57, '400 3.4px Brygada');
   for (const s of plan.strips) if (s.page === page) {
@@ -55,7 +66,9 @@ function lines(size, plan, page) {
     o.push('0.72 0.74 0.82 RG 0.25 w'); for (let n = 0; n < 15; n++) ln(s.x + EDGE + n * GAP, a, s.x + EDGE + n * GAP, y1); for (const [y, bar] of s.beats) if (y >= a) { o.push(bar ? '0.35 0.37 0.5 RG 0.6 w' : '0.72 0.74 0.82 RG 0.25 w'); ln(s.x + EDGE, y, s.x + EDGE + 14 * GAP, y); }
     if (s.i) { o.push('0.5 0.52 0.62 RG 0.4 w [3 2] 0 d'); ln(s.x, y0 + TAB, s.x + WIDE, y0 + TAB); o.push('[] 0 d'); }
     o.push('0 0 0 RG 0.5 w', `${X(s.x)} ${Y(y1)} ${f(WIDE * PT)} ${f(s.len * PT)} re S`, '0 0 0 rg');
-    for (const [cx, cy] of s.dots) { const r = 1, q = K * r; o.push(`${X(cx + r)} ${Y(cy)} m ${X(cx + r)} ${Y(cy - q)} ${X(cx + q)} ${Y(cy - r)} ${X(cx)} ${Y(cy - r)} c ${X(cx - q)} ${Y(cy - r)} ${X(cx - r)} ${Y(cy - q)} ${X(cx - r)} ${Y(cy)} c ${X(cx - r)} ${Y(cy + q)} ${X(cx - q)} ${Y(cy + r)} ${X(cx)} ${Y(cy + r)} c ${X(cx + q)} ${Y(cy + r)} ${X(cx + r)} ${Y(cy + q)} ${X(cx + r)} ${Y(cy)} c f`); }
+    const ring = (cx, cy, r, op) => { const q = K * r; o.push(`${X(cx + r)} ${Y(cy)} m ${X(cx + r)} ${Y(cy - q)} ${X(cx + q)} ${Y(cy - r)} ${X(cx)} ${Y(cy - r)} c ${X(cx - q)} ${Y(cy - r)} ${X(cx - r)} ${Y(cy - q)} ${X(cx - r)} ${Y(cy)} c ${X(cx - r)} ${Y(cy + q)} ${X(cx - q)} ${Y(cy + r)} ${X(cx)} ${Y(cy + r)} c ${X(cx + q)} ${Y(cy + r)} ${X(cx + r)} ${Y(cy + q)} ${X(cx + r)} ${Y(cy)} c ${op}`); };
+    for (const [cx, cy] of s.dots) ring(cx, cy, 1, 'f');
+    o.push('1 1 1 rg 0 0 0 RG 0.8 w'); for (const [cx, cy] of s.rings) ring(cx, cy, 0.86, 'B');
   }
   return o.join('\n');
 }
