@@ -8,7 +8,7 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 *Pozytywka* is Polish for "music box".
 
-![Kings on camels, a torchlit sleigh ride, swallows over a snowbound village, and guests at a Christmas Eve table](pictures.jpg)
+![Kings on camels, a torchlit sleigh ride, hares among the pines, a planet shaken like a snow globe, a mountain village under the comb, and guests at a Christmas Eve table](pictures.jpg)
 
 **In time.** A gift that lands just as the comb reaches the house turns it gold and sends a spark on to the next note. Quick and in time earns three stars. All the stars and all the guests turn your sleigh to gold.
 
