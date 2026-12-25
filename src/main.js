@@ -131,6 +131,7 @@ function land(h, jumped, pl) {
 /** A gift thrown in time sends a spark on to the next note of the tune. On the longest carols every gift does. */
 const sparks = [];
 function spark(h, pl) { const H = G.planet.houses, n = H.filter((o) => o.note.beat > h.note.beat).sort((a, b) => a.note.beat - b.note.beat)[0]; if (!n || n.target > 0.5 || n.claimed) return; n.claimed = true; sparks.push({ a: h, b: n, t: 0, p: G.planet, pl }); }
+G.sparkTo = (a, b, pl) => { b.claimed = true; sparks.push({ a, b, t: 0, p: G.planet, pl }); };
 function updateSparks(dt) {
   for (let i = sparks.length; i--;) {
     const s = sparks[i]; if (s.p !== G.planet || G.mode !== 'fly') { s.b.claimed = false; sparks.splice(i, 1); continue; }
@@ -139,14 +140,19 @@ function updateSparks(dt) {
     if (s.t >= 1) { sparks.splice(i, 1); if (s.pl) s.pl.n++; land(s.b, true, s.pl); }
   }
 }
+/** A little run of notes from the chord that is sounding now. */
+G.chime = (n = 4, vel = 0.8) => {
+  const o = tr.orch, S = G.song, b = mod(tr.beatAt(), S.beats), c = S.chords.find((k) => b >= k.beat && b < k.beat + k.dur) ?? S.chords[0]; if (!o || !c) return;
+  const up = c.pcs.map((x) => 72 + x % 12).sort((x, y) => x - y); up.push(...up.map((x) => x + 12)); up.slice(0, n).forEach((x, i) => o.play('glock', x, o.ctx.currentTime + i * 0.085, vel)); o.play('bells', 0, o.ctx.currentTime, 1);
+};
 /** Fly low past the people of a planet and they jump for joy and answer in tune. */
 function greet(dt) {
   const p = G.planet; G.greetT = Math.max(0, (G.greetT ?? 0) - dt); if (G.greetT || G.mode !== 'fly') return;
   for (const m of p.folk) for (const q of players) {
     v1.setFromMatrixPosition(m.matrix); v2.copy(v1).normalize(); if (!(v1.length() > p.R * 0.5 && v2.distanceTo(q.sleigh.p) * p.R < 7.5)) continue;
-    G.greetT = 9; p.cheer = 1; const o = tr.orch, b = mod(tr.beatAt(), G.song.beats), c = G.song.chords.find((k) => b >= k.beat && b < k.beat + k.dur) ?? G.song.chords[0];
+    G.greetT = 9; p.cheer = 1;
     for (const f of p.folk) { v1.setFromMatrixPosition(f.matrix); v2.copy(v1).normalize(); if (v2.distanceTo(q.sleigh.p) * p.R < 24) fx.burst(v1.addScaledVector(v2, 3), v2, GOLD, 14, 7, 1.2, 1.2, { grav: 5 }); }
-    if (o) { const n = o.ctx.currentTime, up = c.pcs.map((x) => 72 + x % 12).sort((x, y) => x - y); [...up, up[0] + 12].forEach((x, i) => o.play('glock', x, n + i * 0.085, 0.8)); o.play('bells', 0, n, 1); } return;
+    G.chime(4); return;
   }
 }
 function updateGifts(dt) {
@@ -163,9 +169,10 @@ function updateGifts(dt) {
 // ------------------------------------------------------------------ the draught
 
 import { Draught } from './draught.js';
-const draught = new Draught(stage, G); G.draught = draught;
+import { FallingStar } from './star.js';
+const draught = new Draught(stage, G); G.draught = draught; const star = new FallingStar(stage, G); G.star = star;
 const guests = new Guests(stage, G); G.guests = guests;
-function clearDraught() { draught.hide(); }
+function clearDraught() { draught.hide(); star.reset(); }
 
 // ------------------------------------------------------------------ camera
 
@@ -198,7 +205,8 @@ function orbitPose(dt, lonComb, a) {
 let last = performance.now(), slow = 0, fpsT = 0, frames = 0;
 /** Little pilot: the nearest dark house, preferring the ones ahead. */
 function nextGoal(s) {
-  let best = null, bs = 1e9; if (s === sleigh && guests.state === 'wait' && G.planet.litCount > G.planet.houses.length * 0.35) return guests;
+  let best = null, bs = 1e9; if (star.on && star.t > 0.8 && star.t < 8 && star.d.distanceTo(s.p) * G.planet.R < 60 && star.dir.dot(s.f) > 0) return star;
+  if (s === sleigh && guests.state === 'wait' && G.planet.litCount > G.planet.houses.length * 0.35) return guests;
   for (const h of G.planet.houses) { if (h.target > 0.5 || h.claimed || players.some((q) => q.sleigh !== s && q.goal === h)) continue; v1.copy(h.dir).sub(s.p); const d = v1.length() * G.planet.R - v1.dot(s.f) * G.planet.R * 0.5; if (d < bs) { bs = d; best = h; } }
   return best;
 }
@@ -220,12 +228,12 @@ export function frame(dt) {
       if (!tight) steer = clamp(steer + clamp((v1.dot(sleigh.f) < 0 ? Math.sign(side || 1) * 0.8 : side * 0.12), -0.8, 0.8) * (1 - Math.abs(inp.steer)), -1, 1); }
     // the poles are only scenery: nudge the sleigh back towards the staff
     const la = latOf(sleigh.p), over = Math.abs(la) - 0.82; if (over > 0) { const out = sleigh.f.y * Math.sign(la); if (out > -0.1) { const east = sleigh.f.x * sleigh.p.z - sleigh.f.z * sleigh.p.x > 0 ? 1 : -1; steer = clamp(steer + east * Math.sign(la) * clamp(over * 9 * (0.4 + out), 0, 1.2), -1, 1); } }
-    sleigh.update(dt, G.time, p, steer, inp.throttle, inp.boost, G.cruise);
+    sleigh.update(dt, G.time, p, steer, inp.throttle, inp.boost || (G.auto && pl.goal?.dir.distanceTo(sleigh.p) * p.R > 50), G.cruise);
     pl.target = pickTarget(sleigh); if (G.auto) draught.shoo(sleigh);
     if (G.auto && pl.target && !G.gifts.some((g) => g.on && g.pl === pl && g.t < 0.8)) { const d = pl.target.dir.distanceTo(sleigh.p) * p.R; if (d < 10) throwGift(pl.target, pl); }
     for (let i = 0; i < Math.min(inp.throws, 2); i++) { if (draught.shoo(sleigh)) continue; const h = pickTarget(sleigh); if (h) throwGift(h, pl); else { snd('bells', 0, 0.9); } }
     if (sleigh.boost > 0.4 && Math.random() < 0.8) { v1.set((Math.random() - 0.5) * 1.6, 0.3, -2).applyMatrix4(sleigh.tilt.matrixWorld); fx.emit(v1.x, v1.y, v1.z, 0, 0, 0, GOLD, 0.7, 0.7); } }
-    draught.update(dt, G.time); guests.update(dt, G.time); ui.hud(G);
+    draught.update(dt, G.time); star.update(dt, G.time); guests.update(dt, G.time); ui.hud(G);
     p.lanterns = players.map((q) => q.sleigh.lantern);
   } else if (G.mode === 'finale') {
     G.finT += dt; for (const pl of players) { pl.sleigh.honour = G.finT > 0.8; pl.sleigh.update(dt, G.time, p, ringSteer(pl.sleigh, pl.k ? 0.02 : 0.38), 0, false, G.finT > 0.8 ? p.R * 1.35 : G.cruise * 0.7); pl.target = null; } p.lanterns = players.map((q) => q.sleigh.lantern); guests.update(dt, G.time);

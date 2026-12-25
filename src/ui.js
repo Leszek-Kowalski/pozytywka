@@ -162,6 +162,7 @@ class Strip {
       if (n.step === 0) { x.beginPath(); x.moveTo(X - r * 2, Y); x.lineTo(X + r * 2, Y); x.stroke(); } x.globalAlpha = 1;
     }
     const mark = (p, f, col, r) => { const X = this.px(lonOf(p)) + 4, Y = clamp(this.py((latOf(p) * 180) / Math.PI / 5.4 + 6), 5, h - 5), e = f.x * p.z - f.z * p.x; x.save(); x.translate(X, Y); x.rotate(Math.atan2(-f.y, e)); x.fillStyle = col; x.strokeStyle = '#0b1030'; x.lineWidth = 2; x.beginPath(); x.moveTo(r * 1.5, 0); x.lineTo(-r, r); x.lineTo(-r * 0.4, 0); x.lineTo(-r, -r); x.closePath(); x.stroke(); x.fill(); x.restore(); };
+    if (G.star.on && G.star.t > 1) { const X = this.px(lonOf(G.star.d)) + 4, y = h * 0.52, r = 7 + 2 * Math.sin(G.time * 6); if (X > h * 0.5) { x.fillStyle = '#ffe9a8'; x.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU + G.time, q = i % 2 ? r * 0.42 : r; x.lineTo(X + Math.sin(a) * q, y + Math.cos(a) * q); } x.fill(); } }
     if (G.guests.state === 'wait') { const X = this.px(G.guests.lon) + 4, k = 0.5 + 0.5 * Math.sin(G.time * 4); if (X > h * 0.5 && X < w) { x.strokeStyle = '#ffd77a'; x.globalAlpha = 0.5 + 0.5 * k; x.lineWidth = 2; x.beginPath(); x.arc(X, 7, 4 + k * 1.5, 0, TAU); x.stroke(); x.globalAlpha = 1; } }
     if (G.draught.on) mark(G.draught.p, G.draught.f, '#7cc4ff', 6); if (G.duo) mark(G.players[1].sleigh.p, G.players[1].sleigh.f, '#3fd596', 7); mark(G.sleigh.p, G.sleigh.f, '#ff5a6e', 7);
   }
