@@ -38,6 +38,7 @@ export const G = {
 // ------------------------------------------------------------------ planets
 
 function loadPlanet(song, lit) {
+  for (const g of G.gifts) { g.on = false; g.m.visible = false; }   // nothing thrown on the last planet may land on this one
   G.planet?.dispose(); G.song = song; G.planet = new Planet(stage, song, { edit: G.mode === 'compose', found: store.get('guests', {}) });
   sky.biome(G.planet.biome);
   G.planet.houses.forEach((h) => { h.target = h.lit = lit ? 1 : 0; });
@@ -102,7 +103,7 @@ export function startFlight(song, duo = G.duo) {
   G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.duo = G.duo; input.clear(); clearDraught(); guests.place(song); if (song.biome === 'stol') tr.guest = guests.count > 0; G.lat = song.biome === 'stol' ? 0.62 : 0.3; G.nextDraught = 14;
   // a touch faster than the comb, so you can ride along with the tune or overtake it
   G.cruise = clamp(((TAU * song.R) / ((song.beats * 60) / song.bpm)) * 1.12, 12.5, 21);
-  sky.neighbours(SONGS.map((s, i) => ({ s, i, color: BIOME[s.biome].snow, done: !!G.best[s.id] })).filter((o) => o.s !== song).slice(0, 5));
+  sky.neighbours(SONGS.map((s, i) => ({ s, i, color: BIOME[s.biome].snow, tone: BIOME[s.biome].sky, done: !!G.best[s.id] })).filter((o) => o.s !== song).slice(0, 5));
   echo.start(song); ui.flight(song);
 }
 function finale() {
