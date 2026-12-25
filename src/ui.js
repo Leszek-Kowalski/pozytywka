@@ -153,8 +153,15 @@ export class UI {
     if (s.daily) $('#nx').textContent = t('brag'); else $('#nx').textContent = s.custom ? t('compose') : last ? t('compose') : t('next'); $('#nx').onclick = () => (s.daily ? this.brag(r, s, mm) : s.custom ? G.openComposer(s) : last ? G.openComposer?.() : this.go(() => { G.idx++; G.store.set('last', G.idx); G.startFlight(SONGS[G.idx]); }));
     $('#ag').onclick = () => this.go(() => G.startFlight(s)); $('#hm').onclick = () => this.go(() => G.home()); $('#ms').onclick = () => G.saveMusic($('#ms'), s); $('#pp').onclick = () => G.savePaper($('#pp'), s); this.show('result');
     this.filmable($('#ms'), () => ({ song: s, name: s.custom ? s.name || t('unnamed') : s.title[code()], msg: s.custom ? s.msg : '' }));
+    this.fitResult();
     if (innerWidth > innerHeight && innerHeight > 480) { const y = $('#result h2').getBoundingClientRect().top / innerHeight + 0.02; if (y > 0.3) { G.zoom = clamp(0.86 / y, 1.3, 2.1); G.viewOff = [0, y / 2 - 0.5]; } }   // long results push the music box up and back
     if (innerWidth <= innerHeight) { const y = $('#result h2').getBoundingClientRect().top / innerHeight, top = 0.05; if (y > 0.2) { G.zoom = clamp(0.44 / (y - top), 1.12, 2.4); G.viewOff = [0, (top + y) / 2 - 0.5]; } }   // upright: whole and clear of the title
+  }
+  /** Long names and wishes get smaller, and only then shorter, so that the buttons and the title stay on the screen. */
+  fitResult() {
+    const box = $('#result .box'), h = $('#result h2'), m = $('#result .msg'), low = innerWidth > innerHeight && innerHeight <= 480, room = low ? innerHeight - 18 : innerHeight * (innerWidth > innerHeight ? 0.62 : 0.7), over = () => box.offsetHeight > room;
+    const px = (e) => parseFloat(getComputedStyle(e).fontSize), step = (e, min) => { for (let f = px(e); over() && f > min; ) { f = Math.max(min, f - 1); e.style.fontSize = `${f}px`; } };
+    if (m) { m.style.lineHeight = 1.25; step(m, 16); } step(h, 22); if (m && over()) { m.classList.add('cut'); }
   }
   /** Send this very flight as a link, for a friend to race. */
   async dare(s, mm) {
