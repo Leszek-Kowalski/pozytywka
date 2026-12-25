@@ -20,12 +20,14 @@ export class Sky {
             c += star8(fract(g)-.5-o, sz)*tw*(L==0?vec3(1.05,.86,.58):vec3(.55,.62,.95))*smoothstep(-.28,.0,hh); } }
           // aurora: ribbons cut with a scalloped edge
           if(uAur>.005){ vec3 t = normalize(cross(uUp,vec3(.31,.2,.93))); vec3 b = cross(uUp,t); float az = atan(dot(n,t),dot(n,b));
-            for(int i=0;i<3;i++){ float fi=float(i); float w = .30+.13*fi+.07*sin(az*3.+uTime*.22+fi*2.)+.035*sin(az*8.-uTime*.35+fi); float scal=.012*abs(sin(az*40.)); float e = (h-w)+scal; float lay = floor(e*22.)/22.; float band = step(0.,e)*exp(-(e*.4+lay*.6)*(8.-fi*2.)); float ray=.45+.55*smoothstep(.2,.8,vnoise(vec3(az*26.,fi*5.,uTime*.4)));
+            for(int i=0;i<3;i++){ float fi=float(i); float w = mix(.17,.30,uOrbit)+.13*fi+.07*sin(az*3.+uTime*.22+fi*2.)+.035*sin(az*8.-uTime*.35+fi); float scal=.012*abs(sin(az*40.)); float e = (h-w)+scal; float lay = floor(e*22.)/22.; float band = step(0.,e)*exp(-(e*.4+lay*.6)*(8.-fi*2.)); float ray=.45+.55*smoothstep(.2,.8,vnoise(vec3(az*26.,fi*5.,uTime*.4)));
               vec3 col = i==0?vec3(.10,.95,.55):i==1?vec3(.95,.25,.62):vec3(.25,.55,1.); c += col*band*ray*uAur*.62; } }
           // hills of cloud cut from paper, one sheet behind another
           if(uOrbit<.98){ vec3 t2 = normalize(cross(uUp,vec3(.12,.95,.28)+uUp.yzx*.3)); vec3 b2 = cross(uUp,t2); float az = atan(dot(n,t2),dot(n,b2));
             for(int i=0;i<5;i++){ float fi=float(i); float k = 4.-fi; float x = az*(5.+k*1.5)+fi*1.7+uTime*.006*(1.+fi); float hill = .045*sin(az*2.+fi*2.3)+.03*sin(az*5.+fi*4.1); float w = .0-fi*.105+hill; float cell=floor(x), fr=fract(x)-.5; float r1=.35+.25*hash31(vec3(cell,fi,3.)); float bump = sqrt(max(0.,.25-fr*fr))*r1*.13*4./(1.6+k*.3); float e = w+bump-h; float edge = fwidth(h)*1.5+.0008;
-              vec3 cc = mix(uTop, uHor*.8+uFogCol*.35, fi*.2+.12); cc *= .92+.16*smoothstep(.10,.0,e); c = mix(c, cc, smoothstep(0.,edge,e)*(1.-uOrbit)); c *= 1.-.10*smoothstep(-.03,0.,e)*step(e,0.)*(1.-uOrbit); } }
+              vec3 cc = mix(uTop, uHor*.8+uFogCol*.35, fi*.2+.12); cc *= .92+.16*smoothstep(.10,.0,e); c = mix(c, cc, smoothstep(0.,edge,e)*(1.-uOrbit)); c *= 1.-.10*smoothstep(-.03,0.,e)*step(e,0.)*(1.-uOrbit);
+              // each instrument that wakes gilds the edge of one sheet
+              float gilt = clamp(uJoy*9.1-fi,0.,1.); if(gilt>0.){ float rim = smoothstep(0.,edge,e)*smoothstep(.0075,.0045,e), tw = .7+.3*sin(az*60.+uTime*1.6+fi*2.); c += uWarm*(rim*.62*tw+.13*step(0.,e)*exp(-e*34.))*gilt*(1.-uOrbit); } } }
           gl_FragColor = vec4(c,1.); }`,
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -10; stage.scene.add(this.dome); stage.noShadow.push(this.dome);
