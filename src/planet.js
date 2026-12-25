@@ -313,9 +313,18 @@ export class Planet {
   get litCount() { return this.houses.reduce((a, h) => a + (h.target > 0.5 ? 1 : 0), 0); }
 
   /** Leave out the patches of trees that this camera cannot see. From space (near = false) all of them stay. */
-  cull(cam, near) {
+  cull(cam, near, one = true) {
     if (this.edit) return; const c = cam.length(), far = Math.acos(Math.min(1, this.R / c)) + Math.acos(this.R / (this.R + 8 + this.biome.peaks));
     for (const [m] of this.treeSets) { if (!m.boundingSphere) { m.computeBoundingSphere(); m.boundingSphere.radius += 3; m.frustumCulled = true; } m.visible = !near || m.hub.angleTo(cam) < far + m.reach; }
+    this.packHouses(cam, near && one ? far + 6 / this.R : 9);
+  }
+  /** Houses in sight take the first places in their mesh, so that the ones behind the horizon need not be drawn at all. */
+  packHouses(cam, reach) {
+    const c = Math.cos(Math.min(reach, Math.PI)) * cam.length(), all = reach > Math.PI; let same = true;
+    for (const h of this.houses) { const on = all || !(h.dir.dot(cam) < c); if (on !== (h.on ?? true)) { same = false; h.on = on; } }
+    if (same) return; const front = this.houseMeshes.map(() => 0), m4 = this._m4 ??= new THREE.Matrix4();
+    for (const on of [true, false]) { if (!on) this.houseMeshes.forEach((m, k) => { m.count = front[k]; }); for (const h of this.houses) { if ((h.on ?? true) !== on) continue; const m = this.houseMeshes[h.kind]; h.slot = front[h.kind]++; m.setMatrixAt(h.slot, standAt(h.dir, h.r, h.yaw, h.size, m4)); m.state.setXYZ(h.slot, h.lit * (h.gold ? 1.35 : 1), h.pulse * h.lit + (h.lit < 0.5 ? h.pulse * 0.25 : 0), h.seed); m.tint.setXYZ(h.slot, h.tint.r, h.tint.g, h.tint.b); } }
+    for (const m of this.houseMeshes) m.instanceMatrix.needsUpdate = m.tint.needsUpdate = m.state.needsUpdate = true;
   }
   update(dt, time, lonComb, targets) {
     const m4 = this._m4 ??= new THREE.Matrix4(), v = this._v ??= new THREE.Vector3();
