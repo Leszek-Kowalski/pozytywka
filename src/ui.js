@@ -115,7 +115,10 @@ export class UI {
   hud() { if (this.G.input.kind !== this._k) { this._k = this.G.input.kind; this.root.classList.toggle('touch', this._k === 'touch'); } this.strip.draw(); }
   anim(e, txt) { e.textContent = txt; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); }
   toast(txt) { const e = $('#toast'); this.anim(e, txt); e.style.animationDuration = `${Math.max(2.6, 1.2 + txt.length * 0.05)}s`; }
-  pop(txt) { this.anim($('#pop'), txt); }
+  /** A short golden cheer; with two players it lands in the half of the one who earned it. */
+  pop(txt, pl) {
+    const e = $('#pop'), wide = innerWidth > innerHeight, two = this.G.duo && pl?.sleigh; e.style.left = two && wide ? (pl.k ? '75%' : '25%') : ''; e.style.top = two && !wide ? (pl.k ? '66%' : '18%') : ''; this.anim(e, txt);
+  }
   pause(p) {
     if (!p) { this.show('hud'); return; } this.show('hud', 'pausev'); const G = this.G, c = $('#pausev .card');
     c.innerHTML = `<h2>${t('pause')}</h2><div class="opts"><label><input type="checkbox" id="lp" ${G.auto ? 'checked' : ''}>${t('little')}</label><div class="row vol"><label for="vl">${t('volume')}</label><input type="range" id="vl" min="0" max="100" step="5" value="${Math.round(G.vol * 100)}"></div><div class="row" style="padding:.5rem 0"><span>${t('quality')}</span><span class="seg">${[0, 1, 2].map((i) => `<button data-q="${i}" aria-pressed="${G.stage.quality === i}">${t('q' + i)}</button>`).join('')}</span></div></div><div class="row"><button class="btn main" id="rs">${t('resume')}</button><button class="link" id="ro">${t('restart')}</button><button class="link" id="qt">${t('quit')}</button></div>`;
@@ -131,6 +134,7 @@ export class UI {
     $('#result h2').textContent = t('done', { t: s.custom ? s.name || t('unnamed') : s.title[code()] }); if (s.custom && s.msg) $('#result .msg').textContent = s.msg;
     if (s.daily) $('#nx').textContent = t('brag'); else $('#nx').textContent = s.custom ? t('compose') : last ? t('compose') : t('next'); $('#nx').onclick = () => (s.daily ? this.brag(r, s, mm) : s.custom ? G.openComposer(s) : last ? G.openComposer?.() : this.go(() => { G.idx++; G.store.set('last', G.idx); G.startFlight(SONGS[G.idx]); }));
     $('#ag').onclick = () => this.go(() => G.startFlight(s)); $('#hm').onclick = () => this.go(() => G.home()); $('#ms').onclick = () => G.saveMusic($('#ms'), s); this.show('result');
+    if (innerWidth > innerHeight && innerHeight > 480) { const y = $('#result h2').getBoundingClientRect().top / innerHeight + 0.08; if (y > 0.3) { G.zoom = clamp(0.86 / y, 1.3, 2.1); G.viewOff = [0, y / 2 - 0.5]; } }   // long results push the music box up and back
   }
   /** Today's flight as a few lines to send: one square for every two bars, yellow where most of the houses were lit in time. */
   async brag(r, s, mm) {

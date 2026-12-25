@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Stage, U, toyMaterial } from './gfx.js';
+import { Stage, U, Builder, toyMaterial } from './gfx.js';
 import { SONGS, buildCustom, decodePlanet } from './songs.js';
 import { planetOfTheDay } from './daily.js';
 import { Planet, BIOME } from './planet.js';
@@ -90,7 +90,7 @@ G.today = (now) => {
   home(G.idx, planetOfTheDay(now));
 };
 export function startFlight(song, duo = G.duo) {
-  G.duo = !!duo; if (duo) P2 ??= pilot(1, new Sleigh(stage, { paint: PAL.emerald, coat: PAL.magenta, hat: PAL.sapphire, trail: '#7fe0b0' })); players = duo ? [P1, P2] : [P1]; if (!duo) P2?.sleigh.visible(false); G.players = players; ui.root.classList.toggle('duo', G.duo);
+  G.arm = 0; G.armTold = false; G.duo = !!duo; if (duo) P2 ??= pilot(1, new Sleigh(stage, { paint: PAL.emerald, coat: PAL.magenta, hat: PAL.sapphire, trail: '#7fe0b0' })); players = duo ? [P1, P2] : [P1]; if (!duo) P2?.sleigh.visible(false); G.players = players; ui.root.classList.toggle('duo', G.duo);
   sleigh.gild(G.whole()); G.mode = 'fly'; G.homeLit = false; G.paused = false; loadPlanet(song, false); tr.ghost = 1; tr.jump(-song.bar);
   for (const pl of players) { const s = pl.sleigh; s.visible(true); s.place(dirOf(duo ? 0.12 - 0.24 * pl.k : 0.02, -0.35), v1.set(1, 0, 0)); pl.camF.copy(s.f); pl.camH = undefined; pl.n = 0; pl.lost = 0; pl.target = null; pl.lightT.copy(s.f).addScaledVector(UPY, 0.75).normalize(); }
   G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.duo = G.duo; input.clear(); clearDraught(); guests.place(song); if (song.biome === 'stol') tr.guest = guests.count > 0; G.lat = song.biome === 'stol' ? 0.62 : 0.3; G.nextDraught = 14;
@@ -144,8 +144,8 @@ function land(h, jumped, pl) {
   snd('box', h.note.midi, 0.95); snd('glock', h.note.midi + 12, good ? 1 : 0.55); snd('bells', 0, 0.8);
   v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.8);
   fx.burst(v1, h.dir, h.tint, good ? 46 : 26, 9, 1.0, 1.2, { grav: 9 }); fx.burst(v1, h.dir, SNOW, 9, 4, 2.4, 1.3, { soft: 1, grav: 1 });
-  if (!jumped && (good || G.song.notes.length > 80)) spark(h, pl);
-  if (jumped) { /* a spark keeps the streak as it was */ } else if (good) { h.gold = true; G.inTime++; G.streak++; fx.burst(v1, h.dir, GOLD, 30, 15, 1.3, 1.1, { grav: 5 }); ui.pop(G.streak > 1 ? t('combo', { n: G.streak }) : t('intime'), true); } else G.streak = 0;
+  if (!jumped && (good || (G.duo && G.arm > 0.5) || G.song.notes.length > 80)) spark(h, pl);
+  if (jumped) { /* a spark keeps the streak as it was */ } else if (good) { h.gold = true; G.inTime++; G.streak++; fx.burst(v1, h.dir, GOLD, 30, 15, 1.3, 1.1, { grav: 5 }); ui.pop(G.streak > 1 ? t('combo', { n: G.streak }) : t('intime'), pl); } else G.streak = 0;
   const l = level(); if (l > G.lvl) { G.lvl = l; tr.level = l; if (l < 5) ui.toast(t('l' + l), l); snd('timp', 45, 0.5); G.planet.wave(h.dir, WAVE[l - 1]); G.chime(6, 0.6); }
   G.joyWant = (l / 5) * 0.55; ui.count(G.planet.litCount, G.planet.houses.length);
   if (G.planet.litCount === G.planet.houses.length) finale();
@@ -249,6 +249,17 @@ function nextGoal(s) {
   for (const h of G.planet.houses) { if (h.target > 0.5 || h.claimed || players.some((q) => q.sleigh !== s && q.goal === h)) continue; v1.copy(h.dir).sub(s.p); const d = v1.length() * G.planet.R - v1.dot(s.f) * G.planet.R * 0.5; if (d < bs) { bs = d; best = h; } }
   return best;
 }
+/** Two sleighs side by side: a string of coloured bulbs swings between them, and every gift sends a spark on. */
+let bulbs = null;
+const makeBulbs = () => { const mat = toyMaterial({ lit: 1 }), geo = [PAL.ruby, PAL.gold, PAL.emerald, PAL.sapphire, PAL.magenta].map((c) => new Builder().ball(0.3, c, { at: [0, -0.3, 0], scale: [0.85, 1.15, 0.85], glow: 1.5, seg: 8 }).cyl(0.13, 0.13, 0.2, PAL.gold, { at: [0, 0.06, 0], seg: 6, metal: 0.8 }).build()), wire = new Builder().cyl(0.05, 0.05, 1, '#1d5a3c', { seg: 5 }).build();
+  return Array.from({ length: 15 }, (_, i) => [geo[i % 5], wire].map((g) => { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; stage.scene.add(m); return m; })); };
+function armInArm(dt) {
+  const [a, b] = players.map((q) => q.sleigh), gap = a.pos.distanceTo(b.pos), was = G.arm > 0.5; G.arm = clamp((G.arm ?? 0) + (gap < (was ? 20 : 15) && a.f.dot(b.f) > 0.2 ? dt * 2.2 : -dt * 2.2), 0, 1);
+  if (!was && G.arm > 0.5) { G.chime(5, 0.7); if (!G.armTold) { G.armTold = true; ui.toast(t('arm')); } }
+  bulbs ??= makeBulbs(); const n = bulbs.length + 1, sag = clamp(5 - gap * 0.18, 0.8, 3.6), at = (u, o) => { o.copy(a.pos).lerp(b.pos, u); v4.copy(o).normalize(); return o.addScaledVector(v4, 1.6 - sag * 4 * u * (1 - u)); };
+  bulbs.forEach(([m, w], i) => { const u = (i + 1) / n, on = 1 - Math.abs(u - 0.5) * 2 < G.arm * 1.15 && G.arm > 0.05; m.visible = w.visible = on; if (!on) return; at(u, v1); at(u - 1 / n, v2); m.position.copy(v1); m.scale.setScalar(1 + 0.16 * Math.sin(G.time * 5 + i * 2)); m.quaternion.setFromUnitVectors(UPY, v4.copy(v1).normalize());
+    v3.copy(v1).sub(v2); w.position.copy(v1).lerp(v2, 0.5); w.scale.set(1, v3.length(), 1); w.quaternion.setFromUnitVectors(UPY, v3.normalize()); });
+}
 /** Nothing to light in reach for a while: golden dust curves off towards the nearest dark house. */
 function lostWay(pl, dt) {
   const s = pl.sleigh, R = G.planet.R; if (pl.target || G.auto) { pl.lost = 0; return; } pl.lost = (pl.lost ?? 0) + dt; if (pl.lost < 2.6) return;
@@ -290,7 +301,7 @@ export function frame(dt) {
     if (G.finT > (G.close ? 11 : 7.5) && !G.shown) { G.shown = true; G.close = false; ui.finale(G.song); ui.result(G.result, G.song); }
   } else { p.lanterns = null; for (const pl of players) pl.target = null; input.read(0); }
   if (G.mode !== 'finale') G.shown = false;
-  updateGifts(dt); fx.update(dt);
+  updateGifts(dt); fx.update(dt); if (G.duo && G.mode === 'fly') { if (!G.paused) armInArm(dt); } else bulbs?.forEach((q) => q.forEach((m) => { m.visible = false; }));
   U.uJoy.value = damp(U.uJoy.value, G.joyWant, 0.8, dt); G.aurora = damp(G.aurora, G.mode === 'compose' ? 0 : G.joyWant > 0.9 ? 1 : G.joyWant * 1.3, 0.7, dt);
   stage.mEnd.uniforms.flash.value *= Math.exp(-dt * 3);
   p.box.visible = G.orbit > 0.02; p.houseMat.uniforms.uBig.value = 1 + 0.75 * smooth(0.3, 1, G.orbit); p.groundMat.uniforms.uMoonAmt.value = lerp(0.5, 0.3, G.orbit);
