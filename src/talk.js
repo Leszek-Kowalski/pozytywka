@@ -5,6 +5,17 @@ import { clamp } from './util.js';
 /** In Poland they say that animals speak with human voices on Christmas Eve. These ones do. */
 const SAY = {
   first: [['Yes, we talk. Only at Christmas.', 'Tak, mówimy. Ale tylko w święta.']],
+  // the processions: who speaks (place in the line), then what they say
+  meadow: [
+    [1, 'Hey, a carol, a carol!', 'Hej, kolęda, kolęda!'], [0, 'Clack!', 'Kłap!'], [2, 'I am King Herod. On weekdays I bake bread.', 'Jestem król Herod. Na co dzień piekę chleb.'],
+    [3, 'My wings are borrowed.', 'Skrzydła mam pożyczone.'], [4, 'I am the nice devil.', 'Ja jestem ten miły diabeł.'], [0, 'It is hot in here. Clack!', 'Gorąco tu w środku. Kłap!'], [1, 'Next house, second verse!', 'Następny dom, druga zwrotka!'],
+  ],
+  szopka: [
+    [1, 'Follow the star. It has never been wrong.', 'Za gwiazdą. Jeszcze się nie pomyliła.'], [2, 'Has anyone seen Balthazar?', 'Czy ktoś widział Baltazara?'], [3, 'Snow! Nobody told the camels.', 'Śnieg! Wielbłądom nikt nie powiedział.'], [1, 'We brought gold. Do you have change?', 'Mamy złoto. Można rozmienić?'], [2, 'Are we there yet?', 'Daleko jeszcze?'],
+  ],
+  tatry: [
+    [1, 'Hey! Room for one more!', 'Hej! Jeszcze jeden się zmieści!'], [2, 'Hold on to your hat!', 'Trzymaj czapkę!'], [3, 'Faster, the horse knows the way!', 'Szybciej, koń zna drogę!'], [4, 'Who has the hot tea?', 'Kto ma gorącą herbatę?'], [1, 'Race you to the inn!', 'Kto pierwszy w karczmie!'],
+  ],
   hare: [
     ['Do you have a carrot in there?', 'Masz tam może marchewkę?'],
     ['I know the second verse!', 'A ja znam drugą zwrotkę!'],
@@ -38,17 +49,19 @@ export class Talk {
   hush() { if (this.who) { this.who = null; this.el.classList.remove('in'); } }
   /** Give one animal the floor: the bubble hangs over its head and a small voice chatters in the key of the carol. */
   say(c) {
-    const kind = this.G.planet.critters.kind, list = SAY[kind]; let line = SAY.first[0];
-    if (this.any) { this.said[kind] ??= list.map((_, i) => i).sort(() => Math.random() - 0.5); const q = this.said[kind], i = q.shift(); q.push(i); line = list[i]; } this.any = true;
+    const kind = c.kind ?? this.G.planet.critters.kind, list = SAY[kind]; let line = SAY.first[0];
+    if (c.kind) { this.turn ??= {}; const i = this.turn[kind] = ((this.turn[kind] ?? -1) + 1) % list.length; line = list[i].slice(1); c.m = c.line[list[i][0]]; c.heard = true; this.track(c); } else if (this.any) { this.said[kind] ??= list.map((_, i) => i).sort(() => Math.random() - 0.5); const q = this.said[kind], i = q.shift(); q.push(i); line = list[i]; } if (!c.kind) this.any = true;
     this.who = c; this.t = 0; this.side = 0; this.el.textContent = line[code() === 'pl' ? 1 : 0]; this.life = 2 + this.el.textContent.length * 0.055; this.w = this.el.offsetWidth; this.h = this.el.offsetHeight; this.wait = 17 + Math.random() * 9;
-    const notes = this.G.song.notes, n = Math.min(9, 3 + (this.el.textContent.length / 6) | 0); this.voice = Array.from({ length: n }, (_, i) => ({ at: 0.09 * i + Math.random() * 0.03, m: notes[(Math.random() * notes.length) | 0].midi + (kind === 'hare' ? 12 : 0) }));
+    const notes = this.G.song.notes, n = Math.min(9, 3 + (this.el.textContent.length / 6) | 0); this.voice = Array.from({ length: n }, (_, i) => ({ at: 0.09 * i + Math.random() * 0.03, m: notes[(Math.random() * notes.length) | 0].midi + (kind === 'hare' ? 12 : c.kind ? -12 : 0) }));
   }
+  track(c) { const e = c.m.matrix.elements; c.d.set(e[12], e[13], e[14]); c.h = c.d.length() - this.G.planet.R + 1.6; c.d.normalize(); }
   update(dt) {
-    const G = this.G, P = G.planet, all = P?.critters?.all ?? [];
-    if (this.who && (!all.includes(this.who) || G.concert || !(G.mode === 'fly' || G.mode === 'home'))) this.hush();
+    const G = this.G, P = G.planet, all = P?.critters?.all ?? [], show = P?.song.show ?? (P?.biome.feast ? 'meadow' : P?.song.biome);
+    if (P?.parade && SAY[show] && this.crowd?.line !== P.parade.all) this.crowd = { kind: show, line: P.parade.all, d: new THREE.Vector3(), m: P.parade.all[1], P }; if (this.who?.kind) this.track(this.who);
+    if (this.who && (!(this.who.kind ? this.who.P === P : all.includes(this.who)) || G.concert || !(G.mode === 'fly' || G.mode === 'home'))) this.hush();
     if (G.mode === 'fly' && !G.duo && !G.paused) {
-      this.wait -= dt; if (!this.who && this.wait < 0 && !document.querySelector('#toast')?.getAnimations().some((a) => a.playState === 'running')) {
-        const s = G.players[0].sleigh; let best = null, bd = 44; for (const c of all) { f.copy(c.d).sub(s.p); const d = f.length() * P.R; if (d > 19 && d < bd && f.dot(s.f) * P.R > d * 0.78) { bd = d; best = c; } } if (best) this.say(best);
+      this.wait -= dt; const news = this.crowd?.P === P && !this.crowd.heard; if (!this.who && this.wait < (news ? 13 : 0) && !document.querySelector('#toast')?.getAnimations().some((a) => a.playState === 'running')) {
+        const s = G.players[0].sleigh; let best = null, bd = 44; const who = this.crowd?.P === P ? [...all, this.crowd] : all; if (who.length > all.length) { this.crowd.m = this.crowd.line[1]; this.track(this.crowd); } for (const c of this.wait < 0 ? who : [this.crowd]) { f.copy(c.d).sub(s.p); const d = f.length() * P.R; if (d > 19 && d < bd && f.dot(s.f) * P.R > d * 0.78) { bd = d; best = c; } } if (best) this.say(best);
       }
     }
     const c = this.who; if (!c) return; if (!G.paused) this.t += dt;
