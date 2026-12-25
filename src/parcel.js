@@ -27,10 +27,11 @@ void main(){
   vec3 n = normalize(vN), V = normalize(cameraPosition-vW); bool back = dot(n,V) < 0.; if (back) n = -n; float l = dot(n,uLight), k = smoothstep(-.25,.95,l); vec3 c;
   if (vK < .5) {
     vec3 d = normalize(vD); float lat = asin(clamp(d.y,-1.,1.))/3.14159+.5, row = floor(lat*7.), v = fract(lat*7.), m = max(3., floor(14.*cos(((row+.5)/7.-.5)*3.14159)+.5)), u = atan(d.x,d.z)/6.28318*m + .5*mod(row,2.);
-    vec4 a = textureLod(uArt, vec2(fract(u), v), 0.); c = mix(mix(uB,uA,.5+.5*sin(lat*88.)), a.rgb, a.a); if (back) c = vec3(.86,.78,.62);
+    vec4 a = textureLod(uArt, vec2(fract(u), v), 0.); c = mix(mix(uB,uA,.5+.5*sin(lat*88.)), a.rgb, a.a); if (back) c = vec3(.66,.52,.34);
   } else { c = mix(vec3(.86,.36,.03), vec3(1.,.60,.10), .5+.5*cos(vU*18.85)); }
   vec3 lit = uMoon*1.25+vec3(.22,.16,.06), col = c*mix(uShade*1.6+uSky*.35, lit, k); if (vK > .5) col = c*mix(vec3(.42,.36,.40), vec3(1.02,.86,.8), k);
   col += (vK < .5 ? .05 : .5)*pow(max(0.,dot(n,normalize(uLight+V))),vK < .5 ? 12. : 40.)*vec3(1.,.85,.5);
+  float pk = max(col.r,max(col.g,col.b)), top = vK < .5 ? .62 : .85; if (pk > top) col *= (top+.3*(1.-exp(-(pk-top)/.3)))/pk;   // paper, not a light bulb
   gl_FragColor = vec4(col, 1.);
 }`;
 
@@ -66,12 +67,16 @@ export class Parcel {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(Q, 4));
     const c = document.createElement('canvas'); c.width = c.height = 256; medallion(c.getContext('2d'), 128, 128, 92, seed, s.biome); this.art = new THREE.CanvasTexture(c); this.art.colorSpace = THREE.SRGBColorSpace; this.art.generateMipmaps = false; this.art.minFilter = THREE.LinearFilter;
-    const m = new THREE.ShaderMaterial({ uniforms: { ...U, uT: { value: 0 }, uR: { value: Math.max(planet.R + 11.5, (planet.group.children[0].geometry?.boundingSphere?.radius ?? 0) + 1) }, uPull: { value: new THREE.Vector3(0, 0, 1) }, uArt: { value: this.art }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) } }, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide });
+    const m = new THREE.ShaderMaterial({ uniforms: { ...U, uT: { value: 0 }, uR: { value: planet.R + 11.5 }, uPull: { value: new THREE.Vector3(0, 0, 1) }, uArt: { value: this.art }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) } }, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.stage.scene.add(this.mesh); this.stage.noShadow.push(this.mesh); this.on = true; this.going = false; this.arch(false);
+    // mountains higher than the paper are pressed in with the rest of the planet, which springs back when it is opened
+    let top = 0; const v = new THREE.Vector3(); for (let i = 0; i < 4000; i++) { const y = 1 - (2 * (i + 0.5)) / 4000, r = Math.sqrt(1 - y * y), f = i * 2.399963; top = Math.max(top, planet.height(v.set(Math.cos(f) * r, y, Math.sin(f) * r))); }
+    this.tight = Math.min(1, (planet.R + 9.5) / (planet.R + top + 4)); this.kept = planet.group.children.filter((o) => o !== planet.comb && o !== planet.key && o !== planet.hub).map((o) => [o, o.scale.clone(), o.position.clone()]); this.press(this.tight);
   }
+  press(k) { for (const [o, s, p] of this.kept) { o.scale.copy(s).multiplyScalar(k); o.position.copy(p).multiplyScalar(k); } }
   /** The comb would stick through the paper, so it waits outside the picture. */
   arch(v) { for (const o of this.planet.comb.children) if (o !== this.planet.box) o.visible = v; }
   open(from, film) { if (!this.on || this.going) return; if (!film && matchMedia('(prefers-reduced-motion: reduce)').matches) return this.off(); this.going = true; this.mesh.material.uniforms.uPull.value.copy(from).normalize(); this.mesh.material.uniforms.uT.value = 0.001; }
-  update(dt, here = true) { if (this.on && !here) return this.off(); if (!this.going) return; const u = this.mesh.material.uniforms.uT; u.value += dt; if (u.value > 0.3) this.arch(true); if (u.value > 3) this.off(); }
-  off() { if (!this.on) return; this.on = this.going = false; this.arch(true); this.stage.scene.remove(this.mesh); this.stage.noShadow = this.stage.noShadow.filter((o) => o !== this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.art.dispose(); this.mesh = null; }
+  update(dt, here = true) { if (this.on && !here) return this.off(); if (!this.going) return; const u = this.mesh.material.uniforms.uT; u.value += dt; if (u.value > 0.3) this.arch(true); const e = Math.min(1, u.value / 0.8) - 1; this.press(this.tight + (1 - this.tight) * (1 + 2.4 * e * e * e + 1.4 * e * e)); if (u.value > 3) this.off(); }
+  off() { if (!this.on) return; this.on = this.going = false; this.press(1); this.kept = []; this.arch(true); this.stage.scene.remove(this.mesh); this.stage.noShadow = this.stage.noShadow.filter((o) => o !== this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.art.dispose(); this.mesh = null; }
 }
