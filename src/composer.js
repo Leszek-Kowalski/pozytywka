@@ -28,6 +28,7 @@ export class Composer {
     canvas.addEventListener('pointerup', (e) => { if (G.mode === 'compose' && d && d.id === e.pointerId && d.m <= 9) { const c = this.pick(e); if (c) { G.sound(); this.toggle(c); } } d = null; });
     canvas.addEventListener('pointercancel', () => (d = null));
     addEventListener('keydown', (e) => {
+      if (this.arrows(e)) return e.preventDefault();
       if (G.mode !== 'compose' || e.repeat || e.target.matches('input,textarea') || e.metaKey && e.code !== 'KeyZ' || e.ctrlKey && e.code !== 'KeyZ') return;
       if (e.code === 'KeyZ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); return this.undo(); } const i = ROWKEYS.indexOf(e.code); if (i >= 0) this.live(i);
     });
@@ -64,6 +65,15 @@ export class Composer {
     const cs = this.s.cells, i = cs.findIndex((q) => q[0] === c && q[1] === st); this.mark();
     if (i >= 0) { cs.splice(i, 1); this.puff([c, st]); this.sound('whoosh', 0, 0.5); } else { if (cs.length >= 240) return this.say(t('full')); cs.push([c, st]); this.sound('box', stepToMidi(st, this.s.mood), 0.8); this.puff([c, st], true); }
     this.refresh();
+  }
+  /** Arrow keys walk a cursor over the grid; Enter or space builds a house there or takes it away. */
+  arrows(e) {
+    const G = this.G, step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.code], sh = $('#c-sheet'); if (G.mode !== 'compose' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input,textarea') || (sh && !sh.classList.contains('off'))) return false;
+    if (!step) { if (!this.cur || !this.hover || e.repeat || !['Enter', 'Space'].includes(e.code) || document.activeElement !== document.body) return false; G.sound(); this.toggle(this.cur); return true; }
+    document.activeElement?.blur?.(); if (!this.hint) { this.hint = true; this.say(t('cKeys')); }
+    const near = Math.round(((G.lonFree ?? G.lonCam) / TAU) * this.cols), at = this.cur && this.hover ? this.cur : [mod(near, this.cols), 5]; this.cur = [mod(at[0] + step[0], this.cols), clamp(at[1] + step[1], MIN, MAX)]; this.hover = { dir: this.dir(this.cur) };
+    G.sound(); if (step[1]) this.sound('box', stepToMidi(this.cur[1], this.s.mood), 0.35);
+    G.follow = false; const lon = (this.cur[0] / this.cols) * TAU, now = G.lonFree ?? G.lonCam, d = mod(lon - now + Math.PI, TAU) - Math.PI; if (Math.abs(d) > 0.45) G.lonFree = now + d - Math.sign(d) * 0.45; return true;
   }
   /** played on the comb, the letter keys or a MIDI keyboard: plant where the comb is now */
   live(st) {
