@@ -134,7 +134,8 @@ export class Orchestra {
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 2; comp.attack.value = 0.008; comp.release.value = 0.18; comp.knee.value = 12;
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; lim.knee.value = 0;
     const post = ctx.createGain(); post.gain.value = 0.55;   // browsers add make-up gain after a compressor
-    master.connect(comp).connect(post).connect(lim).connect(ctx.destination);
+    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 2800; air.gain.value = 4.5;   // the glitter of the comb
+    master.connect(air).connect(comp).connect(post).connect(lim).connect(ctx.destination);
     this.music = ctx.createGain(); this.music.gain.value = 1.15; this.music.connect(master); this.fx = ctx.createGain(); this.fx.connect(master);
     const rv = ctx.createConvolver(), n = Math.floor(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, n, ctx.sampleRate), r = rng(3);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += (r() * 2 - 1 - l) * (0.75 - 0.6 * t); d[i] = l * Math.exp(-t * 5.2) * Math.min(1, i / 300); } }
