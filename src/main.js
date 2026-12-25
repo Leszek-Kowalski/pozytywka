@@ -87,7 +87,7 @@ function finale() {
   if (!G.song.custom && (!old || (!G.duo && (stars > old.stars || (stars === old.stars && res.time < old.time))))) { G.best[G.song.id] = res; store.set('best', G.best); }
   G.result = res; G.close = G.song.biome === 'stol' && guests.count > 0; ui.finale(G.song);   // the table is worth a closer look
 }
-const parOf = (s) => Math.round(40 + s.notes.length * (s.notes.length > 80 ? 0.8 : 1.35));
+const parOf = (s) => Math.round(36 + s.notes.length * (s.notes.length > 80 ? 0.72 : 1.15));
 function setPaused(p) { if (G.mode !== 'fly') return; G.paused = p; input.enabled = !p; tr.setRate(p ? 0.0001 : 1); ui.pause(p); }
 input.onPause = () => { if (G.mode === 'fly') setPaused(!G.paused); else if (G.mode === 'compose') G.composer.escape(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'fly' && !G.paused) setPaused(true); tr.orch?.ctx.suspend(); } else if (!G.muted) tr.orch?.ctx.resume(); });
