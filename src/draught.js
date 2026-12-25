@@ -21,7 +21,7 @@ export class Draught {
   hide() { this.on = false; this.flee = 0; this.mesh.visible = false; this.trail.mesh.visible = false; }
   spawn() {
     const G = this.G, lit = G.planet.houses.filter((h) => h.target > 0.5 && !h.gold); if (lit.length < 4) return;
-    this.on = true; this.flee = 0; this.blow = 0; this.victim = null; dirOf(0.75 * (Math.random() < 0.5 ? -1 : 1), Math.random() * TAU, this.p); this.f.set(0.3, -this.p.y, 0.2).normalize(); this.mesh.visible = this.trail.mesh.visible = true; this.trail.reset(); this.scale = 0.01;
+    this.on = true; this.flee = 0; this.blow = 0; this.victim = null; for (let i = 0; i < 12; i++) { dirOf(0.75 * (Math.random() < 0.5 ? -1 : 1), Math.random() * TAU, this.p); if (this.p.distanceTo(G.nearest(this.p).p) * G.planet.R > 45) break; } this.f.set(0.3, -this.p.y, 0.2).normalize(); this.mesh.visible = this.trail.mesh.visible = true; this.trail.reset(); this.scale = 0.01;
     if (!G.store.get('draught', 0)) G.store.set('draught', 1); G.ui.toast(t('draught'), 'd'); G.tr.orch?.play('whoosh', 0, G.tr.orch.ctx.currentTime, 1.4, 1, -12);
   }
   /** Called when the player throws: returns true if the draught was close enough to be scared off. */

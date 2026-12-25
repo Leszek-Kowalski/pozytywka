@@ -218,8 +218,10 @@ export class Planet {
     };
     this.trees = spots; const half = b.round ? spots.filter((_, i) => i % 3) : [];
     const pines = b.round ? spots.filter((_, i) => !(i % 3)) : spots;
-    this.treeSets = [[put(b.sweet ? M.lolly('#ff6f91', '#fff1f0') : M.pine(...b.trees[0]), pines), pines]];
-    if (half.length) this.treeSets.push([put(M.roundTree(b.trees[0][1]), half), half]);
+    // planted in patches, so that whatever is behind the horizon or behind the camera need not be drawn
+    const N = 20, hubs = Array.from({ length: N }, (_, i) => { const y = 1 - (2 * i + 1) / N, a = i * 2.39996; return new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y)); });
+    const plant = (geo, all) => { const beds = hubs.map(() => []); for (const t of all) { let k = 0; hubs.forEach((h, i) => { if (h.dot(t.dir) > hubs[k].dot(t.dir)) k = i; }); beds[k].push(t); } beds.forEach((list, i) => { if (!list.length) return; const m = put(geo.clone(), list); m.hub = hubs[i]; m.reach = Math.max(...list.map((t) => hubs[i].angleTo(t.dir))); this.treeSets.push([m, list]); }); geo.dispose(); };
+    this.treeSets = []; plant(b.sweet ? M.lolly('#ff6f91', '#fff1f0') : M.pine(...b.trees[0]), pines); if (half.length) plant(M.roundTree(b.trees[0][1]), half);
     if (this.edit) this.clearTrees(); else for (const t of spots) t.near = this.houses.filter((h) => h.dir.distanceTo(t.dir) * R < 15);
     // dancers: snowmen or sheep, who hop when the comb passes over them
     const free = (n, u, latMax) => { const out = []; for (let i = 0; i < 4000 && out.length < n; i++) { const la = (r() * 2 - 1) * latMax; dirOf(la, r() * TAU, d); if (near(d, u) || out.some((o) => o.dir.distanceTo(d) * R < 5)) continue; out.push({ dir: d.clone(), s: 0.85 + r() * 0.3, yaw: r() * TAU, seed: r(), hop: 0, lon: 0 }); out.at(-1).lon = lonOf(d); } return out; };
@@ -309,6 +311,11 @@ export class Planet {
   pluckTine(step) { this.vibe[clamp(step + 1, 0, 14)] = 1; }
   get litCount() { return this.houses.reduce((a, h) => a + (h.target > 0.5 ? 1 : 0), 0); }
 
+  /** Leave out the patches of trees that this camera cannot see. From space (near = false) all of them stay. */
+  cull(cam, near) {
+    if (this.edit) return; const c = cam.length(), far = Math.acos(Math.min(1, this.R / c)) + Math.acos(this.R / (this.R + 8 + this.biome.peaks));
+    for (const [m] of this.treeSets) { if (!m.boundingSphere) { m.computeBoundingSphere(); m.boundingSphere.radius += 3; m.frustumCulled = true; } m.visible = !near || m.hub.angleTo(cam) < far + m.reach; }
+  }
   update(dt, time, lonComb, targets) {
     const m4 = this._m4 ??= new THREE.Matrix4(), v = this._v ??= new THREE.Vector3();
     this.comb.rotation.y = lonComb; U.uCombDir.value.set(Math.sin(lonComb), 0, Math.cos(lonComb));

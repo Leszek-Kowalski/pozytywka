@@ -317,8 +317,8 @@ export function piernikMan() {
 }
 export function lolly(c1, c2) {
   const b = new Builder();
-  b.cyl(0.09, 0.09, 1.9, '#fff7ee', { at: [0, 0.9, 0], seg: 6 }).ball(0.85, c1, { at: [0, 2.35, 0], scale: [1, 1, 0.45], seg: 14 });
-  for (const z of [-1, 1]) for (const r of [0.2, 0.45, 0.68]) b.torus(r, 0.06, c2, { at: [0, 2.35, z * 0.4 * Math.sqrt(1 - (r / 0.95) ** 2)], seg: 16, ts: 5 });
+  b.cyl(0.09, 0.09, 1.9, '#fff7ee', { at: [0, 0.9, 0], seg: 6 }).ball(0.85, c1, { at: [0, 2.35, 0], scale: [1, 1, 0.45], seg: 12 });
+  for (const z of [-1, 1]) for (const r of [0.2, 0.45, 0.68]) b.torus(r, 0.06, c2, { at: [0, 2.35, z * 0.4 * Math.sqrt(1 - (r / 0.95) ** 2)], seg: r < 0.3 ? 8 : 12, ts: 3 });
   for (let j = 0; j < 5; j++) { const a = j * 1.26; b.box(0.15, 0.15, 0.15, [P.gold, P.sky][j % 2], { at: [Math.sin(a) * 0.86, 2.35 + Math.cos(a) * 0.86, 0], rot: [0.5, a, 0], glow: 2 }); }
   return b.build();
 }

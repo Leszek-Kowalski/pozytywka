@@ -331,7 +331,7 @@ function look(pl, dtOrb, dt, lonComb, w, h) {
   // leave room for the words next to the planet
   const off = G.viewOff ?? [0, 0]; G.vo = [damp(G.vo?.[0] ?? off[0], off[0] * k, 5, dt), damp(G.vo?.[1] ?? off[1], off[1] * k, 5, dt)];
   cam.setViewOffset(w, h, -G.vo[0] * w, -G.vo[1] * h, w, h);
-  cam.updateMatrixWorld();
+  cam.updateMatrixWorld(); if (!G.noCull) p.cull(cam.position, k === 0);
 
   // moonlight: carried along with the sleigh so that shadows never spin when you turn
   if (k < 0.999) pl.lightT.addScaledVector(sleigh.p, -pl.lightT.dot(sleigh.p)).normalize();
