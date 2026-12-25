@@ -23,6 +23,7 @@ const P1 = pilot(0, sleigh); let P2 = null, players = [P1];
 const GOLD = new THREE.Color('#ffc65a'), SNOW = new THREE.Color('#cfdcff');
 const REACH = 10.5, LEVELS = [0.12, 0.32, 0.55, 0.78, 0.9999];
 
+const SHELL = ['#ff3b4e', '#2fd08a', '#4f7dff', '#ffb02e', '#ff5fc0', '#35d5e6'].map((c) => new THREE.Color(c));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('poz.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('poz.' + k, JSON.stringify(v)); } catch { /* ignore */ } } };
 
@@ -47,7 +48,7 @@ function puffs() {
   const p = G.planet; if (!p || G.mode !== 'fly' || !['pines', 'meadow', 'alps', 'tatry', 'piernik', 'blizzard'].includes(p.song.biome)) return; let n = 0;
   for (const h of p.houses) { if (h.target < 0.5 || n > 5) continue; if (!players.some((q) => q.sleigh.p.distanceTo(h.dir) * p.R < 34)) continue; n++; const r = h.r + h.top + 0.3; fx.emit(h.dir.x * r, h.dir.y * r, h.dir.z * r, h.dir.x * 1.8 + Math.random() - 0.5, h.dir.y * 1.8 + Math.random() - 0.5, h.dir.z * 1.8 + Math.random() - 0.5, SNOW, 3.4, 2.6, { soft: 1 }); }
 }
-tr.onBeat = () => { puffs(); const T = G.planet?.train; if (T?.smoke) for (let i = 0; i < 3; i++) fx.emit(T.smoke.x, T.smoke.y, T.smoke.z, T.up.x * 2.4 + Math.random() - 0.5, T.up.y * 2.4 + Math.random() - 0.5, T.up.z * 2.4 + Math.random() - 0.5, SNOW, 2.2, 2, { soft: 1 }); };
+tr.onBeat = () => { puffs(); if (G.mode === 'finale' && G.finT < 40 && (!calm.matches || Math.random() < 0.25)) G.boom = Math.min(3, (G.boom ?? 0) + (Math.random() < 0.3 ? 2 : 1)); /* fireworks keep time */ const T = G.planet?.train; if (T?.smoke) for (let i = 0; i < 3; i++) fx.emit(T.smoke.x, T.smoke.y, T.smoke.z, T.up.x * 2.4 + Math.random() - 0.5, T.up.y * 2.4 + Math.random() - 0.5, T.up.z * 2.4 + Math.random() - 0.5, SNOW, 2.2, 2, { soft: 1 }); };
 tr.onNote = (n, lit) => {
   const p = G.planet, h = G.mode === 'compose' ? p.houses.find((q) => q.note === n) : p.houses[n.i]; if (!h) return;
   if (G.concert && G.mode === 'home') h.target = 1;
@@ -227,9 +228,9 @@ export function frame(dt) {
     draught.update(dt, G.time); guests.update(dt, G.time); ui.hud(G);
     p.lanterns = players.map((q) => q.sleigh.lantern);
   } else if (G.mode === 'finale') {
-    G.finT += dt; for (const pl of players) { pl.sleigh.update(dt, G.time, p, pl.k ? -0.1 : 0.12, 0, false, G.cruise * 0.7); pl.target = null; } p.lanterns = players.map((q) => q.sleigh.lantern); guests.update(dt, G.time);
-    if (Math.random() < dt * 2.6 && G.finT < 40) { dirOf((Math.random() - 0.3) * 1.2, G.lonCam + (Math.random() - 0.5) * 1.9, v1); v2.copy(v1).multiplyScalar(p.R + 26 + Math.random() * 14); const c = p.houses[Math.floor(Math.random() * p.houses.length)].tint; fx.burst(v2, v1, c, 60, 17, 5.5, 1.9, { grav: 7, drag: 1.1 }); snd('brush', 0, 0.35, -9); }
-    if (G.finT > (G.close ? 11 : 5) && !G.shown) { G.shown = true; G.close = false; ui.finale(G.song); ui.result(G.result, G.song); }
+    G.finT += dt; for (const pl of players) { pl.sleigh.honour = G.finT > 0.8; pl.sleigh.update(dt, G.time, p, ringSteer(pl.sleigh, pl.k ? 0.02 : 0.38), 0, false, G.finT > 0.8 ? p.R * 1.35 : G.cruise * 0.7); pl.target = null; } p.lanterns = players.map((q) => q.sleigh.lantern); guests.update(dt, G.time);
+    if (G.boom) { G.boom--; dirOf((Math.random() - 0.2) * 1.3, G.lonCam + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8), v1); v2.copy(v1).multiplyScalar(p.R + 30 + Math.random() * 34); fx.shell(v2, v1, SHELL[Math.floor(Math.random() * SHELL.length)], GOLD, 24 + Math.random() * 16); snd('brush', 0, 0.35, -9); }
+    if (G.finT > (G.close ? 11 : 7.5) && !G.shown) { G.shown = true; G.close = false; ui.finale(G.song); ui.result(G.result, G.song); }
   } else { p.lanterns = null; for (const pl of players) pl.target = null; input.read(0); }
   if (G.mode !== 'finale') G.shown = false;
   updateGifts(dt); fx.update(dt);
@@ -244,6 +245,8 @@ export function frame(dt) {
   if (tr.orch) tr.orch.setWind(G.mode === 'fly' && !G.paused ? 0.35 + sleigh.boost * 0.6 + (p.biome.storm ? 0.25 : 0) : 0.12, 0.2 + sleigh.boost * 0.7);
   const eyes = G.mode === 'fly' ? players : [P1]; stage.render(G.time, eyes.map((pl, i) => (w, h) => look(pl, i ? 0 : dt, dt, lonComb, w, h)));
 }
+/** Steer on to a level ring round the planet at height y (sine of the latitude). */
+function ringSteer(s, y) { const want = clamp((y - s.p.y) * 1.6, -0.6, 0.6), east = Math.sign(s.f.x * s.p.z - s.f.z * s.p.x) || 1; return clamp((s.f.y - want) * 2.4 * east + 0.25 * y * east, -1, 1); }
 /** Put the camera, the moon, the fog and the snowfall where one player needs them. */
 function look(pl, dtOrb, dt, lonComb, w, h) {
   const p = G.planet, sleigh = pl.sleigh; p.aim(G.mode === 'compose' ? G.composer.hover : pl.target);

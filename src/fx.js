@@ -23,6 +23,10 @@ export class Particles {
   burst(pos, up, col, n, speed, size = 0.9, life = 1.1, opt) {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, z = Math.random() * 2 - 1, s = Math.sqrt(1 - z * z), k = speed * (0.4 + Math.random() * 0.7); this.emit(pos.x, pos.y, pos.z, Math.cos(a) * s * k + up.x * speed * 0.5, z * k + up.y * speed * 0.5, Math.sin(a) * s * k + up.z * speed * 0.5, col, size * (0.5 + Math.random()), life * (0.6 + Math.random() * 0.7), opt); }
   }
+  /** A firework: an even ball of sparks that opens fast, hangs and falls, with a few gold ones in the heart. */
+  shell(pos, up, col, heart, r) {
+    for (let i = 0; i < 84; i++) { const z = 1 - (2 * (i + 0.5)) / 84, a = i * 2.39996, s = Math.sqrt(1 - z * z), core = i % 6 === 0, k = r * (core ? 0.9 : 2) * (0.93 + Math.random() * 0.14), dx = Math.cos(a) * s, dy = z, dz = Math.sin(a) * s, o = r * 0.16; this.emit(pos.x + dx * o, pos.y + dy * o, pos.z + dz * o, dx * k + up.x * 2, dy * k + up.y * 2, dz * k + up.z * 2, core ? heart : col, core ? 5.6 : 4.6, 1.8 + Math.random() * 0.9, { grav: 7, drag: 1.9 }); }
+  }
   scale() { this.mat.uniforms.uPx.value = (this.stage.vh ?? this.stage.H) / Math.tan((this.stage.camera.fov * Math.PI) / 360) / 2; }
   update(dt) {
     for (let i = 0; i < this.n; i++) {

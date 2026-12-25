@@ -25,7 +25,7 @@ export class Sleigh {
     this.p = new THREE.Vector3(0, 0, 1); this.f = new THREE.Vector3(1, 0, 0); this.side = new THREE.Vector3();
     this.speed = 0; this.yaw = 0; this.bank = 0; this.alt = 6; this.boost = 0; this.hop = 0; this.pos = new THREE.Vector3(); this.prow = new THREE.Vector3();
   }
-  place(dir, fwd) { this.p.copy(dir).normalize(); this.f.copy(fwd).addScaledVector(this.p, -this.p.dot(fwd)).normalize(); this.speed = 0; this.yaw = this.bank = 0; this.alt = 14; this.trails.forEach((t) => t.reset()); }
+  place(dir, fwd) { this.p.copy(dir).normalize(); this.f.copy(fwd).addScaledVector(this.p, -this.p.dot(fwd)).normalize(); this.speed = 0; this.yaw = this.bank = 0; this.alt = 14; this.honour = false; this.lap = 0; this.trails.forEach((t) => t.reset()); }
   /** The golden sleigh, for whoever has found everything there is to find. */
   gild(on) { if (!!this.gilt === on) return; this.gilt = on; this.hull.geometry.dispose(); this.hull.geometry = on ? M.sleigh('#f2b632', 0.75) : M.sleigh(this.paint); this.trails.forEach((t) => t.mat.uniforms.c.value.set(on ? '#fff0b0' : this.trail)); }
   visible(v) { this.root.visible = v; this.trails.forEach((t) => (t.mesh.visible = v)); }
@@ -43,7 +43,8 @@ export class Sleigh {
     // look a little ahead so the sleigh rises before a mountain, not inside it
     v2.copy(this.p).addScaledVector(this.f, 9 / planet.R).normalize();
     const h = Math.max(planet.height(this.p), planet.height(v2), 0);
-    this.alt = damp(this.alt, h + 6.2 + Math.sin(time * 1.7) * 0.25, 2.6, dt);
+    const lap = (this.lap = damp(this.lap ?? 0, this.honour ? 1 : 0, 1.4, dt)); this.root.scale.setScalar(1 + lap * 2.4);   // a lap of honour, big enough to be seen from space
+    this.alt = damp(this.alt, h + 6.2 + lap * 13 + Math.sin(time * 1.7) * 0.25, 2.6, dt);
     this.bank = damp(this.bank, this.yaw, 5, dt);
     this.pos.copy(this.p).multiplyScalar(planet.R + this.alt);
     m.makeBasis(v1.copy(this.side).negate(), this.p, this.f); this.root.position.copy(this.pos); this.root.quaternion.setFromRotationMatrix(m);
@@ -55,7 +56,7 @@ export class Sleigh {
       d.legs.forEach((l, i) => (l.rotation.x = (i % 2 ? -1 : 1) * 0.25 + Math.sin(g + (i % 2 ? 0.4 : Math.PI + 0.2) + (i > 1 ? 0.35 : 0)) * 0.75));
     }
     this.root.updateMatrixWorld(true);
-    this.trails.forEach((t, i) => { v1.set(i ? 0.72 : -0.72, 0.1, -1.8).applyMatrix4(this.tilt.matrixWorld); t.push(v1, this.side); t.mat.uniforms.a.value = 0.45 + this.boost * 1.6; t.w = 0.1 + this.boost * 0.12; });
+    this.trails.forEach((t, i) => { v1.set(i ? 0.72 : -0.72, 0.1, -1.8).applyMatrix4(this.tilt.matrixWorld); t.push(v1, this.side); t.mat.uniforms.a.value = 0.45 + this.boost * 1.6; t.w = 0.1 + this.boost * 0.12 + lap * 1.1; });
     this.lantern = { lon: lonOf(this.p), lat: latOf(this.p) };
   }
 }
