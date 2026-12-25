@@ -56,4 +56,3 @@ try { const s = localStorage.getItem('poz.lang'); lang = s ? +s : (navigator.lan
 export const setLang = (l) => { lang = l; document.documentElement.lang = l ? 'pl' : 'en'; try { localStorage.setItem('poz.lang', l); } catch { /* ignore */ } };
 export const code = () => (lang ? 'pl' : 'en');
 export const t = (k, v = {}) => (T[k]?.[lang] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
-export const extend = (o) => Object.assign(T, o);

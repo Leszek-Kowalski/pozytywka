@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { toyMaterial, Builder } from './gfx.js';
 import * as M from './models.js';
 import { Ribbon } from './fx.js';
-import { clamp, damp, lonOf, latOf } from './util.js';
+import { damp, lonOf, latOf } from './util.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion();
 

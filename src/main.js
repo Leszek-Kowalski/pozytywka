@@ -13,7 +13,7 @@ import { UI } from './ui.js';
 import { t, code } from './i18n.js';
 import { Composer } from './composer.js';
 import { Guests } from './guests.js';
-import { TAU, clamp, lerp, damp, smooth, mod, dirOf, lonOf, latOf } from './util.js';
+import { TAU, clamp, lerp, damp, smooth, mod, dirOf, latOf } from './util.js';
 
 const canvas = document.getElementById('c');
 const stage = new Stage(canvas), sky = new Sky(stage), fx = new Particles(stage), sleigh = new Sleigh(stage), input = new Input(canvas), tr = new Transport();
@@ -100,7 +100,7 @@ export function startFlight(song, duo = G.duo) {
   ui.flight(song);
 }
 function finale() {
-  G.mode = 'finale'; input.enabled = false; G.orbitWant = 1; if (G.duo) { G.orbit = 1; ui.root.classList.remove('duo'); } G.joyWant = 1; tr.level = 5; G.finT = 0; clearDraught(); stage.mEnd.uniforms.flash.value = calm.matches ? 0 : 0.25;
+  if (G.paused) G.setPaused(false); G.mode = 'finale'; input.enabled = false; G.orbitWant = 1; if (G.duo) { G.orbit = 1; ui.root.classList.remove('duo'); } G.joyWant = 1; tr.level = 5; G.finT = 0; clearDraught(); stage.mEnd.uniforms.flash.value = calm.matches ? 0 : 0.25;
   const n = G.planet.houses.length, par = parOf(G.song), stars = 1 + (G.elapsed < par ? 1 : 0) + (G.inTime >= n * 0.2 ? 1 : 0);
   const old = G.best[G.song.id]; const res = { stars, time: Math.round(G.elapsed), inTime: G.inTime, n, par, each: G.duo ? players.map((p) => p.n) : null };
   if (G.song.daily) { G.days = { [G.song.daily]: Math.max(stars, G.days[G.song.daily] ?? 0) }; store.set('days', G.days); }
@@ -214,7 +214,7 @@ function flyPose(dt, pl, a) {
 function orbitPose(dt, lonComb, a) {
   const R = G.planet.R;
   const follow = lonComb - (a > 1 ? 0.62 : 0.35) + (G.lonOff ?? 0);
-  if (G.lonCam === undefined) G.lonCam = follow;
+  if (!Number.isFinite(G.lonCam)) G.lonCam = follow;   // also after a drag in the very moment the planet changes
   let d = mod(follow - G.lonCam + Math.PI, TAU) - Math.PI; const k = G.mode === 'home' || G.mode === 'compose' ? 6 : 0.9; G.lonCam += d * (1 - Math.exp(-k * dt)) * (G.drag ? 0 : 1);
   if (G.mode === 'compose' && !G.follow) { G.lonCam = G.lonFree ??= follow; } else if (G.mode === 'compose') G.lonFree = G.lonCam;
   const lat = G.lat, half = Math.tan((stage.camera.fov * Math.PI) / 360), fit = Math.min(1, a * (a > 1 ? 1 : 1.0));
@@ -301,7 +301,7 @@ export function frame(dt) {
     if (G.finT > (G.close ? 11 : 7.5) && !G.shown) { G.shown = true; G.close = false; ui.finale(G.song); ui.result(G.result, G.song); }
   } else { p.lanterns = null; for (const pl of players) pl.target = null; input.read(0); }
   if (G.mode !== 'finale') G.shown = false;
-  updateGifts(dt); fx.update(dt); if (G.duo && G.mode === 'fly') { if (!G.paused) armInArm(dt); } else bulbs?.forEach((q) => q.forEach((m) => { m.visible = false; }));
+  if (!G.paused) updateGifts(dt); fx.update(dt); if (G.duo && G.mode === 'fly') { if (!G.paused) armInArm(dt); } else bulbs?.forEach((q) => q.forEach((m) => { m.visible = false; }));
   U.uJoy.value = damp(U.uJoy.value, G.joyWant, 0.8, dt); G.aurora = damp(G.aurora, G.mode === 'compose' ? 0 : G.joyWant > 0.9 ? 1 : G.joyWant * 1.3, 0.7, dt);
   stage.mEnd.uniforms.flash.value *= Math.exp(-dt * 3);
   p.box.visible = G.orbit > 0.02; p.houseMat.uniforms.uBig.value = 1 + 0.75 * smooth(0.3, 1, G.orbit); p.groundMat.uniforms.uMoonAmt.value = lerp(0.5, 0.3, G.orbit);
