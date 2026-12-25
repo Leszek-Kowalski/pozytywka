@@ -30,24 +30,37 @@ export class Composer {
     addEventListener('keydown', (e) => {
       if (this.arrows(e)) return e.preventDefault();
       if (G.mode !== 'compose' || e.repeat || e.target.matches('input,textarea') || e.metaKey && e.code !== 'KeyZ' || e.ctrlKey && e.code !== 'KeyZ') return;
-      if (e.code === 'KeyZ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); return this.undo(); } const i = ROWKEYS.indexOf(e.code); if (i >= 0) this.live(i);
+      if (e.code === 'KeyZ' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); return this.undo(); } if (!$('#c-sheet')?.classList.contains('off')) return; const i = ROWKEYS.indexOf(e.code); if (i >= 0) this.live(i);
     });
   }
   open(song) {
-    const G = this.G; this.s = { ...DEFAULT, ...(song ? { cells: song.cells, bars: song.bars, bpm: song.bpm, mood: song.mood, feel: song.feel, biome: song.biome, name: song.name, msg: song.msg } : G.store.get('draft', {})) }; this.s.cells = this.s.cells.map((c) => [...c]);
+    const G = this.G; this.adopt(); const mine = this.album(); if (!song) song = mine.find((q) => q.id === G.store.get('cur', '')) ?? G.store.get('draft', null);
+    this.id = song ? song.mine ?? (mine.some((q) => q.id === song.id) ? song.id : null) : null; this.swept = null; this.wild = false; this.s = { ...DEFAULT, ...(song ? { cells: song.cells, bars: song.bars, bpm: song.bpm, mood: song.mood, feel: song.feel, biome: song.biome, name: song.name, msg: song.msg } : {}) }; this.sig = this.data(); this.s.cells = this.s.cells.map((c) => [...c]);
     G.mode = 'compose'; G.homeLit = false; G.input.enabled = false; G.paused = false; G.tr.setRate(1); G.hideSleighs(); G.draught.hide(); G.guests.clear(); G.orbit = G.orbitWant = 1; G.lat = 0.16; G.zoom = innerWidth > innerHeight ? 0.9 : 0.6; G.follow = false; G.lonFree = undefined; this.hist = [];
     this.rebuild(0); G.lonFree = 0.75; this.panel(); G.ui.show('comp'); G.ui.layout();
     if (!this.s.cells.length) setTimeout(() => G.mode === 'compose' && this.say(t('cHow'), 6500), 500);
   }
-  build() { this.s.bar = barOf(this.s.feel); return buildCustom(this.s); }
+  build() { this.s.bar = barOf(this.s.feel); const o = buildCustom(this.s); o.mine = this.id; return o; }
   /** new ground: needed when the land or the length changes */
   rebuild(beat) { const G = this.G, b = beat ?? mod(G.tr.beatAt(), this.s.bars * barOf(this.s.feel)); G.loadPlanet(this.build(), true); G.planet.houses.forEach((h) => (h.grow = 1)); G.planet.syncHouses(); G.planet.houses.forEach((h) => { h.target = h.lit = 1; }); G.tr.jump(b); G.tr.level = 4; G.lonCam = G.lonFree; this.groundGrid(); this.save(); }
   groundGrid() { this.G.planet.groundMat.uniforms.uGrid.value = 1; }
   /** same ground, different houses */
   refresh() { const G = this.G, s = this.build(); G.song = G.planet.song = s; G.planet.syncHouses(); G.tr.isLit = () => true; G.tr.reSong(s); this.save(); const n = $('#c-n'); if (n) n.textContent = s.notes.length; }
-  save() { const { cells, bars, bpm, mood, feel, biome, name, msg } = this.s; this.G.store.set('draft', { cells, bars, bpm, mood, feel, biome, name, msg }); }
-  mark() { this.hist.push(JSON.stringify(this.s.cells)); if (this.hist.length > 80) this.hist.shift(); }
-  undo() { if (!this.hist.length) return; this.s.cells = JSON.parse(this.hist.pop()); this.refresh(); }
+  data() { const { cells, bars, bpm, mood, feel, biome, name, msg } = this.s; return JSON.stringify({ cells, bars, bpm, mood, feel, biome, name, msg }); }
+  album() { return this.G.store.get('mine', []); }
+  /** Planets made before there was an album had one place to live; give it a page of its own. */
+  adopt() { const S = this.G.store, d = S.get('draft', null); if (!d) return; if (d.cells?.length) { const id = Date.now().toString(36); S.set('mine', [{ id, ...d }, ...this.album()].slice(0, 60)); S.set('cur', id); } S.set('draft', null); }
+  /** Every planet you touch keeps its own page in the album. Only looking at one changes nothing. */
+  save() {
+    const d = this.data(), S = this.G.store; if (d === this.sig) return; this.sig = d; if (!this.id && !this.s.cells.length) return;
+    this.id ??= Date.now().toString(36) + ((Math.random() * 36) | 0).toString(36); const rest = this.album().filter((q) => q.id !== this.id);
+    if (!this.s.cells.length) { S.set('mine', rest); this.id = null; return; } S.set('mine', [{ id: this.id, ...JSON.parse(d) }, ...rest].slice(0, 60)); S.set('cur', this.id);
+  }
+  /** Start on a fresh page and leave the planet that was here in the album. */
+  turnPage() { if (!this.s.cells.length) return; this.swept = { n: this.hist.length, id: this.id, name: this.s.name, msg: this.s.msg }; this.id = null; this.s.name = this.s.msg = ''; }
+  mark() { this.wild = false; this.hist.push(JSON.stringify(this.s.cells)); if (this.hist.length > 80) this.hist.shift(); }
+  undo() { if (!this.hist.length) return; this.s.cells = JSON.parse(this.hist.pop()); const w = this.swept;
+    if (w && this.hist.length < w.n) { if (this.id) this.G.store.set('mine', this.album().filter((q) => q.id !== this.id)); this.id = w.id; this.s.name = w.name; this.s.msg = w.msg; this.swept = null; if (w.id) this.G.store.set('cur', w.id); } this.refresh(); }
   /** Copy what is there into the empty bars that follow, so a small idea fills the planet. */
   echo() {
     const cs = this.s.cells; if (!cs.length) return this.say(t('echoNone')); const w = barOf(this.s.feel) * 2, len = Math.ceil((Math.max(...cs.map((c) => c[0])) + 1) / w) * w; if (len >= this.cols) return this.say(t('echoFull'));
@@ -85,7 +98,7 @@ export class Composer {
   plucked(st) { const b = this.el.querySelector(`[data-s="${st}"]`); if (b) { b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); } }
   say(txt, ms = 3200) { const e = $('#c-say'); if (!e) return; e.textContent = txt; e.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => e.classList.remove('on'), ms); }
 
-  surprise() { this.mark(); this.s.cells = inventTune(Math.random, this.s); this.refresh(); this.G.follow = true; }
+  surprise() { const again = this.wild; this.mark(); if (!again) this.turnPage(); this.wild = true; this.s.cells = inventTune(Math.random, this.s); this.refresh(); this.G.follow = true; }
   set(k, v) {
     if (this.s[k] === v) return; const old = barOf(this.s.feel); this.s[k] = v;
     if (k === 'feel' && barOf(v) !== old) { this.s.cells = this.s.cells.filter((c) => c[0] < this.cols); this.G.ui.go(() => this.rebuild()); }
@@ -99,7 +112,7 @@ export class Composer {
     this.el.innerHTML = `<div class="pan ${open ? 'open' : ''}"><h2>${t('cTitle')}</h2>${seg('mood', MOOD_KEYS)}${seg('feel', FEELS)}${seg('bars', [4, 8, 12, 16], (v) => v)}
       <div class="fld"><label for="c-bpm">${t('tempo')}</label><input id="c-bpm" type="range" min="60" max="208" step="4" value="${s.bpm}"></div>
       <div class="fld"><span>${t('land')}</span><div class="lands">${BIOMES.map((b) => `<button data-k="biome" data-v="${b}" aria-pressed="${s.biome === b}" aria-label="${t(b)}" title="${t(b)}"><canvas width="96" height="96"></canvas></button>`).join('')}</div></div>
-      <div class="row tools"><button class="link" id="c-sur">${t('surprise')}</button><button class="link" id="c-ec">${t('echo')}</button><button class="link" id="c-un">${t('undo')}</button><button class="link" id="c-cl">${t('clear')}</button>${navigator.requestMIDIAccess ? `<button class="link" id="c-mi">${t('midi')}</button>` : ''}</div>
+      <div class="row tools"><button class="link" id="c-sur">${t('surprise')}</button><button class="link" id="c-ec">${t('echo')}</button><button class="link" id="c-un">${t('undo')}</button><button class="link" id="c-cl">${t('clear')}</button><button class="link" id="c-al">${t('mine')}</button>${navigator.requestMIDIAccess ? `<button class="link" id="c-mi">${t('midi')}</button>` : ''}</div>
       <button class="btn cls" id="c-x">${t('close')}</button></div>
       <p id="c-say" class="it" aria-live="polite"></p>
       <div class="dock"><button class="btn ghost" id="c-bk">${t('back')}</button><button class="btn ghost set" id="c-set">${t('settings')}</button><button class="btn main" id="c-fl">${t('flyit')}</button><button class="btn" id="c-se">${t('send')}</button></div>
@@ -108,12 +121,25 @@ export class Composer {
     this.el.querySelectorAll('.lands canvas').forEach((c, i) => medallion(c.getContext('2d'), 48, 48, 45, seedOf(SONGS.find((q) => q.biome === BIOMES[i]).id), BIOMES[i]));
     this.el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => this.set(b.dataset.k, b.dataset.k === 'bars' ? +b.dataset.v : b.dataset.v)));
     $('#c-bpm').oninput = (e) => { this.s.bpm = +e.target.value; const b = this.G.tr.beatAt(); this.refresh(); this.G.tr.jump(b); };
-    $('#c-sur').onclick = () => { this.G.sound(); this.surprise(); }; $('#c-un').onclick = () => this.undo(); $('#c-ec').onclick = () => { this.G.sound(); this.echo(); }; $('#c-cl').onclick = () => { if (!this.s.cells.length) return; this.mark(); this.s.cells = []; this.refresh(); };
+    $('#c-sur').onclick = () => { this.G.sound(); this.surprise(); }; $('#c-un').onclick = () => this.undo(); $('#c-ec').onclick = () => { this.G.sound(); this.echo(); }; $('#c-cl').onclick = () => { if (!this.s.cells.length) return; this.mark(); this.turnPage(); this.s.cells = []; this.refresh(); this.say(t('kept')); }; $('#c-al').onclick = () => this.pages();
     if ($('#c-mi')) $('#c-mi').onclick = () => this.midi();
     $('#c-bk').onclick = () => this.G.ui.go(() => this.G.home()); $('#c-set').onclick = () => this.el.querySelector('.pan').classList.toggle('open'); $('#c-x').onclick = () => this.el.querySelector('.pan').classList.remove('open');
     $('#c-fl').onclick = () => { if (this.s.cells.length < 4) return this.say(t('few')); this.G.sound(); this.G.ui.go(() => this.G.startFlight(this.build())); };
     $('#c-se').onclick = () => (this.s.cells.length < 4 ? this.say(t('few')) : this.sheet());
     this.el.querySelectorAll('.tines button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.live(+b.dataset.s); })); this.el.querySelectorAll('.tines button').forEach((b) => b.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); this.live(+b.dataset.s); } }));
+  }
+  /** The album: a page for every planet made here, the latest first. */
+  pages() {
+    const e = $('#c-sheet'), list = this.album(); if (!list.length) return this.say(t('mineNone')); this.el.querySelector('.pan').classList.remove('open'); e.classList.remove('off');
+    e.innerHTML = `<div class="card album"><h2>${t('mine')}</h2><p class="small">${t('mineInfo')}</p><ul></ul><div class="row"><button class="btn main" id="a-n">${t('mineNew')}</button><button class="link" id="p-x">${t('close')}</button></div></div>`;
+    const ul = e.querySelector('ul'); for (const q of list) {
+      const li = document.createElement('li'), b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'), x = document.createElement('button'); c.width = c.height = 150; medallion(c.getContext('2d'), 75, 75, 70, seedOf(q.id), q.biome);
+      n.textContent = q.name || t('unnamed'); b.className = 'pg'; b.append(c, n); if (q.id === this.id) b.setAttribute('aria-current', 'true'); b.onclick = () => (q.id === this.id ? this.escape() : this.G.ui.go(() => this.open(q)));
+      x.className = 'rm'; x.textContent = '×'; x.setAttribute('aria-label', `${t('mineRm')} ${n.textContent}`); x.onclick = () => { if (!x.classList.contains('sure')) { x.classList.add('sure'); x.textContent = t('mineRm'); setTimeout(() => { x.classList.remove('sure'); x.textContent = '×'; }, 2600); return; }
+        this.G.store.set('mine', this.album().filter((k) => k.id !== q.id)); if (q.id === this.id) { this.id = null; this.sig = this.data(); } li.remove(); if (!this.album().length) this.escape(); };
+      li.append(b, x); ul.append(li);
+    }
+    $('#a-n').onclick = () => { this.escape(); if (this.s.cells.length) $('#c-cl').click(); }; $('#p-x').onclick = () => this.escape(); e.onclick = (ev) => { if (ev.target === e) this.escape(); }; $('#a-n').focus({ preventScroll: true });
   }
   url() { return `${location.origin}${location.pathname}#p=${encodePlanet(this.s)}`; }
   sheet() {
