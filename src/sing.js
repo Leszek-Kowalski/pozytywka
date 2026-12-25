@@ -1,6 +1,6 @@
 // Sing, hum or whistle to a planet, at any speed and in any key, and every note becomes a house.
 // Nothing is recorded: the microphone is only listened to, pitch by pitch, on this device.
-import { stepToMidi } from './songs.js';
+import { stepToMidi, MOODS } from './songs.js';
 import { clamp } from './util.js';
 
 const LO = 75, HI = 1900;
@@ -39,13 +39,29 @@ export function grid(notes) {
   let best = 9, T = 0.27; for (let q = 0.145; q <= 0.5; q *= 1.012) { const e = walk(q) + 0.03 * Math.log2(q / 0.3) ** 2; if (e < best) { best = e; T = q; } } walk(T, true); return T;
 }
 
-/** Fit the heights to the planet: any key is fine. Notes need a column `c`. Returns cells [column, step]. */
-export function fit(notes, { cols, mood, min = -1, max = 13 }) {
+// How much each degree of a key is heard in ordinary tunes (Temperley's version of the Krumhansl profiles).
+const MAJOR = [5, 2, 3.5, 2, 4.5, 4, 2, 4.5, 2, 3.5, 1.5, 4], MINOR = [5, 2, 3.5, 4.5, 2, 4, 2, 4.5, 3.5, 2, 1.5, 4];
+/** Which key is this sung in, and which mood suits it? Returns {tonic (with the singer's own tuning), mood}. `now` is the mood already chosen; it wins when it is nearly as good. */
+export function keyOf(notes, now = 'bright') {
+  const pc = (m) => ((Math.round(m) % 12) + 12) % 12, len = (n) => Math.min(1.2, n.end - n.t) + 0.1, K = { out: 2, rare: 0.06, end: 0.1, start: 0.05, now: 0.04 };
+  let sx = 0, cx = 0; for (const n of notes) { const a = n.midi * Math.PI * 2; sx += Math.sin(a) * len(n); cx += Math.cos(a) * len(n); } const off = Math.atan2(sx, cx) / (Math.PI * 2);
+  const h = Array(12).fill(0); let all = 0; for (const n of notes) { h[pc(n.midi - off)] += len(n); all += len(n); } const mean = all / 12, first = pc(notes[0].midi - off), last = pc(notes.at(-1).midi - off);
+  const like = (p, k) => { const mp = p.reduce((a, b) => a + b) / 12; let a = 0, b = 0, c = 0; for (let i = 0; i < 12; i++) { const u = h[(i + k) % 12] - mean, v = p[i] - mp; a += u * v; b += u * u; c += v * v; } return a / (Math.sqrt(b * c) || 1); };
+  let best = -9, out; for (const mood in MOODS) { const { minor, scale } = MOODS[mood], rest = (d) => ({ 0: 1, 7: 0.5, [minor ? 3 : 4]: 0.5 })[(d + 12) % 12] ?? 0; for (let k = 0; k < 12; k++) {
+    let odd = 0; for (let i = 0; i < 12; i++) if (!scale.includes(i)) odd += h[(i + k) % 12]; const e = like(minor ? MINOR : MAJOR, k) - (odd / all) * K.out - (mood === 'folk' || mood === 'dusky' ? K.rare : 0) + rest(last - k) * K.end + rest(first - k) * K.start + (mood === now ? K.now : 0);
+    if (e > best) { best = e; out = { tonic: k + off, mood }; } } }
+  return out;
+}
+
+/** Bring the tune home: its own key note lands on the planet's. Notes need a column `c`. Returns cells [column, step]. */
+export function fit(notes, { cols, mood, min = -1, max = 13 }, key = keyOf(notes, mood)) {
   if (!notes.length) return []; const steps = []; for (let s = min; s <= max; s++) steps.push([s, stepToMidi(s, mood)]);
   const len = (n) => Math.min(1, n.end - n.t), near = (m) => { let b = steps[0], d = 99; for (const s of steps) { const q = Math.abs(s[1] - m); if (q < d) { d = q; b = s; } } return [b[0], d]; };
-  let key = 0, best = 1e9; for (let T = -40; T <= 40; T += 0.2) { let e = 0, w = 0, mid = 0; for (const n of notes) { const [s, d] = near(n.midi + T), l = 0.15 + len(n); e += l * Math.min(3, d) ** 2; mid += s * l; w += l; } e = e / w + 0.0025 * Math.abs(mid / w - 6) ** 2; if (e < best) { best = e; key = T; } }
+  const cost = (T) => { let e = 0, w = 0, mid = 0, out = 0; for (const n of notes) { const [s, d] = near(n.midi + T), l = 0.15 + len(n); if (d > 1.2) out++; e += l * Math.min(3, d) ** 2; mid += s * l; w += l; } return [e / w + 0.0025 * Math.abs(mid / w - 6) ** 2, out]; };
+  const T0 = MOODS[mood].tonic - key.tonic; let T = T0, best = 1e9, out = 0; for (let o = -72; o <= 72; o += 12) { const [e, x] = cost(T0 + o); if (e < best) { best = e; T = T0 + o; out = x; } }
+  if (out) for (let q = T - 12; q <= T + 12; q += 0.2) { const [e] = cost(q); if (e < best) { best = e; T = q; } }   // too wide for the staff in its own key: the notes matter more than the key
   const by = new Map(); for (const n of notes) { if (n.c >= cols) continue; const was = by.get(n.c); if (!was || len(n) > len(was)) by.set(n.c, n); }
-  return [...by].map(([c, n]) => [c, near(n.midi + key)[0]]).sort((a, b) => a[0] - b[0]);
+  return [...by].map(([c, n]) => { let m = n.midi + T; while (m > steps.at(-1)[1] + 1) m -= 12; while (m < steps[0][1] - 1) m += 12; return [c, near(m)[0]]; }).sort((a, b) => a[0] - b[0]);
 }
 
 /** Listens through the microphone until stop(). `each` hears every moment. */

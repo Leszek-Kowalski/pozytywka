@@ -5,7 +5,7 @@ import { medallion, seedOf } from './ui.js';
 import { card } from './card.js';
 import { t, code } from './i18n.js';
 import { inventTune, barOf } from './daily.js';
-import { listen, cut, grid, fit } from './sing.js';
+import { listen, cut, grid, keyOf, fit } from './sing.js';
 import { TAU, clamp, mod, dirOf, lonOf, latOf } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -61,10 +61,10 @@ export class Composer {
     if (!this.s.cells.length) { S.set('mine', rest); this.id = null; return; } S.set('mine', [{ id: this.id, ...JSON.parse(d) }, ...rest].slice(0, 60)); S.set('cur', this.id);
   }
   /** Start on a fresh page and leave the planet that was here in the album. */
-  turnPage() { if (!this.s.cells.length) return; this.swept = { n: this.hist.length, id: this.id, name: this.s.name, msg: this.s.msg, bars: this.s.bars, bpm: this.s.bpm }; this.id = null; this.s.name = this.s.msg = ''; }
+  turnPage() { if (!this.s.cells.length) return; this.swept = { n: this.hist.length, id: this.id, name: this.s.name, msg: this.s.msg, bars: this.s.bars, bpm: this.s.bpm, mood: this.s.mood }; this.id = null; this.s.name = this.s.msg = ''; }
   mark() { this.wild = false; this.hist.push(JSON.stringify(this.s.cells)); if (this.hist.length > 80) this.hist.shift(); }
   undo() { if (!this.hist.length) return; this.s.cells = JSON.parse(this.hist.pop()); const w = this.swept;
-    if (w && this.hist.length < w.n) { if (this.id) this.G.store.set('mine', this.album().filter((q) => q.id !== this.id)); this.id = w.id; this.s.name = w.name; this.s.msg = w.msg; this.swept = null; if (w.id) this.G.store.set('cur', w.id); if (w.bars !== this.s.bars || w.bpm !== this.s.bpm) { const g = w.bars !== this.s.bars; this.s.bars = w.bars; this.s.bpm = w.bpm; this.panel(); if (g) return this.rebuild(0); } } this.refresh(); }
+    if (w && this.hist.length < w.n) { if (this.id) this.G.store.set('mine', this.album().filter((q) => q.id !== this.id)); this.id = w.id; this.s.name = w.name; this.s.msg = w.msg; this.swept = null; if (w.id) this.G.store.set('cur', w.id); if (w.bars !== this.s.bars || w.bpm !== this.s.bpm || w.mood !== this.s.mood) { const g = w.bars !== this.s.bars; this.s.bars = w.bars; this.s.bpm = w.bpm; this.s.mood = w.mood; this.panel(); if (g) return this.rebuild(0); } } this.refresh(); }
   /** Copy what is there into the empty bars that follow, so a small idea fills the planet. */
   echo() {
     const cs = this.s.cells; if (!cs.length) return this.say(t('echoNone')); const w = barOf(this.s.feel) * 2, len = Math.ceil((Math.max(...cs.map((c) => c[0])) + 1) / w) * w; if (len >= this.cols) return this.say(t('echoFull'));
@@ -123,8 +123,8 @@ export class Composer {
   }
   heard(fr) {
     const G = this.G, notes = cut(fr, 1); G.tr.level = 4; if (notes.length < 3) { this.undo(); return this.say(t('singNone'), 6000); }
-    const T = grid(notes), per = barOf(this.s.feel) * 2, need = Math.ceil((notes.at(-1).c + 1) / per), bars = [4, 8, 12, 16].find((n) => n >= need) ?? 16, bpm = clamp(Math.round(30 / T / 4) * 4, 60, 208), cells = fit(notes, { cols: bars * per, mood: this.s.mood, min: MIN, max: MAX });
-    const show = () => { if (G.mode !== 'compose') return; const grow = bars !== this.s.bars; Object.assign(this.s, { cells, bars, bpm }); if (grow) this.rebuild(0); else this.refresh(); G.tr.jump(-0.5); G.follow = true; this.panel(); cells.forEach((c, i) => setTimeout(() => { if (G.mode === 'compose') this.puff(c, true); }, i * 30)); this.say(t('singOk'), 6000); };
+    const T = grid(notes), per = barOf(this.s.feel) * 2, need = Math.ceil((notes.at(-1).c + 1) / per), bars = [4, 8, 12, 16].find((n) => n >= need) ?? 16, bpm = clamp(Math.round(30 / T / 4) * 4, 60, 208), key = keyOf(notes, this.s.mood), { mood } = key, cells = fit(notes, { cols: bars * per, mood, min: MIN, max: MAX }, key);
+    const show = () => { if (G.mode !== 'compose') return; const grow = bars !== this.s.bars; Object.assign(this.s, { cells, bars, bpm, mood }); if (grow) this.rebuild(0); else this.refresh(); G.tr.jump(-0.5); G.follow = true; this.panel(); cells.forEach((c, i) => setTimeout(() => { if (G.mode === 'compose') this.puff(c, true); }, i * 30)); this.say(t('singOk'), 6000); };
     if (bars !== this.s.bars) G.ui.go(show); else show();
   }
 
