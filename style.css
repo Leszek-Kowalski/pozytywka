@@ -192,3 +192,4 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 .pg[aria-current]{background:#f0b93a55}@media(hover:hover){.pg:hover{background:#f0b93a33}}
 .rm{position:absolute;right:.1rem;top:.1rem;min-width:2.2rem;height:2.2rem;border-radius:1.1rem;color:#5a4650;font-size:1.3rem;line-height:1}.rm.sure{background:#c81e3a;color:#fff6e0;font-size:.95rem;padding:0 .7rem}
 #home .goal{text-wrap:balance}
+@media(max-height:560px){#comp .album h2{display:block;font-size:1.6rem;margin:0 0 .5rem}.album .small{display:none}}

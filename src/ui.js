@@ -81,7 +81,7 @@ export class UI {
   wind() {
     if (this.winding) return; this.winding = true; const G = this.G, b = $('#wind'); b.textContent = t('loading');
     G.sound().then(() => {
-      this.booting = false; G.tr.setRate(1); G.tr.level = 5; G.joyWant = 1; setTimeout(() => { if (G.mode !== 'home') return; G.globe.shake(G.planet.R, 1); G.planet.wave(G.stage.camera.position.clone().normalize(), '#ffd98a'); }, 260); const hs = G.planet.houses; hs.forEach((h, i) => setTimeout(() => { if (G.mode === 'home') { h.target = 1; h.pulse = 0.8; } }, 200 + i * 38));
+      this.booting = false; G.tr.setRate(1); G.tr.level = 5; G.joyWant = 1; setTimeout(() => { if (G.mode !== 'home' || matchMedia('(prefers-reduced-motion: reduce)').matches) return; G.globe.shake(G.planet.R, 1); G.planet.wave(G.stage.camera.position.clone().normalize(), '#ffd98a'); }, 260); const hs = G.planet.houses; hs.forEach((h, i) => setTimeout(() => { if (G.mode === 'home') { h.target = 1; h.pulse = 0.8; } }, 200 + i * 38));
       this.home(G.song);
     });
   }
