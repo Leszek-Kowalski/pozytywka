@@ -31,6 +31,7 @@ export function planetOfTheDay(now = new Date()) {
   song.daily = `${y}-${m + 1}-${d}`;
   song.show = ['meadow', 'szopka', 'gdansk', 'tatry', 'blizzard'][n % 5];
   Object.defineProperty(song, 'name', { enumerable: true, get: () => name[code() === 'pl' ? 1 : 0] });
-  Object.defineProperty(song, 'msg', { enumerable: true, get: () => t('dayMsg', { d: new Intl.DateTimeFormat(code() === 'pl' ? 'pl' : 'en-GB', { day: 'numeric', month: 'long' }).format(new Date(y, m, d)) }) });
+  Object.defineProperty(song, 'msg', { enumerable: true, get: () => t('dayMsg', { d: song.date }) });
+  Object.defineProperty(song, 'date', { get: () => new Intl.DateTimeFormat(code() === 'pl' ? 'pl' : 'en-GB', { day: 'numeric', month: 'long' }).format(new Date(y, m, d)) });
   return song;
 }

@@ -38,7 +38,7 @@ On Android phones and on gamepads that can rumble, every gift that lands gives a
 
 **Sing it.** Hum, whistle or sing at your own speed and in any key: the planet finds the tempo, the length and whether it is in major or minor, and every note becomes a house. The microphone is only listened to, nothing is recorded or sent.
 
-There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day. [This link](https://leszek-kowalski.github.io/pozytywka/#day) always opens today's.
+There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day. [This link](https://leszek-kowalski.github.io/pozytywka/#day) always opens today's. From 24 to 26 December it comes as a wrapped present.
 
 Before you fly, play with it: drag to wind the comb by hand, tap a house to hear its note, shake the planet and the snow flies up.
 

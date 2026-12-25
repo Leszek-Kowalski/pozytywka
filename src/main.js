@@ -68,9 +68,12 @@ G.nearest = (d) => (players.length > 1 && players[1].sleigh.p.distanceToSquared(
 G.hideSleighs = () => { sleigh.visible(false); P2?.sleigh.visible(false); players = [P1]; G.duo = false; ui.root.classList.remove('duo'); };
 /** All three stars on every planet and all eight guests at the table. */
 G.whole = () => guests.count === 8 && SONGS.every((s) => G.best[s.id]?.stars === 3);
+/** At Christmas the planet of the day comes in paper, until you open it. */
+const sealed = (s) => !!s.daily && season() === 'xmas' && store.get('opened', '') !== s.daily;
+G.unwrap = () => { if (!parcel.on || parcel.going) return false; if (G.song.daily) store.set('opened', G.song.daily); parcel.open(stage.camera.position); G.rustle(); return true; };
 export function home(idx = G.idx, own = null) {
   G.mode = 'home'; G.idx = mod(idx, SONGS.length); G.paused = false; input.enabled = false; const s = own ?? SONGS[G.idx];
-  tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
+  tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0; if (!G.concert && sealed(s)) parcel.wrap(G.planet, s);
   G.orbitWant = 1; G.orbit = 1; G.hideSleighs(); clearDraught(); guests.clear(); tr.guest = s.biome === 'stol' ? guests.count > 0 : !!guests.found[s.id]; G.lat = s.biome === 'stol' ? 0.62 : 0.3; ui.home(s);
 }
 /** Write the music of a planet to a sound file; the button tells how it goes. On a phone it then turns into a share button. */
@@ -415,7 +418,7 @@ function tapHouse(e) {
   for (const c of G.planet.critters?.all ?? []) if (c.d.distanceTo(p) * G.planet.R < 3.6 && c.d.distanceTo(p) < bd) { G.sound(); c.k = 0; c.len = 0; return talk.say(c); } if (!best) return;
   G.sound(); G.planet.hit(best.i, 1.2); snd('box', best.note.midi, 1); snd('glock', best.note.midi + 12, 0.6); fx.burst(v2.copy(best.dir).multiplyScalar(best.r + best.top), best.dir, best.tint, 26, 9, 1.6, 1.1, { grav: 8 });
 }
-const drop = (e) => { if (G.drag?.id !== e.pointerId) return; if (e.type === 'pointerup' && G.drag.m < 9) tapHouse(e); G.drag = null; tr.setManual(false); };
+const drop = (e) => { if (G.drag?.id !== e.pointerId) return; if (e.type === 'pointerup' && G.drag.m < 9 && !ui.unwrap()) tapHouse(e); G.drag = null; tr.setManual(false); };
 canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
 
 const ui = new UI(G); G.ui = ui; talk = G.talk = new Talk(G, stage, snd);
@@ -426,7 +429,7 @@ stage.setQuality(store.get('quality', 1));
   if (m) try { got = buildCustom(decodePlanet(m[1])); if (!got.notes.length) got = null; } catch { got = null; }
   if (/^#day\b/.test(location.hash)) got = planetOfTheDay();
   const e = /[#&]e=([\w-]+)/.exec(location.hash), rival = e && unpackFlight(e[1]); if (rival) { echo.rival = rival; if (rival.idx === null) got = rival.song; }
-  if (got) { G.mode = 'home'; G.received = got; loadPlanet(got, true); G.homeLit = true; sleigh.visible(false); if (got.custom && !got.daily && !rival) parcel.wrap(G.planet, got); ui.boot(got); } else { home(rival ? rival.idx : store.get('last', 0)); ui.boot(); }
+  if (got) { G.mode = 'home'; G.received = got; loadPlanet(got, true); G.homeLit = true; sleigh.visible(false); if (got.custom && !rival && (!got.daily || sealed(got))) parcel.wrap(G.planet, got); ui.boot(got); } else { home(rival ? rival.idx : store.get('last', 0)); ui.boot(); }
   addEventListener('hashchange', () => { if (/[pe]=/.test(location.hash)) location.reload(); });
 }
 window.__G = G; window.__frame = frame;

@@ -25,7 +25,7 @@ export class UI {
       <div class="top"><button class="ic" id="lang"></button><button class="ic" id="snd"></button><button class="ic" id="pz" hidden>${I.pause}</button></div>`;
     this.views = ['conc', 'home', 'hud', 'result', 'pausev', 'boot'];
     this.strip = new Strip($('#strip'), G);
-    $('#fly').onclick = () => { G.sound(); this.go(() => G.startFlight(G.song.custom ? G.song : SONGS[G.idx], false)); };
+    $('#fly').onclick = () => { G.sound(); if (this.unwrap()) return; this.go(() => G.startFlight(G.song.custom ? G.song : SONGS[G.idx], false)); };
     $('#du').onclick = () => { G.sound(); this.go(() => G.startFlight(G.song.custom ? G.song : SONGS[G.idx], true)); };
     $('#mk').onclick = () => { G.sound(); G.openComposer?.(G.song.custom ? G.song : undefined); };
     $('#dy').onclick = () => { G.sound(); this.go(() => G.today()); };
@@ -40,13 +40,19 @@ export class UI {
     this.booting = true; this.texts(); this.icons();
   }
   show(...ids) { this.shown = ids; for (const v of this.views) $('#' + v)?.classList.toggle('off', !ids.includes(v)); $('#pz').hidden = !ids.includes('hud'); this.root.classList.toggle('touch', this.G.input.kind === 'touch'); }
-  hello() { const G = this.G, k = G.season?.(); return k === 'new' ? t('newYear', { y: G.newYear() }) : k === 'kings' ? t('kings') : t('tagline'); }
+  hello() { const G = this.G, k = G.season?.(); return k === 'new' ? t('newYear', { y: G.newYear() }) : k === 'kings' ? t('kings') : k === 'xmas' ? t('xmas') : t('tagline'); }
   icons() { const s = $('#snd'); s.innerHTML = this.G.muted ? I.mute : I.sound; s.setAttribute('aria-label', t('sound')); s.setAttribute('aria-pressed', !this.G.muted); $('#pz')?.setAttribute('aria-label', t('pause')); }
   texts() {
-    $('#boot .tag').textContent = this.G.echo?.rival ? this.rivalText() : this.got ? this.got.daily ? this.got.msg : t('gotT') : this.hello(); $('#home .tag').textContent = this.hello(); $('#wind').textContent = t(this.G.parcel?.on ? 'unwrap' : 'windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#cc').textContent = t('concert'); $('#dy').textContent = t('day'); $('#du').textContent = t('duo'); $('#cs').textContent = t('stop'); $('#gnl').textContent = t('night'); $('#conc').querySelectorAll('[data-m]').forEach((b) => { b.textContent = +b.dataset.m ? `${b.dataset.m} min` : t('nightNow'); b.setAttribute('aria-label', `${t('night')}: ${b.textContent}`); }); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
+    $('#boot .tag').textContent = this.G.echo?.rival ? this.rivalText() : this.got ? this.got.daily ? this.got.msg : t('gotT') : this.hello(); $('#home .tag').textContent = this.hello(); $('#wind').textContent = t(this.G.parcel?.on ? 'unwrap' : 'windup'); this.flyText(); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#cc').textContent = t('concert'); $('#dy').textContent = t('day'); $('#du').textContent = t('duo'); $('#cs').textContent = t('stop'); $('#gnl').textContent = t('night'); $('#conc').querySelectorAll('[data-m]').forEach((b) => { b.textContent = +b.dataset.m ? `${b.dataset.m} min` : t('nightNow'); b.setAttribute('aria-label', `${t('night')}: ${b.textContent}`); }); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
     if (this.G.song) this.songText(this.G.song); this.extraTexts?.();
   }
-  songText(s) { this.root.style.setProperty('--night', BIOME[s.biome].top); $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.biome === 'stol' ? (this.G.guests?.count ? t('table', { n: this.G.guests.count }) : t('seats0')) : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#dy').hidden = !!s.daily; const fl = $('#fl'); fl.hidden = true; if (s.custom) import('./film.js').then(async (F) => { if (!(await F.canFilm()) || this.G.song !== s) return; fl.textContent = t('film'); fl.hidden = false; fl.onclick = () => F.cinema(this.G, s, { name: s.name || t('unnamed'), msg: s.msg, music: (b) => this.G.saveMusic(b, s) }); }).catch(() => {}); $('#home h1').hidden = $('#home .tag').hidden = !!s.custom; }
+  get sealed() { const G = this.G; return !!(G.parcel?.on && !G.parcel.going && G.song?.daily && !this.booting); }
+  flyText() { $('#fly').textContent = t(this.sealed ? 'unwrap' : 'fly'); }
+  /** Pull the ribbon of a Christmas present on the home screen. */
+  unwrap() { const G = this.G; if (!this.sealed || !G.unwrap()) return false; this.songText(G.song); this.flyText(); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { G.globe.shake(G.planet.R, 1); G.planet.wave(G.stage.camera.position.clone().normalize(), '#ffd98a'); } this.layout(); return true; }
+  songText(s) { this.root.style.setProperty('--night', BIOME[s.biome].top); $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.biome === 'stol' ? (this.G.guests?.count ? t('table', { n: this.G.guests.count }) : t('seats0')) : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#dy').hidden = !!s.daily; const fl = $('#fl'); fl.hidden = true; if (s.custom) import('./film.js').then(async (F) => { if (!(await F.canFilm()) || this.G.song !== s || this.sealed) return; fl.textContent = t('film'); fl.hidden = false; fl.onclick = () => F.cinema(this.G, s, { name: s.name || t('unnamed'), msg: s.msg, music: (b) => this.G.saveMusic(b, s) }); }).catch(() => {}); $('#home h1').hidden = $('#home .tag').hidden = !!s.custom;
+    const w = this.sealed; for (const q of ['#du', '#cc']) $(q).hidden = w; $('#mk').hidden = w || !this.G.openComposer; if (w) { $('#home h2').textContent = t('giftN'); p.textContent = t('giftM', { d: s.date }); }
+  }
   /** Fade to night, do the heavy work, fade back in. */
   go(fn, ms = 260) {
     const next = (f) => { let done = false; const once = () => { if (!done) { done = true; f(); } }; requestAnimationFrame(once); setTimeout(once, 400); };   // a hidden tab draws no frames
@@ -87,7 +93,7 @@ export class UI {
   wind() {
     if (this.winding) return; this.winding = true; const G = this.G, b = $('#wind'); b.textContent = t('loading');
     G.sound().then(() => {
-      this.booting = false; G.tr.setRate(1); G.tr.level = 5; G.joyWant = 1; if (G.parcel.on) { G.parcel.open(G.stage.camera.position); G.rustle(); } setTimeout(() => { if (G.mode !== 'home' || matchMedia('(prefers-reduced-motion: reduce)').matches) return; G.globe.shake(G.planet.R, 1); G.planet.wave(G.stage.camera.position.clone().normalize(), '#ffd98a'); }, 260); const hs = G.planet.houses; hs.forEach((h, i) => setTimeout(() => { if (G.mode === 'home') { h.target = 1; h.pulse = 0.8; } }, 200 + i * 38));
+      this.booting = false; G.tr.setRate(1); G.tr.level = 5; G.joyWant = 1; G.unwrap(); setTimeout(() => { if (G.mode !== 'home' || matchMedia('(prefers-reduced-motion: reduce)').matches) return; G.globe.shake(G.planet.R, 1); G.planet.wave(G.stage.camera.position.clone().normalize(), '#ffd98a'); }, 260); const hs = G.planet.houses; hs.forEach((h, i) => setTimeout(() => { if (G.mode === 'home') { h.target = 1; h.pulse = 0.8; } }, 200 + i * 38));
       this.home(G.song);
     });
   }
@@ -102,7 +108,7 @@ export class UI {
     return s.biome === 'stol' ? (G.guests.count < 8 ? t('goalSeats', { n: G.guests.count }) : t('tally', { n: SONGS.reduce((a, q) => a + (G.best[q.id]?.stars ?? 0), 0) })) : G.guests.found[s.id] ? t('goalDone') : t('goalGuest');
   }
   home(s) {
-    if (this.booting) return; if (this.G.concert) return this.concertStart(s); this.show('home'); this.G.zoom = 1; this.G.lonOff = 0; this.songText(s); $('#home .goal').textContent = this.goal(s); this.layout(); const sh = $('.shelf'); sh.innerHTML = '';
+    if (this.booting) return; if (this.G.concert) return this.concertStart(s); this.show('home'); this.flyText(); this.G.zoom = 1; this.G.lonOff = 0; this.songText(s); $('#home .goal').textContent = this.goal(s); this.layout(); const sh = $('.shelf'); sh.innerHTML = '';
     SONGS.forEach((q, i) => {
       const b = document.createElement('button'), c = document.createElement('canvas'), best = this.G.best[q.id]; c.width = c.height = 170; medallion(c.getContext('2d'), 85, 85, 80, seedOf(q.id), q.biome); if (!best) c.style.filter = 'saturate(.75) brightness(.7)';
       b.append(c); b.setAttribute('aria-label', q.title[code()]); b.setAttribute('aria-pressed', !s.custom && i === this.G.idx); if (best) { const d = document.createElement('span'); d.className = 'st'; d.textContent = '★'.repeat(best.stars); b.append(d); } if (this.G.guests.found[q.id]) { const d = document.createElement('span'); d.className = 'gs'; b.append(d); }
