@@ -37,8 +37,8 @@ export class Comet {
     const G = this.G, m = this.mesh, here = G.season() === 'xmas' && !G.filming, title = here && G.ui.booting, lead = here && G.mode === 'fly' && G.guests.state === 'wait' && k < 0.5;
     this.a = damp(this.a, title || lead ? 1 : 0, 2.5, dt); m.visible = this.a > 0.01; if (!m.visible) return; m.material.uniforms.a.value = this.a; m.quaternion.copy(cam.quaternion);
     if (title) {
-      const wide = cam.aspect > 1, ty = Math.tan((cam.fov * Math.PI) / 360), sx = wide ? -0.66 : -0.42, sy = wide ? 0.42 : 0.68, d = 400;
-      m.position.set((sx - 2 * G.vo[0]) * ty * cam.aspect * d, (sy + 2 * G.vo[1]) * ty * d, -d).applyQuaternion(cam.quaternion).add(cam.position); m.scale.setScalar(2 * ty * d * (wide ? 0.26 : 0.15));
+      const wide = cam.aspect > 1, ty = Math.tan((cam.fov * Math.PI) / 360), sx = wide ? -0.66 : -0.42, tall = !wide && cam.aspect > 0.55, sy = wide ? 0.42 : tall ? 0.85 : 0.68, d = 400;
+      m.position.set((sx - 2 * G.vo[0]) * ty * cam.aspect * d, (sy + 2 * G.vo[1]) * ty * d, -d).applyQuaternion(cam.quaternion).add(cam.position); m.scale.setScalar(2 * ty * d * (wide ? 0.26 : tall ? 0.12 : 0.15));
     } else if (lead) {
       m.position.copy(G.guests.dir).multiplyScalar(G.planet.R + 21); const far = m.position.distanceTo(cam.position); m.scale.setScalar(5 + far * 0.1);
     }

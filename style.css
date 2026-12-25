@@ -219,7 +219,7 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 html{font-size:max(1.0625rem,min(.8vw,1.42vh))}
 @media(min-aspect-ratio:1/1) and (max-width:1023px) and (min-height:740px),(aspect-ratio:1/1) and (min-height:481px){.tines{left:50%;right:auto;translate:-50% 0;width:min(56rem,96vw)}}
 /* the night dims behind the composer's labels, so that no snowflake sits on a word */
-@media(min-width:701px) and (min-height:481px){#comp .pan{isolation:isolate}#comp .pan::before{content:'';position:absolute;z-index:-1;inset:-5rem -7rem -5rem -4rem;pointer-events:none;background:radial-gradient(closest-side,#050817e0 62%,#05081700)}}
+@media(min-width:701px) and (min-height:481px){#comp .pan{isolation:isolate}#comp .pan::before{content:'';position:absolute;z-index:-1;inset:-5rem -6rem -100vh -4rem;pointer-events:none;background:linear-gradient(90deg,#050817d0 55%,#05081700)}}
 .card .row:has(.link){column-gap:1.4rem}.card .row .link{padding-inline:0}
 @media(min-aspect-ratio:1/1) and (min-height:481px){#boot h1{font-size:min(11.5rem,14vw,19vh)}}
 @media(max-height:560px) and (min-aspect-ratio:1/1){#boot{padding-bottom:max(1.1rem,var(--sb))}#boot h1{font-size:15vh;line-height:1.05}#boot .tag{font-size:max(1rem,3.6vh);margin:.1rem 0 .7rem}#boot .btn{padding-block:.7rem}}
@@ -232,3 +232,6 @@ html{font-size:max(1.0625rem,min(.8vw,1.42vh))}
 @media(min-aspect-ratio:1/1){#home::before{content:'';position:absolute;z-index:-1;inset:0 45% 0 0;pointer-events:none;background:linear-gradient(90deg,#02050e80 45%,#02050e00)}}
 @media(max-aspect-ratio:1/1){#home::before{content:'';position:absolute;z-index:-1;inset:auto 0 0;height:58%;pointer-events:none;background:linear-gradient(#02050e00,#02050e80 40%)}}
 .link.gift{color:var(--gold);font-weight:600;text-decoration-color:currentColor}.link.gift::before{content:'';display:inline-block;width:1em;height:1em;margin-right:.4em;vertical-align:-.12em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23c81e3a' d='M2 9h16v10H2z'/%3E%3Cpath fill='%23e2344f' d='M1 6h18v4H1z'/%3E%3Cpath fill='%23f0b93a' d='M8.4 6h3.2v13H8.4zM10 6C7 6 4 4.500 5 2.400S9 2.500 10 6c1-3.500 4-5.700 5-3.600S13 6 10 6z'/%3E%3C/svg%3E") center/contain no-repeat}
+/* the composer's hints are little paper labels */
+#comp #c-say{background:#f7e6c4;color:#3a1230;border-radius:.45rem;padding:.65rem 1rem .75rem;box-shadow:0 .4rem 1.4rem #02050e66;outline:1px dashed #c8203a88;outline-offset:-.3rem;text-align:center;text-wrap:balance}
+@media(orientation:portrait){#comp #c-say{max-width:min(88vw,25rem)}}
