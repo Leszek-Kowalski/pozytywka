@@ -59,9 +59,9 @@ function wav(buf) {
   return new Blob([v], { type: 'audio/wav' });
 }
 
-/** Save the music of a planet as a sound file. */
-export async function saveMusic(song, title, opt) {
+/** The music of a planet as a sound file, with a name that is safe on any disk. */
+export async function musicFile(song, title, opt) {
   const buf = await perform(song, opt); let b = null; try { b = await aac(buf); } catch { b = null; } const ext = b ? 'm4a' : 'wav'; b ??= wav(buf);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (title || 'Pozytywka').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.' + ext; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  return { ext, size: b.size, seconds: buf.duration };
+  return new File([b], ((title || '').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 60) || 'Pozytywka') + '.' + ext, { type: b.type });
 }
+export function download(file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }

@@ -72,12 +72,18 @@ export function home(idx = G.idx) {
   tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
   G.orbitWant = 1; G.orbit = 1; G.hideSleighs(); clearDraught(); guests.clear(); tr.guest = s.biome === 'stol' ? guests.count > 0 : !!guests.found[s.id]; G.lat = s.biome === 'stol' ? 0.62 : 0.3; ui.home(s);
 }
-/** Write the music of a planet to a sound file; the button tells how it goes. */
+/** Write the music of a planet to a sound file; the button tells how it goes. On a phone it then turns into a share button. */
 G.saveMusic = async (btn, song) => {
+  const rest = (ms) => setTimeout(() => { btn.disabled = false; btn.file = null; btn.textContent = t('music'); }, ms), { musicFile, download } = await import('./record.js');
+  if (btn.file) { try { await navigator.share({ files: [btn.file] }); } catch (e) { if (e.name !== 'AbortError') download(btn.file); } return rest(0); }
   if (btn.disabled) return; btn.disabled = true; btn.textContent = t('musicing');
-  try { await G.sound(); const { saveMusic } = await import('./record.js'); G.lastSave = await saveMusic(song, song.custom ? song.name : song.title[code()], { buffers: tr.orch.buffers, guest: !!tr.guest }); btn.textContent = t('musicOk'); }
-  catch (e) { console.warn(e); btn.textContent = t('musicNo'); }
-  setTimeout(() => { btn.disabled = false; btn.textContent = t('music'); }, 2600);
+  try {
+    await G.sound(); const f = (G.lastSave = await musicFile(song, song.custom ? song.name : song.title[code()], { buffers: tr.orch.buffers, guest: !!tr.guest }));
+    // sharing needs a fresh tap, so the finished file waits for one
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) { btn.file = f; btn.disabled = false; btn.textContent = t('musicGo'); return; }
+    download(f); btn.textContent = t('musicOk');
+  } catch (e) { console.warn(e); btn.textContent = t('musicNo'); }
+  rest(2600);
 };
 G.days = store.get('days', {});
 G.today = (now) => {
