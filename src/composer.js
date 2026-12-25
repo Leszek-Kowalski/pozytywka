@@ -42,10 +42,11 @@ export class Composer {
   }
   build() { this.s.bar = barOf(this.s.feel); const o = buildCustom(this.s); o.mine = this.id; return o; }
   /** new ground: needed when the land or the length changes */
-  rebuild(beat) { const G = this.G, b = beat ?? mod(G.tr.beatAt(), this.s.bars * barOf(this.s.feel)); G.loadPlanet(this.build(), true); G.planet.houses.forEach((h) => (h.grow = 1)); G.planet.syncHouses(); G.planet.houses.forEach((h) => { h.target = h.lit = 1; }); G.tr.jump(b); G.tr.level = 4; G.lonCam = G.lonFree; this.groundGrid(); this.save(); }
+  rebuild(beat) { if (this.G.mode !== 'compose') return; const G = this.G, b = beat ?? mod(G.tr.beatAt(), this.s.bars * barOf(this.s.feel)); G.loadPlanet(this.build(), true); G.planet.houses.forEach((h) => (h.grow = 1)); G.planet.syncHouses(); G.planet.houses.forEach((h) => { h.target = h.lit = 1; }); G.tr.jump(b); G.tr.level = 4; G.lonCam = G.lonFree; this.groundGrid(); this.save(); }
   groundGrid() { this.G.planet.groundMat.uniforms.uGrid.value = 1; }
   /** same ground, different houses */
-  refresh() { const G = this.G, s = this.build(); G.song = G.planet.song = s; G.planet.syncHouses(); G.tr.isLit = () => true; G.tr.reSong(s); this.save(); const n = $('#c-n'); if (n) n.textContent = s.notes.length; }
+  refresh() { const G = this.G; if (G.mode !== 'compose') return; const s = this.build();   // its buttons still fade out while a flight begins
+    G.song = G.planet.song = s; G.planet.syncHouses(); G.tr.isLit = () => true; G.tr.reSong(s); this.save(); const n = $('#c-n'); if (n) n.textContent = s.notes.length; }
   data() { const { cells, bars, bpm, mood, feel, biome, name, msg } = this.s; return JSON.stringify({ cells, bars, bpm, mood, feel, biome, name, msg }); }
   album() { return this.G.store.get('mine', []); }
   /** Planets made before there was an album had one place to live; give it a page of its own. */

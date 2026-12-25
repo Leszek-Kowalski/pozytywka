@@ -50,7 +50,7 @@ export class UI {
   /** Fade to night, do the heavy work, fade back in. */
   go(fn, ms = 260) {
     const next = (f) => { let done = false; const once = () => { if (!done) { done = true; f(); } }; requestAnimationFrame(once); setTimeout(once, 400); };   // a hidden tab draws no frames
-    if (this.busy) return; this.busy = true; const u = this.G.stage.mEnd.uniforms.fade, t0 = performance.now();
+    if (this.busy || this.G.cinema) return; this.busy = true; const u = this.G.stage.mEnd.uniforms.fade, t0 = performance.now();
     const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); u.value = Math.max(u.value, k); if (k < 1) return next(step); next(() => { fn(); const t1 = performance.now(); const out = () => { const q = Math.min(1, (performance.now() - t1) / (ms * 1.6)); u.value = 1 - q; if (q < 1) next(out); }; next(() => next(out)); this.busy = false; }); }; step();
   }
   /** The planets wake up and play one after another, with nobody at the reins. */
