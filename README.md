@@ -20,6 +20,8 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 **The animals.** Hares and foxes live on the empty snow. They hop to the beat and run when you fly low. In Poland they say that animals speak with human voices on Christmas Eve, and these do.
 
+**The echo.** Fly a planet again and a pale paper sleigh repeats your best flight beside you, sparkling where the gifts fell. *Race a friend* on the results screen puts the flight you have just made into a link, so that somebody else can try to beat it. The link holds the route and the time, nothing about you.
+
 **Two players.** Two sleighs on a split screen: A D and space for the red one, ← → and Enter for the green one. One gamepad goes to the green sleigh, two gamepads take one each. On a tablet each player gets half of the glass. Fly side by side and a string of lights joins the sleighs: while it glows, every gift sends a spark on to the next house.
 
 **Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too. Every planet you make is kept in *My planets*, on your own device.
