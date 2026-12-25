@@ -20,7 +20,9 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 **Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too.
 
-There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
+There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day.
+
+The music of any planet can be saved as a sound file: the box alone, the band joining in, a full verse, and then the spring runs down. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
 
 **Just listen.** The planets wake up and play one after another. The camera glides down over the roofs and back into space. Good for a big screen in a dark room.
 

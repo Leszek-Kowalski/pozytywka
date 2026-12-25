@@ -10,7 +10,7 @@ import { Orchestra, Transport } from './audio.js';
 import { Input } from './input.js';
 import { giftBox, PAL } from './models.js';
 import { UI } from './ui.js';
-import { t } from './i18n.js';
+import { t, code } from './i18n.js';
 import { Composer } from './composer.js';
 import { Guests } from './guests.js';
 import { TAU, clamp, lerp, damp, smooth, mod, dirOf, lonOf, latOf } from './util.js';
@@ -72,6 +72,13 @@ export function home(idx = G.idx) {
   tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
   G.orbitWant = 1; G.orbit = 1; G.hideSleighs(); clearDraught(); guests.clear(); tr.guest = s.biome === 'stol' ? guests.count > 0 : !!guests.found[s.id]; G.lat = s.biome === 'stol' ? 0.62 : 0.3; ui.home(s);
 }
+/** Write the music of a planet to a sound file; the button tells how it goes. */
+G.saveMusic = async (btn, song) => {
+  if (btn.disabled) return; btn.disabled = true; btn.textContent = t('musicing');
+  try { await G.sound(); const { saveMusic } = await import('./record.js'); G.lastSave = await saveMusic(song, song.custom ? song.name : song.title[code()], { buffers: tr.orch.buffers, guest: !!tr.guest }); btn.textContent = t('musicOk'); }
+  catch (e) { console.warn(e); btn.textContent = t('musicNo'); }
+  setTimeout(() => { btn.disabled = false; btn.textContent = t('music'); }, 2600);
+};
 G.days = store.get('days', {});
 G.today = (now) => {
   const s = planetOfTheDay(now); home(); loadPlanet(s, true); G.homeLit = true; tr.guest = false; G.lat = 0.3; ui.home(s);
