@@ -1,0 +1,63 @@
+import * as THREE from 'three';
+import { code } from './i18n.js';
+import { clamp } from './util.js';
+
+/** In Poland they say that animals speak with human voices on Christmas Eve. These ones do. */
+const SAY = {
+  first: [['Yes, we talk. Only at Christmas.', 'Tak, mówimy. Ale tylko w święta.']],
+  hare: [
+    ['Do you have a carrot in there?', 'Masz tam może marchewkę?'],
+    ['I know the second verse!', 'A ja znam drugą zwrotkę!'],
+    ['Fly lower, I can\'t hear the bells!', 'Leć niżej, nie słyszę dzwonków!'],
+    ['I hop on the beat. Mostly.', 'Skaczę do rytmu. Przeważnie.'],
+    ['The snowman has my carrot.', 'Bałwan ma moją marchewkę.'],
+    ['We live on a music box. Nobody asked us.', 'Mieszkamy na pozytywce. Nikt nas nie pytał.'],
+    ['Mind the ears!', 'Uwaga na uszy!'],
+    ['Is it midnight yet?', 'Czy już północ?'],
+    ['That house over there is flat. No, wait, that\'s me.', 'Tamten domek fałszuje. A nie, to ja.'],
+    ['Left a bit. My left.', 'Trochę w lewo. W moje lewo.'],
+  ],
+  fox: [
+    ['Good evening. I was never here.', 'Dobry wieczór. Mnie tu nie było.'],
+    ['I only came for the singing.', 'Przyszłam tylko pośpiewać.'],
+    ['Is there herring at your table?', 'A śledzik na stole jest?'],
+    ['Truce with the hares until morning.', 'Z zającami rozejm do rana.'],
+    ['Nice sleigh. Is it fast?', 'Ładne sanie. Szybkie?'],
+    ['I hum the low part.', 'Ja mruczę drugi głos.'],
+    ['Leave a light on for me.', 'Zostaw mi jedno światełko.'],
+    ['Red suits you. It suits me too.', 'Do twarzy ci w czerwieni. Mnie też.'],
+    ['Tomorrow I say nothing. I promise.', 'Jutro nie powiem ani słowa. Obiecuję.'],
+  ],
+};
+const v = new THREE.Vector3(), f = new THREE.Vector3();
+
+export class Talk {
+  constructor(G, stage, snd) {
+    this.G = G; this.stage = stage; this.snd = snd; this.el = document.createElement('p'); this.el.id = 'talk'; this.el.setAttribute('aria-hidden', 'true'); document.body.append(this.el); this.wait = 9; this.said = {}; this.any = false;
+  }
+  hush() { if (this.who) { this.who = null; this.el.classList.remove('in'); } }
+  /** Give one animal the floor: the bubble hangs over its head and a small voice chatters in the key of the carol. */
+  say(c) {
+    const kind = this.G.planet.critters.kind, list = SAY[kind]; let line = SAY.first[0];
+    if (this.any) { this.said[kind] ??= list.map((_, i) => i).sort(() => Math.random() - 0.5); const q = this.said[kind], i = q.shift(); q.push(i); line = list[i]; } this.any = true;
+    this.who = c; this.t = 0; this.side = 0; this.el.textContent = line[code() === 'pl' ? 1 : 0]; this.life = 2 + this.el.textContent.length * 0.055; this.w = this.el.offsetWidth; this.h = this.el.offsetHeight; this.wait = 17 + Math.random() * 9;
+    const notes = this.G.song.notes, n = Math.min(9, 3 + (this.el.textContent.length / 6) | 0); this.voice = Array.from({ length: n }, (_, i) => ({ at: 0.09 * i + Math.random() * 0.03, m: notes[(Math.random() * notes.length) | 0].midi + (kind === 'hare' ? 12 : 0) }));
+  }
+  update(dt) {
+    const G = this.G, P = G.planet, all = P?.critters?.all ?? [];
+    if (this.who && (!all.includes(this.who) || G.concert || !(G.mode === 'fly' || G.mode === 'home'))) this.hush();
+    if (G.mode === 'fly' && !G.duo && !G.paused) {
+      this.wait -= dt; if (!this.who && this.wait < 0 && !document.querySelector('#toast')?.getAnimations().some((a) => a.playState === 'running')) {
+        const s = G.players[0].sleigh; let best = null, bd = 44; for (const c of all) { f.copy(c.d).sub(s.p); const d = f.length() * P.R; if (d > 19 && d < bd && f.dot(s.f) * P.R > d * 0.78) { bd = d; best = c; } } if (best) this.say(best);
+      }
+    }
+    const c = this.who; if (!c) return; if (!G.paused) this.t += dt;
+    while (this.voice.length && this.voice[0].at < this.t) { const n = this.voice.shift(); this.snd('flute', n.m, 0.34, -5 + Math.random() * 10); }
+    v.copy(c.d).multiplyScalar(P.R + (c.h ?? 0) + 4.6).project(this.stage.camera); const W = innerWidth, H = innerHeight, seen = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15;
+    if (this.t > this.life || (!seen && this.t > 0.2)) return this.hush();
+    const x = (v.x * 0.5 + 0.5) * W, y = (0.5 - v.y * 0.5) * H, fly = G.mode === 'fly'; if (this.t <= dt || !this.side) this.side = x < W / 2 ? -1 : 1;
+    let want = x; if (fly) { const free = Math.min(H * 0.09, W * 0.1), open = x + this.side * (this.w / 2 - 24); want = this.side > 0 ? Math.max(open, W / 2 + free + this.w / 2) : Math.min(open, W / 2 - free - this.w / 2); }   // opens away from the sleigh
+    const bx = clamp(want, this.w / 2 + 12, W - this.w / 2 - 12), by = clamp(y, this.h + 84, H - 120);
+    this.el.style.translate = `${bx - this.w / 2}px ${by - this.h}px`; this.el.style.setProperty('--tail', `${clamp(x - bx + this.w / 2, 16, this.w - 16)}px`); if (!this.el.classList.contains('in')) this.el.classList.add('in');
+  }
+}

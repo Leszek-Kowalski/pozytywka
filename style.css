@@ -64,6 +64,9 @@ button{font:700 1.0625rem/1 Brygada,Georgia,serif;color:var(--paper);background:
 #toast{position:absolute;left:50%;top:12%;translate:-50% 0;text-align:center;width:min(90vw,40rem);font-size:clamp(1.4rem,3.2vw,2.3rem);line-height:1.15;color:var(--paper2);text-shadow:0 2px 14px #0b1030,0 0 3px #0b1030;opacity:0}
 #toast.in{animation:toast 3s var(--out)}
 @keyframes toast{0%{opacity:0;transform:translateY(.8rem)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#talk{position:fixed;left:0;top:0;z-index:4;pointer-events:none;max-width:min(17rem,70vw);width:max-content;padding:.5rem .85rem .55rem;border-radius:.9rem;background:var(--paper2);color:var(--ink);font:italic 400 1.18rem/1.22 Bona,serif;text-align:center;opacity:0;scale:.6;transform-origin:var(--tail,50%) 100%;transition:opacity .18s,scale .3s var(--out);box-shadow:0 4px 18px #0b103066}
+#talk.in{opacity:1;scale:1}
+#talk::after{content:'';position:absolute;top:calc(100% - 1px);left:var(--tail,50%);translate:-50% 0;border:.45rem solid transparent;border-top:.6rem solid var(--paper2);border-bottom:0}
 #pop{position:absolute;left:50%;top:31%;translate:-50% 0;font:700 clamp(1.3rem,2.8vw,2rem)/1 Bona,serif;color:#ffd77a;text-shadow:0 1px 10px #0b1030,0 0 2px #0b1030;opacity:0;white-space:nowrap}
 #pop.in{animation:pop .95s var(--out)}
 @keyframes pop{0%{opacity:0;transform:scale(.8)}18%{opacity:1;transform:scale(1.08)}35%{transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-1.2rem)}}

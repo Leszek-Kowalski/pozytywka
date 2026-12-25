@@ -125,6 +125,7 @@ G.sound = async () => {
 };
 G.setMuted = (m) => { G.muted = m; store.set('muted', m); const o = tr.orch; if (o) o.master.gain.setTargetAtTime(m ? 0 : 0.9 * G.vol, o.ctx.currentTime, 0.05); };
 G.setVol = (v) => { G.vol = v; store.set('vol', v); if (v > 0 && G.muted) G.muted = false; G.setMuted(G.muted); };
+let talk = null;
 const snd = (inst, midi, vel, d) => tr.orch?.play(inst, midi, tr.orch.ctx.currentTime, vel, 1, d);
 
 // ------------------------------------------------------------------ gifts
@@ -192,6 +193,7 @@ function updateGifts(dt) {
 import { Draught } from './draught.js';
 import { FallingStar } from './star.js';
 import { SnowGlobe } from './globe.js';
+import { Talk } from './talk.js';
 const draught = new Draught(stage, G); G.draught = draught; const globe = new SnowGlobe(stage); G.globe = globe; const star = new FallingStar(stage, G); G.star = star;
 const guests = new Guests(stage, G); G.guests = guests;
 function clearDraught() { draught.hide(); star.reset(); }
@@ -298,7 +300,7 @@ export function frame(dt) {
   // camera: slide between the chase view and the view from space
   const sp = G.mode === 'finale' ? 0.75 : 1.5; G.orbit = G.orbitWant > G.orbit ? Math.min(1, G.orbit + dt * sp * 0.42) : Math.max(0, G.orbit - dt * sp * 0.42);
   if (tr.orch) tr.orch.setWind(G.mode === 'fly' && !G.paused ? 0.35 + sleigh.boost * 0.6 + (p.biome.storm ? 0.25 : 0) : 0.12, 0.2 + sleigh.boost * 0.7);
-  const eyes = G.mode === 'fly' ? players : [P1]; stage.render(G.time, eyes.map((pl, i) => (w, h) => look(pl, i ? 0 : dt, dt, lonComb, w, h)));
+  const eyes = G.mode === 'fly' ? players : [P1]; stage.render(G.time, eyes.map((pl, i) => (w, h) => look(pl, i ? 0 : dt, dt, lonComb, w, h))); talk?.update(dt);
 }
 /** Steer on to a level ring round the planet at height y (sine of the latitude). */
 function ringSteer(s, y) { const want = clamp((y - s.p.y) * 1.6, -0.6, 0.6), east = Math.sign(s.f.x * s.p.z - s.f.z * s.p.x) || 1; return clamp((s.f.y - want) * 2.4 * east + 0.25 * y * east, -1, 1); }
@@ -361,13 +363,14 @@ function flurry(dx) {
 const ray = new THREE.Raycaster(), ball = new THREE.Sphere();
 function tapHouse(e) {
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), stage.camera); ball.radius = G.planet.R + 1.5; const p = ray.ray.intersectSphere(ball, v1); if (!p) return; p.normalize();
-  let best = null, bd = 4.5 / G.planet.R; for (const h of G.planet.houses) { const d = h.dir.distanceTo(p); if (d < bd) { bd = d; best = h; } } if (!best) return;
+  let best = null, bd = 4.5 / G.planet.R; for (const h of G.planet.houses) { const d = h.dir.distanceTo(p); if (d < bd) { bd = d; best = h; } }
+  for (const c of G.planet.critters?.all ?? []) if (c.d.distanceTo(p) * G.planet.R < 3.6 && c.d.distanceTo(p) < bd) { G.sound(); c.k = 0; c.len = 0; return talk.say(c); } if (!best) return;
   G.sound(); G.planet.hit(best.i, 1.2); snd('box', best.note.midi, 1); snd('glock', best.note.midi + 12, 0.6); fx.burst(v2.copy(best.dir).multiplyScalar(best.r + best.top), best.dir, best.tint, 26, 9, 1.6, 1.1, { grav: 8 });
 }
 const drop = (e) => { if (G.drag?.id !== e.pointerId) return; if (e.type === 'pointerup' && G.drag.m < 9) tapHouse(e); G.drag = null; tr.setManual(false); };
 canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
 
-const ui = new UI(G); G.ui = ui;
+const ui = new UI(G); G.ui = ui; talk = G.talk = new Talk(G, stage, snd);
 G.composer = new Composer(G, canvas); G.openComposer = (s) => ui.go(() => G.composer.open(s)); ui.texts();
 stage.setQuality(store.get('quality', 1)); 
 {

@@ -21,7 +21,7 @@ function fox() {
 /** Hares and foxes on the empty snow. They hop when the music says so, and dash off when a sleigh comes low. */
 export class Critters {
   constructor(planet) {
-    const kind = KIND[planet.song.biome]; this.p = planet; this.all = []; if (!kind || planet.edit) return;
+    const kind = KIND[planet.song.biome]; this.p = planet; this.kind = kind; this.all = []; if (!kind || planet.edit) return;
     const geo = kind === 'hare' ? hare() : fox(), r = rng(planet.song.notes.length * 31 + 5), R = planet.R; this.mat = toyMaterial(); planet.disposables.push(this.mat);
     for (let i = 0, n = 0; i < 600 && n < 9; i++) {
       const d = dirOf((r() < 0.5 ? -1 : 1) * (0.3 + r() * 0.5), r() * TAU); if (this.all.some((c) => c.d.distanceTo(d) * R < 9) || this.blocked(d, 6)) continue; n++;
