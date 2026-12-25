@@ -53,7 +53,7 @@ function puffs() {
 tr.onBeat = () => { puffs(); if (G.mode === 'finale' && G.finT < 40 && (!calm.matches || Math.random() < 0.25)) G.boom = Math.min(3, (G.boom ?? 0) + (Math.random() < 0.3 ? 2 : 1)); /* fireworks keep time */ const T = G.planet?.train; if (T?.smoke) for (let i = 0; i < 3; i++) fx.emit(T.smoke.x, T.smoke.y, T.smoke.z, T.up.x * 2.4 + Math.random() - 0.5, T.up.y * 2.4 + Math.random() - 0.5, T.up.z * 2.4 + Math.random() - 0.5, SNOW, 2.2, 2, { soft: 1 }); };
 tr.onNote = (n, lit) => {
   const p = G.planet, h = G.mode === 'compose' ? p.houses.find((q) => q.note === n) : p.houses[n.i]; if (!h) return;
-  if (G.concert && G.mode === 'home') h.target = 1;
+  if (G.concert && G.mode === 'home' && !G.night?.on) h.target = 1;
   p.pluckTine(n.step); p.hit(h.i, lit ? 1 : 0.5);
   if (lit) { v1.copy(h.dir).multiplyScalar(h.r + h.top * 0.9); fx.burst(v1, h.dir, h.tint, 5, 3.2, 0.75, 0.9, { grav: 2 }); if (Math.random() < 0.7) fx.emit(v1.x, v1.y, v1.z, h.dir.x * 2, h.dir.y * 2, h.dir.z * 2, SNOW, 1.6, 1.8, { soft: 1 }); }
   if (G.mode === 'fly') ui.strip.ping(n.i, lit); if (G.mode === 'compose') G.composer.plucked(n.step);
@@ -333,6 +333,8 @@ function look(pl, dtOrb, dt, lonComb, w, h) {
     v3.lerpVectors(camPose.l, orbPose.l, k); cam.up.lerpVectors(camPose.u, orbPose.u, k).normalize();
   }
   cam.lookAt(v3); cam.aspect = w / h; const fov = lerp(60 + (calm.matches ? 0 : sleigh.boost * 9), 42, k); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; }
+  // on a tall phone the camera stands very far away: see all the way to the stand, and keep the depth buffer sharp
+  const away = cam.position.length(); cam.far = Math.max(900, away + p.R * 3); cam.near = clamp((away - p.R - 30) * 0.05, 0.3, 5);
   // leave room for the words next to the planet
   const off = G.viewOff ?? [0, 0]; G.vo = [damp(G.vo?.[0] ?? off[0], off[0] * k, 5, dt), damp(G.vo?.[1] ?? off[1], off[1] * k, 5, dt)];
   cam.setViewOffset(w, h, -G.vo[0] * w, -G.vo[1] * h, w, h);

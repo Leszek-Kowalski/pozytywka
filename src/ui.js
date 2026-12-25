@@ -1,4 +1,5 @@
 import { SONGS } from './songs.js';
+import { Goodnight } from './night.js';
 import { CLEF, BIOME, tintOf } from './planet.js';
 import { medallion } from './wycinanka.js';
 import { t, code, lang, setLang } from './i18n.js';
@@ -16,7 +17,7 @@ export class UI {
     this.G = G; this.root = $('#ui');
     this.root.innerHTML = `
       <section class="view off" id="home"><div class="copy"><h1>Pozytywka</h1><p class="tag it"></p><div class="song"><h2></h2><p></p><p class="goal it"></p></div><div class="row"><button class="btn main" id="fly"></button><button class="btn" id="mk"></button><i class="brk"></i><button class="link" id="du"></button><button class="link" id="cc"></button><button class="link" id="dy"></button></div></div><div class="shelf"></div></section>
-      <section class="view off" id="conc"><div class="cap"><h2></h2><p></p></div><button class="btn" id="cs"></button></section>
+      <section class="view off" id="conc"><div class="cap"><h2></h2><p></p></div><div class="end"><span id="gnl"></span><button class="link" data-m="0"></button><button class="link" data-m="15"></button><button class="link" data-m="30"></button><button class="btn" id="cs"></button></div></section>
       <section class="view off" id="hud"><div class="cnt"><canvas width="180" height="180"></canvas><div><b></b><div class="band"><i></i><i></i><i></i><i></i><i></i></div></div></div><p id="toast" class="it" aria-live="polite"></p><p id="pop"></p><div id="learn" hidden></div><canvas id="strip"></canvas><button class="tbtn" id="tb" aria-label="Boost">${I.boost}</button></section>
       <section class="view off" id="result"><div class="box"></div></section>
       <section class="view off" id="pausev"><div class="card"></div></section>
@@ -28,7 +29,7 @@ export class UI {
     $('#du').onclick = () => { G.sound(); this.go(() => G.startFlight(G.song.custom ? G.song : SONGS[G.idx], true)); };
     $('#mk').onclick = () => { G.sound(); G.openComposer?.(G.song.custom ? G.song : undefined); };
     $('#dy').onclick = () => { G.sound(); this.go(() => G.today()); };
-    $('#cc').onclick = () => { G.sound(); this.concert(true); }; $('#cs').onclick = () => this.concert(false); const wake = () => { if (!G.concert) return; this.root.classList.add('stir'); clearTimeout(this.stirT); this.stirT = setTimeout(() => this.root.classList.remove('stir'), 3200); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); addEventListener('keydown', (e) => { if (G.concert && e.code === 'Escape') this.concert(false); });
+    $('#cc').onclick = () => { G.sound(); this.concert(true); }; $('#cs').onclick = () => this.concert(false); this.night = G.night = new Goodnight(G); $('#conc').querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const m = +b.dataset.m; if (b.getAttribute('aria-pressed') === 'true') { this.night.set(null); this.nightMark(-1); return; } this.night.set(m); this.nightMark(m); if (m) this.caption(t('night'), t('nightIn', { n: m })); })); document.getElementById('c').addEventListener('click', () => { if (this.night.over) this.concert(false); }); const wake = () => { if (!G.concert) return; this.root.classList.add('stir'); clearTimeout(this.stirT); this.stirT = setTimeout(() => this.root.classList.remove('stir'), 3200); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); addEventListener('keydown', (e) => { if (G.concert && e.code === 'Escape') this.concert(false); });
     $('#lang').onclick = () => { setLang(lang ? 0 : 1); this.texts(); };
     $('#snd').onclick = () => { G.sound(); G.setMuted(!G.muted); this.icons(); };
     $('#pz').onclick = () => G.setPaused(!G.paused);
@@ -41,23 +42,25 @@ export class UI {
   show(...ids) { this.shown = ids; for (const v of this.views) $('#' + v)?.classList.toggle('off', !ids.includes(v)); $('#pz').hidden = !ids.includes('hud'); this.root.classList.toggle('touch', this.G.input.kind === 'touch'); }
   icons() { const s = $('#snd'); s.innerHTML = this.G.muted ? I.mute : I.sound; s.setAttribute('aria-label', t('sound')); s.setAttribute('aria-pressed', !this.G.muted); $('#pz')?.setAttribute('aria-label', t('pause')); }
   texts() {
-    $('#boot .tag').textContent = this.G.echo?.rival ? this.rivalText() : this.got ? this.got.daily ? this.got.msg : t('gotT') : t('tagline'); $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#cc').textContent = t('concert'); $('#dy').textContent = t('day'); $('#du').textContent = t('duo'); $('#cs').textContent = t('stop'); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
+    $('#boot .tag').textContent = this.G.echo?.rival ? this.rivalText() : this.got ? this.got.daily ? this.got.msg : t('gotT') : t('tagline'); $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#cc').textContent = t('concert'); $('#dy').textContent = t('day'); $('#du').textContent = t('duo'); $('#cs').textContent = t('stop'); $('#gnl').textContent = t('night'); $('#conc').querySelectorAll('[data-m]').forEach((b) => (b.textContent = +b.dataset.m ? `${b.dataset.m} min` : t('nightNow'))); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
     if (this.G.song) this.songText(this.G.song); this.extraTexts?.();
   }
   songText(s) { this.root.style.setProperty('--night', BIOME[s.biome].top); $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.biome === 'stol' ? (this.G.guests?.count ? t('table', { n: this.G.guests.count }) : t('seats0')) : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#dy').hidden = !!s.daily; $('#home h1').hidden = $('#home .tag').hidden = !!s.custom; }
   /** Fade to night, do the heavy work, fade back in. */
   go(fn, ms = 260) {
     if (this.busy) return; this.busy = true; const u = this.G.stage.mEnd.uniforms.fade, t0 = performance.now();
-    const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); u.value = k; if (k < 1) return requestAnimationFrame(step); requestAnimationFrame(() => { fn(); const t1 = performance.now(); const out = () => { const q = Math.min(1, (performance.now() - t1) / (ms * 1.6)); u.value = 1 - q; if (q < 1) requestAnimationFrame(out); }; requestAnimationFrame(() => requestAnimationFrame(out)); this.busy = false; }); }; step();
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); u.value = Math.max(u.value, k); if (k < 1) return requestAnimationFrame(step); requestAnimationFrame(() => { fn(); const t1 = performance.now(); const out = () => { const q = Math.min(1, (performance.now() - t1) / (ms * 1.6)); u.value = 1 - q; if (q < 1) requestAnimationFrame(out); }; requestAnimationFrame(() => requestAnimationFrame(out)); this.busy = false; }); }; step();
   }
   /** The planets wake up and play one after another, with nobody at the reins. */
   concert(on) {
-    const G = this.G; if (on === !!G.concert || this.busy) return; G.concert = on; this.root.classList.toggle('quiet', on);
+    const G = this.G; if (on === !!G.concert || this.busy) return; G.concert = on; this.night.clear(); this.nightMark(-1); G.tr.setRate(1); this.root.classList.toggle('quiet', on);
     if (on) { navigator.wakeLock?.request('screen').then((l) => (this.lock = l)).catch(() => {}); this.go(() => { G.homeLit = false; G.home(G.song.custom ? 0 : G.idx); }); } else { this.lock?.release().catch(() => {}); this.lock = null; this.go(() => { G.homeLit = false; G.home(); }); }
   }
+  nightMark(m) { $('#conc').querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.m === m)); }
+  caption(h, p, stay) { const c = $('#conc .cap'); $('#conc h2').textContent = h; $('#conc p').textContent = p; c.classList.remove('in', 'stay'); void c.offsetWidth; c.classList.add(stay ? 'stay' : 'in'); }
   concertStart(s) {
     const G = this.G, len = (s.beats * 60) / s.bpm; this.show('conc'); this.layout(); G.zoom = innerWidth > innerHeight ? 0.94 : 1; G.homeLit = false; G.planet.houses.forEach((h) => (h.target = h.lit = 0)); G.joyWant = 0; G.tr.level = 0; G.tr.isLit = () => true; G.tr.jump(-s.bar); G.guestWas = G.tr.guest; G.tr.guest = false; this.cEnd = s.beats * Math.max(2, Math.ceil(48 / len));
-    const c = $('#conc .cap'); $('#conc h2').textContent = s.custom ? s.name : s.title[code()]; $('#conc p').textContent = s.custom ? s.msg : s.origin[code()]; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
+    this.caption(s.custom ? s.name : s.title[code()], s.custom ? s.msg : s.origin[code()]);
   }
   /** The very first flight keeps the controls in sight until three houses are lit. */
   learn() {
@@ -68,7 +71,7 @@ export class UI {
   }
   frame(dt, beat) {
     this.learn(); if (this.booting) { const N = this.G.song.beats; for (const h of this.G.planet.houses) h.target = mod(beat - h.note.beat, N) / N < 0.42 ? 1 : 0; }   // a silent promise: the comb leaves lights behind it
-    const G = this.G; if (!G.concert || G.mode !== 'home' || this.busy) return; const N = G.song.beats, l = clamp(Math.floor((beat / N) * 6), 0, 5);
+    const G = this.G; if (!G.concert || G.mode !== 'home' || this.busy || this.night.update(dt)) return; const N = G.song.beats, l = clamp(Math.floor((beat / N) * 6), 0, 5);
     if (l > G.tr.level) { G.tr.level = l; G.joyWant = l / 5; if (l === 5) { G.tr.guest = G.guestWas; } } G.lat = (G.song.biome === 'stol' ? 0.62 : 0.26) + 0.1 * Math.sin(G.time * 0.13);
     const u = mod(beat / N, 1); G.cineWant = beat > 0 && u > 0.3 && u < 0.82 && beat < this.cEnd - N * 0.15 ? 1 : 0;
     if (beat >= this.cEnd && !G.drag) this.go(() => (G.idx === SONGS.length - 1 && !G.song.daily ? G.today() : G.home(G.idx + 1)), 900);
