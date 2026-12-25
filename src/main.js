@@ -29,7 +29,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('poz.' 
 
 export const G = {
   mode: 'home', idx: 0, planet: null, song: null, time: 0, orbit: 1, orbitWant: 1, lon: 0, lat: 0.3, dist: 1,
-  auto: store.get('auto', false), muted: store.get('muted', false), best: store.get('best', {}), store, tr, stage, sleigh, fx, input, sky,
+  auto: store.get('auto', false), muted: store.get('muted', false), vol: store.get('vol', 1), best: store.get('best', {}), store, tr, stage, sleigh, fx, input, sky,
   paused: false, joyWant: 0, aurora: 0, gifts: [], drag: null, spin: 0, elapsed: 0,
 };
 
@@ -100,10 +100,11 @@ G.sound = async () => {
   return (G.soundP = (async () => {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
     const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ctx.resume();
-    const o = new Orchestra(ctx); await o.load((k) => ui.loading(k)); o.startWind(); o.master.gain.value = G.muted ? 0 : 0.9; tr.attach(o); ui.loading(1);
+    const o = new Orchestra(ctx); await o.load((k) => ui.loading(k)); o.startWind(); o.master.gain.value = G.muted ? 0 : 0.9 * G.vol; tr.attach(o); ui.loading(1);
   })());
 };
-G.setMuted = (m) => { G.muted = m; store.set('muted', m); const o = tr.orch; if (o) o.master.gain.setTargetAtTime(m ? 0 : 0.9, o.ctx.currentTime, 0.05); };
+G.setMuted = (m) => { G.muted = m; store.set('muted', m); const o = tr.orch; if (o) o.master.gain.setTargetAtTime(m ? 0 : 0.9 * G.vol, o.ctx.currentTime, 0.05); };
+G.setVol = (v) => { G.vol = v; store.set('vol', v); if (v > 0 && G.muted) G.muted = false; G.setMuted(G.muted); };
 const snd = (inst, midi, vel, d) => tr.orch?.play(inst, midi, tr.orch.ctx.currentTime, vel, 1, d);
 
 // ------------------------------------------------------------------ gifts

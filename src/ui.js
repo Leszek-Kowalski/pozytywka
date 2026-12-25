@@ -38,7 +38,7 @@ export class UI {
     this.booting = true; this.texts(); this.icons();
   }
   show(...ids) { this.shown = ids; for (const v of this.views) $('#' + v)?.classList.toggle('off', !ids.includes(v)); $('#pz').hidden = !ids.includes('hud'); this.root.classList.toggle('touch', this.G.input.kind === 'touch'); }
-  icons() { const s = $('#snd'); s.innerHTML = this.G.muted ? I.mute : I.sound; s.setAttribute('aria-label', t('sound')); s.setAttribute('aria-pressed', !this.G.muted); }
+  icons() { const s = $('#snd'); s.innerHTML = this.G.muted ? I.mute : I.sound; s.setAttribute('aria-label', t('sound')); s.setAttribute('aria-pressed', !this.G.muted); $('#pz')?.setAttribute('aria-label', t('pause')); }
   texts() {
     $('#boot .tag').textContent = this.got ? t('gotT') : t('tagline'); $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#cc').textContent = t('concert'); $('#du').textContent = t('duo'); $('#cs').textContent = t('stop'); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
     if (this.G.song) this.songText(this.G.song); this.extraTexts?.();
@@ -115,7 +115,8 @@ export class UI {
   pop(txt) { this.anim($('#pop'), txt); }
   pause(p) {
     if (!p) { this.show('hud'); return; } this.show('hud', 'pausev'); const G = this.G, c = $('#pausev .card');
-    c.innerHTML = `<h2>${t('pause')}</h2><div class="opts"><label><input type="checkbox" id="lp" ${G.auto ? 'checked' : ''}>${t('little')}</label><div class="row" style="padding:.5rem 0"><span>${t('quality')}</span><span class="seg">${[0, 1, 2].map((i) => `<button data-q="${i}" aria-pressed="${G.stage.quality === i}">${t('q' + i)}</button>`).join('')}</span></div></div><div class="row"><button class="btn main" id="rs">${t('resume')}</button><button class="link" id="ro">${t('restart')}</button><button class="link" id="qt">${t('quit')}</button></div>`;
+    c.innerHTML = `<h2>${t('pause')}</h2><div class="opts"><label><input type="checkbox" id="lp" ${G.auto ? 'checked' : ''}>${t('little')}</label><div class="row vol"><label for="vl">${t('volume')}</label><input type="range" id="vl" min="0" max="100" step="5" value="${Math.round(G.vol * 100)}"></div><div class="row" style="padding:.5rem 0"><span>${t('quality')}</span><span class="seg">${[0, 1, 2].map((i) => `<button data-q="${i}" aria-pressed="${G.stage.quality === i}">${t('q' + i)}</button>`).join('')}</span></div></div><div class="row"><button class="btn main" id="rs">${t('resume')}</button><button class="link" id="ro">${t('restart')}</button><button class="link" id="qt">${t('quit')}</button></div>`;
+    $('#vl').oninput = (e) => { G.setVol(+e.target.value / 100); this.icons(); }; $('#vl').onchange = () => G.chime?.(3);
     $('#lp').onchange = (e) => { G.auto = e.target.checked; G.store.set('auto', G.auto); };
     c.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { G.stage.scale = 1; G.stage.setQuality(+b.dataset.q); G.store.set('quality', +b.dataset.q); c.querySelectorAll('[data-q]').forEach((o) => o.setAttribute('aria-pressed', o === b)); }));
     $('#rs').onclick = () => G.setPaused(false); $('#ro').onclick = () => { G.tr.setRate(1); this.go(() => G.startFlight(G.song)); }; $('#qt').onclick = () => { G.tr.setRate(1); this.go(() => (G.song.custom ? G.openComposer(G.song) : G.home())); }; $('#rs').focus({ preventScroll: true });

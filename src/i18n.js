@@ -33,6 +33,7 @@ const T = {
   goalGuest: ['Somebody here is still waiting in the snow', 'Ktoś tu jeszcze czeka na śniegu'], goalDone: ['Everything is done here', 'Tu wszystko już gra'],
   atTable: ['The guest from this planet already has a chair at the table', 'Gość z tej planety ma już swoje krzesło przy stole'],
   star: ['A falling star! Fly through it', 'Spadła gwiazdka! Przeleć przez nią'], starGot: ['The star lights three houses', 'Gwiazdka zapala trzy domki'],
+  volume: ['Volume', 'Głośność'],
   goalSeats: ['{n} of 8 guests have found the table', 'Do stołu trafiło {n} z 8 gości'], tally: ['{n} of 27 stars. Collect them all and see what happens to your sleigh', '{n} z 27 gwiazdek. Zbierz wszystkie i zobacz, co stanie się z saniami'],
   golden: ['Every star, every guest. The golden sleigh is yours', 'Wszystkie gwiazdki, wszyscy goście. Złote sanie są twoje'],
   space: ['Space', 'Spacja'], lSteer: ['steer', 'skręcaj'], lThrow: ['throw a gift', 'rzuć prezent'], lDrag: ['drag to steer', 'przesuwaj, by skręcać'], lTap: ['tap to throw a gift', 'stuknij, by rzucić prezent'],
