@@ -32,7 +32,7 @@ Before you fly, play with it: drag to wind the comb by hand, tap a house to hear
 
 The music of any planet can be saved as a sound file: the box alone, the band joining in, a full verse, and then the spring runs down. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
 
-**Just listen.** The planets wake up and play one after another. The camera glides down over the roofs and back into space. Good for a big screen in a dark room. *Goodnight* lets the spring run down, now or in a quarter of an hour: the tune slows, the band goes home and the windows go dark one by one.
+**Just listen.** The planets wake up and play one after another. The camera glides down over the roofs and back into space. Good for a big screen in a dark room. *Goodnight* lets the spring run down, now or in a quarter of an hour: the tune slows, the band goes home and the windows go dark one by one. On a computer the concert plays on while you are in another tab.
 
 It also works offline after the first visit.
 

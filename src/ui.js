@@ -49,12 +49,13 @@ export class UI {
   songText(s) { this.root.style.setProperty('--night', BIOME[s.biome].top); $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.biome === 'stol' ? (this.G.guests?.count ? t('table', { n: this.G.guests.count }) : t('seats0')) : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#dy').hidden = !!s.daily; $('#home h1').hidden = $('#home .tag').hidden = !!s.custom; }
   /** Fade to night, do the heavy work, fade back in. */
   go(fn, ms = 260) {
+    const next = (f) => { let done = false; const once = () => { if (!done) { done = true; f(); } }; requestAnimationFrame(once); setTimeout(once, 400); };   // a hidden tab draws no frames
     if (this.busy) return; this.busy = true; const u = this.G.stage.mEnd.uniforms.fade, t0 = performance.now();
-    const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); u.value = Math.max(u.value, k); if (k < 1) return requestAnimationFrame(step); requestAnimationFrame(() => { fn(); const t1 = performance.now(); const out = () => { const q = Math.min(1, (performance.now() - t1) / (ms * 1.6)); u.value = 1 - q; if (q < 1) requestAnimationFrame(out); }; requestAnimationFrame(() => requestAnimationFrame(out)); this.busy = false; }); }; step();
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); u.value = Math.max(u.value, k); if (k < 1) return next(step); next(() => { fn(); const t1 = performance.now(); const out = () => { const q = Math.min(1, (performance.now() - t1) / (ms * 1.6)); u.value = 1 - q; if (q < 1) next(out); }; next(() => next(out)); this.busy = false; }); }; step();
   }
   /** The planets wake up and play one after another, with nobody at the reins. */
   concert(on) {
-    const G = this.G; if (on === !!G.concert || this.busy) return; G.concert = on; this.night.clear(); this.nightMark(-1); G.tr.setRate(1); this.root.classList.toggle('quiet', on);
+    const G = this.G; if (on === !!G.concert || this.busy) return; G.concert = on; document.title = this.title ??= document.title; this.night.clear(); this.nightMark(-1); G.tr.setRate(1); this.root.classList.toggle('quiet', on);
     if (on) { navigator.wakeLock?.request('screen').then((l) => (this.lock = l)).catch(() => {}); this.go(() => { G.homeLit = false; G.home(G.song.custom ? 0 : G.idx); }); } else { this.lock?.release().catch(() => {}); this.lock = null; this.go(() => { G.homeLit = false; G.home(); }); }
   }
   nightMark(m) { $('#conc').querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.m === m)); }
@@ -62,6 +63,7 @@ export class UI {
   concertStart(s) {
     const G = this.G, len = (s.beats * 60) / s.bpm; this.show('conc'); this.layout(); G.zoom = innerWidth > innerHeight ? 0.94 : 1; G.homeLit = false; G.planet.houses.forEach((h) => (h.target = h.lit = 0)); G.joyWant = 0; G.tr.level = 0; G.tr.isLit = () => true; G.tr.jump(-s.bar); G.guestWas = G.tr.guest; G.tr.guest = false; this.cEnd = s.beats * Math.max(2, Math.ceil(48 / len));
     this.caption(s.custom ? s.name : s.title[code()], s.custom ? s.msg : s.origin[code()]);
+    document.title = `♪ ${s.custom ? s.name : s.title[code()]}`;
   }
   /** The very first flight keeps the controls in sight until three houses are lit. */
   learn() {

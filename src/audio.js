@@ -179,10 +179,14 @@ export class Transport {
   attach(orch) { const b = this.beatAt(); this.orch = orch; if (this.song) orch.trim(this.song); this.beat0 = b; this.t0 = this.now(); this.done = b; }
   setManual(on) { const b = this.beatAt(); this.manual = on; this.beat0 = b; this.t0 = this.now(); this.done = b; this.queue.length = 0; }
   crank(d) { this.beat0 += d; }
+  /** Out of sight the timers are lazy: write the notes down well ahead, but never past `end`. Coming back, the lead melts away. */
+  hide(on, end) { this.away = on; if (on) { this.ahead = 1.3; this.end = end; } }
+  ahead = 0.13;
   tick() {
     if (!this.song) return;
     const now = this.now(), N = this.song.beats, vis = this.beatAt(now);
-    const to = this.manual ? this.beat0 : vis + 0.13 * this.bps;
+    if (!this.away) this.ahead = Math.max(0.13, this.ahead - Math.max(0, now - (this.was ?? now)) * 0.9); this.was = now;
+    const to = this.manual ? this.beat0 : Math.min(vis + this.ahead * this.bps, this.away ? this.end ?? Infinity : Infinity);
     if (to < this.done) this.done = to;                    // wound backwards by hand
     if (to - this.done > 4) this.done = to - 0.05;         // woke up from a pause: skip, do not machine-gun
     const each = (arr, fn) => { const a = this.done, L0 = Math.floor(a / N), L1 = Math.floor(to / N); for (let l = L0; l <= L1; l++) for (const e of arr) { const b = l * N + e.beat; if (b >= a && b < to && (e.lap === undefined || e.lap === mod(l, 2))) fn(e, b); } };

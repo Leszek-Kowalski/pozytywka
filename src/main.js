@@ -110,7 +110,18 @@ function finale() {
 const parOf = (s) => Math.round(36 + s.notes.length * (s.notes.length > 80 ? 0.72 : 1.15));
 function setPaused(p) { if (G.mode !== 'fly') return; G.paused = p; input.enabled = !p; tr.setRate(p ? 0.0001 : 1); ui.pause(p); }
 input.onPause = () => { if (G.mode === 'fly') setPaused(!G.paused); else if (G.mode === 'compose') G.composer.escape(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'fly' && !G.paused) setPaused(true); tr.orch?.ctx.suspend(); } else if (!G.muted) tr.orch?.ctx.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'fly' && !G.paused) setPaused(true); if (!away.start()) tr.orch?.ctx.suspend(); } else { away.stop(); if (!G.muted) tr.orch?.ctx.resume(); } });
+/** On a computer the concert plays on in a tab that nobody looks at: no pictures, only the music and its programme. */
+const away = {
+  start() {
+    if (!G.concert || G.muted || !matchMedia('(hover: hover)').matches || G.night?.over) return false; let last = performance.now();
+    this.url ??= URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 200)'], { type: 'text/javascript' })); this.w = new Worker(this.url);
+    const write = () => { tr.hide(true, G.night?.on ? undefined : ui.cEnd); tr.tick(); }; write();
+    this.w.onmessage = () => { if (!document.hidden) return; const now = performance.now(), dt = (now - last) / 1000; last = now; write(); ui.frame(dt, tr.beatAt()); if (G.night?.over && (this.rest = (this.rest ?? 0) + dt) > 6) { this.stop(); tr.orch?.ctx.suspend(); } };
+    return true;
+  },
+  stop() { this.w?.terminate(); this.w = null; this.rest = 0; tr.hide(false); },
+};
 Object.assign(G, { parOf, home, startFlight, finale, setPaused, frame });
 
 // ------------------------------------------------------------------ sound
