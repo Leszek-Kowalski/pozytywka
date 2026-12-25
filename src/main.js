@@ -375,7 +375,7 @@ function look(pl, dtOrb, dt, lonComb, w, h) {
   const up = v2.copy(cam.position).normalize().lerp(v4.setFromMatrixColumn(cam.matrixWorld, 1), k).normalize();
   if (!fly) sky.dome.rotation.y = G.lonCam; else sky.dome.rotation.y = 0;
   const md = k > 0.5 ? v3.setFromMatrixColumn(cam.matrixWorld, 2).negate().addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 0), -0.52 * Math.min(1.4, cam.aspect) * (G.mode === 'home' && cam.aspect > 1 ? 0.14 : 0.8)).addScaledVector(v1.setFromMatrixColumn(cam.matrixWorld, 1), G.mode === 'home' && cam.aspect > 1 ? 0.3 : 0.24).normalize() : v3.copy(U.uLight.value);
-  if (pl === P1) globe.update(G.mode === 'compose' ? dt * 5 : dt, cam.fov, k > 0.5); if (pl === P1) parcel.update(dt, G.mode === 'home' && parcel.planet === G.planet && !G.cinema && !G.concert); fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
+  if (pl === P1) globe.update(G.mode === 'compose' ? dt * 5 : dt, cam.fov, k > 0.5); if (pl === P1) parcel.update(dt, parcel.planet === G.planet && (G.filming || (G.mode === 'home' && !G.cinema && !G.concert))); fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
   stage.mEnd.uniforms.tilt.value = lerp(1, 0.0, k);
 }
 function loop(now) {

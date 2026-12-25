@@ -71,7 +71,7 @@ export class Parcel {
   }
   /** The comb would stick through the paper, so it waits outside the picture. */
   arch(v) { for (const o of this.planet.comb.children) if (o !== this.planet.box) o.visible = v; }
-  open(from) { if (!this.on || this.going) return; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return this.off(); this.going = true; this.mesh.material.uniforms.uPull.value.copy(from).normalize(); this.mesh.material.uniforms.uT.value = 0.001; }
+  open(from, film) { if (!this.on || this.going) return; if (!film && matchMedia('(prefers-reduced-motion: reduce)').matches) return this.off(); this.going = true; this.mesh.material.uniforms.uPull.value.copy(from).normalize(); this.mesh.material.uniforms.uT.value = 0.001; }
   update(dt, here = true) { if (this.on && !here) return this.off(); if (!this.going) return; const u = this.mesh.material.uniforms.uT; u.value += dt; if (u.value > 0.3) this.arch(true); if (u.value > 3) this.off(); }
   off() { if (!this.on) return; this.on = this.going = false; this.arch(true); this.stage.scene.remove(this.mesh); this.stage.noShadow = this.stage.noShadow.filter((o) => o !== this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.art.dispose(); this.mesh = null; }
 }

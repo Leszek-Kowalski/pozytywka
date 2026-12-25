@@ -5,7 +5,7 @@ import { BIOME } from './planet.js';
 import { clamp, smooth } from './util.js';
 import { t } from './i18n.js';
 
-const W = 864, H = 1080, FPS = 30, LEAD = 1.8, TAIL = 5.2, RATE = 2.9e6;
+const W = 864, H = 1080, FPS = 30, LEAD = 2.7, OPEN = 1.5, TAIL = 5.2, RATE = 2.9e6;
 const VIDEO = { codec: 'avc1.640028', width: W, height: H, framerate: FPS, bitrate: RATE, avc: { format: 'avc' } };
 let ok;
 /** Can this browser write films? Asked once. */
@@ -24,6 +24,7 @@ async function sound(song, { buffers, guest }) {
   // the last chord: the box sings it once more, very slowly
   const c = song.chords[0], end = at0 + beats * spb, r = 36 + ((c.bass % 12) + 12) % 12; todo.push(['bass', r, end, 0.85, 2.4], ['bells', 0, end, 0.8], ['timp', r, end, 0.5, 1]);
   [...new Set(c.notes ?? [r + 24, r + 28, r + 31])].slice(0, 4).forEach((m, i) => todo.push(['box', 72 + (((m % 12) + 12) % 12), end + i * 0.16, 0.8, 1]));
+  for (let i = 0; i < 9; i++) todo.push(['whoosh', 0, OPEN + i * 0.07, 0.8 - i * 0.05, 1, 5 + (i % 4) * 3]);
   todo.sort((a, b) => a[2] - b[2]); let k = 0; const feed = (to) => { while (k < todo.length && todo[k][2] < to) o.play(...todo[k++]); }; feed(2);
   for (let t = 1; t < secs - 0.1; t++) ctx.suspend(t).then(() => { feed(t + 2); ctx.resume(); });
   const out = await ctx.startRendering(); let peak = 1e-3; for (let q = 0; q < 2; q++) for (const x of out.getChannelData(q)) peak = Math.max(peak, Math.abs(x));
@@ -48,9 +49,10 @@ export async function film(G, song, { name, msg, view, tell, stop }) {
   try {
     Object.assign(G, { filming: true, freeze: true, mode: 'home', concert: true, paused: false, viewOff: [0, -0.055], vo: [0, -0.055], zoom: 0.98, joyWant: 0, aurora: 0, cineWant: 0, cine: 0, orbit: 1, orbitWant: 1, boom: 0, shown: false, close: false }); const lat = song.biome === 'stol' ? 0.6 : 0.27; G.lat = lat;
     stage.dim = [W, H]; stage.quality = 2; stage.scale = 1; stage.resize(); grid.value = Math.min(g0, 1); P.houses.forEach((h) => { h.target = h.lit = 0; h.pulse = 0; });
-    tr.orch = null; tr.now = () => clock; tr.manual = false; tr.isLit = () => true; tr.rate = 1; tr.ghost = 0; tr.level = 0; tr.jump(-LEAD / spb); const n = Math.round(secs * FPS); G.uJoy(0); G.globe.shake(P.R, 1);
+    tr.orch = null; tr.now = () => clock; tr.manual = false; tr.isLit = () => true; tr.rate = 1; tr.ghost = 0; tr.level = 0; tr.jump(-LEAD / spb); const n = Math.round(secs * FPS); G.uJoy(0); G.parcel.wrap(P, { name: song.custom ? song.name : song.id, msg: song.custom ? song.msg : '', biome: song.biome });
     for (let i = 0; i < n; i++) {
       if (stop() || bad) break; clock = tr.t0 + i / FPS; const s = i / FPS, b = (s - LEAD) / spb, u = b / beats, over = s - (LEAD + beats * spb);
+      if (G.parcel.on && !G.parcel.going && s >= OPEN) { G.parcel.open(stage.camera.position, true); G.globe.shake(P.R, 1); }
       tr.level = level(b, beats); G.joyWant = clamp(u * 1.15); G.cineWant = u > 0.24 && u < 0.74 ? 1 : 0; G.viewOff = [0, -0.055 + 0.185 * smooth(0.25, 1, G.cine ?? 0)]; G.lat = lat + 0.07 * Math.sin(s * 0.21);
       if (over >= 0) { if (over < 1 / FPS) { P.houses.forEach((h) => { h.target = 1; h.pulse = 1; }); P.wave(stage.camera.position.clone().normalize(), '#ffd98a'); } tr.isLit = () => false; if (over < 3.4 && i % 9 === 0) G.rocket(0); }
       fade.value = Math.max(1 - smooth(0, 1.1, s), smooth(secs - 1, secs - 0.1, s)); G.frame(1 / FPS); x.drawImage(stage.renderer.domElement, 0, 0, W, H);
@@ -64,7 +66,7 @@ export async function film(G, song, { name, msg, view, tell, stop }) {
     }
     if (!stop() && !bad) await enc.flush();
   } finally {
-    if (enc.state !== 'closed') enc.close(); delete tr.now; Object.assign(tr, T0); Object.assign(stage, Q0); stage.dim = null; stage.resize(); fade.value = 0; grid.value = g0; Object.assign(G, G0); G.filming = false; tr.jump(b0); P.houses.forEach((h) => { h.target = 1; });
+    G.parcel.off(); if (enc.state !== 'closed') enc.close(); delete tr.now; Object.assign(tr, T0); Object.assign(stage, Q0); stage.dim = null; stage.resize(); fade.value = 0; grid.value = g0; Object.assign(G, G0); G.filming = false; tr.jump(b0); P.houses.forEach((h) => { h.target = 1; });
   }
   if (stop()) return null; if (bad || !avcc || pics.length !== sent) throw bad ?? new Error('the film came out short');
   const parts = await aacParts(await music); if (!parts) throw new Error('no sound'); tell(1);
