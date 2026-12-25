@@ -363,6 +363,7 @@ stage.setQuality(store.get('quality', 1));
 {
   const m = /[#&]p=([\w-]+)/.exec(location.hash); let got = null;
   if (m) try { got = buildCustom(decodePlanet(m[1])); if (!got.notes.length) got = null; } catch { got = null; }
+  if (/^#day\b/.test(location.hash)) got = planetOfTheDay();
   if (got) { G.mode = 'home'; G.received = got; loadPlanet(got, true); G.homeLit = true; sleigh.visible(false); ui.boot(got); } else { home(store.get('last', 0)); ui.boot(); }
   addEventListener('hashchange', () => { if (/p=/.test(location.hash)) location.reload(); });
 }

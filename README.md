@@ -20,7 +20,7 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 **Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too.
 
-There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day.
+There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day. [This link](https://leszek-kowalski.github.io/pozytywka/#day) always opens today's.
 
 Before you fly, play with it: drag to wind the comb by hand, tap a house to hear its note, shake the planet and the snow flies up.
 

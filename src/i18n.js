@@ -39,6 +39,7 @@ const T = {
   dayMsg: ['Planet of the day, {d}. Tomorrow there will be another', 'Planeta dnia, {d}. Jutro będzie inna'],
   music: ['Save the music', 'Zapisz muzykę'], musicing: ['Playing it in…', 'Nagrywam…'], musicGo: ['Ready, send it', 'Gotowe, wyślij'], musicOk: ['Saved', 'Zapisane'], musicNo: ['That did not work', 'Nie udało się'],
   toy: ['Tap a house to hear it. Shake the planet to make it snow', 'Stuknij w domek, a zagra. Potrząśnij planetą, a zasypie'],
+  brag: ['Send your result', 'Wyślij wynik'],
   goalSeats: ['{n} of 8 guests have found the table', 'Do stołu trafiło {n} z 8 gości'], tally: ['{n} of 27 stars. Collect them all and see what happens to your sleigh', '{n} z 27 gwiazdek. Zbierz wszystkie i zobacz, co stanie się z saniami'],
   golden: ['Every star, every guest. The golden sleigh is yours', 'Wszystkie gwiazdki, wszyscy goście. Złote sanie są twoje'],
   space: ['Space', 'Spacja'], lSteer: ['steer', 'skręcaj'], lThrow: ['throw a gift', 'rzuć prezent'], lDrag: ['drag to steer', 'przesuwaj, by skręcać'], lTap: ['tap to throw a gift', 'stuknij, by rzucić prezent'],
