@@ -136,7 +136,18 @@ function updateSparks(dt) {
     if (s.t >= 1) { sparks.splice(i, 1); if (s.pl) s.pl.n++; land(s.b, true, s.pl); }
   }
 }
+/** Fly low past the people of a planet and they jump for joy and answer in tune. */
+function greet(dt) {
+  const p = G.planet; G.greetT = Math.max(0, (G.greetT ?? 0) - dt); if (G.greetT || G.mode !== 'fly') return;
+  for (const m of p.folk) for (const q of players) {
+    v1.setFromMatrixPosition(m.matrix); v2.copy(v1).normalize(); if (!(v1.length() > p.R * 0.5 && v2.distanceTo(q.sleigh.p) * p.R < 7.5)) continue;
+    G.greetT = 9; p.cheer = 1; const o = tr.orch, b = mod(tr.beatAt(), G.song.beats), c = G.song.chords.find((k) => b >= k.beat && b < k.beat + k.dur) ?? G.song.chords[0];
+    for (const f of p.folk) { v1.setFromMatrixPosition(f.matrix); v2.copy(v1).normalize(); if (v2.distanceTo(q.sleigh.p) * p.R < 24) fx.burst(v1.addScaledVector(v2, 3), v2, GOLD, 14, 7, 1.2, 1.2, { grav: 5 }); }
+    if (o) { const n = o.ctx.currentTime, up = c.pcs.map((x) => 72 + x % 12).sort((x, y) => x - y); [...up, up[0] + 12].forEach((x, i) => o.play('glock', x, n + i * 0.085, 0.8)); o.play('bells', 0, n, 1); } return;
+  }
+}
 function updateGifts(dt) {
+  greet(dt);
   updateSparks(dt);
   for (const g of G.gifts) {
     if (!g.on) continue; g.t += dt / g.dur; const k = Math.min(1, g.t), h = g.h;

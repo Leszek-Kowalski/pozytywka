@@ -347,15 +347,16 @@ export class Planet {
         const at = (a, out) => { const r = 2.7 + 0.75 * Math.sin(a * 2 + i * 1.3); return out.copy(up).multiplyScalar(this.R + p.h).addScaledVector(e1, Math.cos(a) * r).addScaledVector(e2, Math.sin(a) * r); };
         const a = ph + (i * TAU) / 3; at(a, T); at(a + 0.05, Z).sub(T).normalize(); Y.copy(up).addScaledVector(v.copy(up).multiplyScalar(this.R + p.h).sub(T), 0.09 + 0.03 * Math.sin(a * 6)).normalize(); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z);
         if (U.uJoy.value > 0.98) { const s = time * 7 + i; const c = Math.cos(s), q = Math.sin(s); v.copy(X); X.multiplyScalar(c).addScaledVector(Z, q); Z.multiplyScalar(c).addScaledVector(v, -q); }
-        m.matrix.makeBasis(X.multiplyScalar(1.5), Y.multiplyScalar(1.5), Z.multiplyScalar(1.5)).setPosition(T); m.matrixWorldNeedsUpdate = true;
+        m.matrix.makeBasis(X.multiplyScalar(1.5), Y.multiplyScalar(1.5), Z.multiplyScalar(1.5)).setPosition(T.addScaledVector(up, Math.abs(Math.sin(this.cheer * 15 + i)) * Math.min(1, this.cheer * 3) * 1.4)); m.matrixWorldNeedsUpdate = true;
       });
     }
+    this.cheer = Math.max(0, (this.cheer ?? 0) - dt / 2.2); const joy = Math.abs(Math.sin(this.cheer * 2.2 * 7)) * Math.min(1, this.cheer * 3);
     if (this.ship) {   // under full sail over the drifts, once round for every turn of the comb
-      const lon = lonComb + 0.55, la = 0.6 + 0.03 * Math.sin(lon * 3); dirOf(la, lon, v); standAt(v, this.R + this.height(v) + 0.7 + Math.sin(time * 1.4) * 0.25, Math.PI / 2, 1.25, this.ship.matrix); this.ship.matrix.multiply(m4.makeRotationFromEuler(EU.set(Math.sin(time * 1.4 + 0.8) * 0.07, 0, Math.sin(time * 1.05) * 0.09))); this.ship.matrixWorldNeedsUpdate = true;
+      const lon = lonComb + 0.55, la = 0.6 + 0.03 * Math.sin(lon * 3); dirOf(la, lon, v); standAt(v, this.R + this.height(v) + 0.7 + Math.sin(time * 1.4) * 0.25 + joy * 1.1, Math.PI / 2, 1.25, this.ship.matrix); this.ship.matrix.multiply(m4.makeRotationFromEuler(EU.set(Math.sin(time * 1.4 + 0.8) * 0.07, 0, Math.sin(time * 1.05) * 0.09))); this.ship.matrixWorldNeedsUpdate = true;
     }
     if (this.parade) { const q = this.parade, beat = (lonComb / TAU) * this.song.beats; q.all.forEach((m, i) => {   // walking in step with the carol
       const up = q.star && !i, lon = lonComb + 0.75 - q.at[i] / (this.R * Math.cos(q.lat)), la = q.lat + 0.035 * Math.sin(lon * 4); dirOf(la, lon, v);
-      const hop = up ? 8.5 + 0.5 * Math.sin(time) : Math.abs(Math.sin((beat + i * 0.5) * Math.PI)) * (q.step ? 0.22 : 0.12) - 0.1; standAt(v, this.R + this.height(v) + hop, Math.PI / 2, up ? 2.6 : q.k, m.matrix);
+      const hop = up ? 8.5 + 0.5 * Math.sin(time) : Math.abs(Math.sin((beat + i * 0.5) * Math.PI)) * (q.step ? 0.22 : 0.12) - 0.1 + Math.abs(Math.sin(this.cheer * 15 + i)) * Math.min(1, this.cheer * 3) * 1.3; standAt(v, this.R + this.height(v) + hop, Math.PI / 2, up ? 2.6 : q.k, m.matrix);
       m.matrix.multiply(up ? m4.makeRotationZ(time * 0.4) : m4.makeRotationFromEuler(EU.set(Math.sin((beat + i * 0.5) * TAU) * 0.035, -0.14 * Math.cos(lon * 4), Math.sin((beat + i * 0.5) * Math.PI) * 0.05))); m.matrixWorldNeedsUpdate = true;
     }); }
     if (this.birds) this.birds.forEach((o, i) => {   // the swallows keep a little ahead of the comb, over the notes being played
@@ -371,6 +372,8 @@ export class Planet {
     this.lamps.forEach((l, i) => { if (passed(l.lon)) l.on = 1; l.on = (l.on ?? 0) * Math.exp(-dt * 1.2); this.lampMesh.state.setXYZ(i, Math.max(0.12 + 0.8 * U.uJoy.value, l.on), 0, l.seed); }); this.lampMesh.state.needsUpdate = true;
     const r = this.stage.renderer; r.setRenderTarget(this.glowRT); r.setClearColor(0, 1); r.clear(); r.render(this.glowScene, this.glowCam);
   }
+  /** Whoever is out on this planet and might like to be greeted. */
+  get folk() { return this._folk ??= [...(this.parade?.all.slice(this.parade.star ? 1 : 0) ?? []), ...(this.ship ? [this.ship] : []), ...(this.skaters ?? [])]; }
   dispose() {
     this.stage.scene.remove(this.group);
     this.stage.noShadow = this.stage.noShadow.filter((o) => o !== this.stars && o !== this.curtain);

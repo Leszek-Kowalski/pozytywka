@@ -8,6 +8,8 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 *Pozytywka* is Polish for "music box".
 
+![Kings on camels, a torchlit sleigh ride, swallows over a snowbound village, and guests at a Christmas Eve table](pictures.jpg)
+
 **In time.** A gift that lands just as the comb reaches the house turns it gold and sends a spark on to the next note. Quick and in time earns three stars.
 
 **The empty seat.** At a Polish Christmas Eve supper one place is always laid for an unexpected guest. Somebody is lost in the snow on each of the first eight planets, under a thread of light. Fly low past them and they climb into the sleigh, whistle along with the carol, and take their chair at the table on the ninth planet.
