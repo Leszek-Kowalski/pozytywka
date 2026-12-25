@@ -85,6 +85,12 @@ G.saveMusic = async (btn, song) => {
   } catch (e) { console.warn(e); btn.textContent = t('musicNo'); }
   rest(2600);
 };
+/** The tune as a paper strip to punch for a real music box. */
+G.savePaper = async (btn, song) => {
+  if (btn.disabled) return; btn.disabled = true; const name = song.custom ? song.name || t('unnamed') : song.title[code()];
+  try { const [{ strip }, { fileName, download }] = await Promise.all([import('./strip.js'), import('./record.js')]); download((G.lastPaper = new File([await strip(song, name)], `${fileName(name)}.pdf`, { type: 'application/pdf' }))); btn.textContent = t('musicOk'); } catch (e) { console.warn(e); btn.textContent = t('musicNo'); }
+  setTimeout(() => { btn.disabled = false; btn.textContent = t('paper'); }, 2600);
+};
 G.days = store.get('days', {});
 G.today = (now) => {
   home(G.idx, planetOfTheDay(now));

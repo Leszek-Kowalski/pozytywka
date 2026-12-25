@@ -28,6 +28,10 @@ On Android phones and on gamepads that can rumble, every gift that lands gives a
 
 **Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too. Every planet you make is kept in *My planets*, on your own device.
 
+**A strip for a real music box.** Small hand-cranked music boxes that play punched paper are easy to find in toy shops. *Print a paper strip*, after a flight or from the composer, makes a PDF for the usual kind with 15 notes: print it, cut it out, punch the dots and turn the crank. It moves the tune into C major and leaves enough room between repeated notes. Eight of the nine carols fit without moving a single note. The measurements follow [music-box-paper](https://github.com/dse/music-box-paper) and [punchline](https://github.com/orsinium-labs/punchline).
+
+![A printed strip for Jingle Bells: an arrow, the names of the notes, and dots to punch](strip.jpg)
+
 **Sing it.** Hum, whistle or sing at your own speed and in any key: the planet finds the tempo, the length and whether it is in major or minor, and every note becomes a house. The microphone is only listened to, nothing is recorded or sent.
 
 There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day. [This link](https://leszek-kowalski.github.io/pozytywka/#day) always opens today's.
