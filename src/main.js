@@ -157,6 +157,7 @@ function land(h, jumped, pl) {
   fx.burst(v1, h.dir, h.tint, good ? 46 : 26, 9, 1.0, 1.2, { grav: 9 }); fx.burst(v1, h.dir, SNOW, 9, 4, 2.4, 1.3, { soft: 1, grav: 1 });
   if (!jumped && (good || (G.duo && G.arm > 0.5) || G.song.notes.length > 80)) spark(h, pl);
   if (jumped) { /* a spark keeps the streak as it was */ } else if (good) { h.gold = true; G.inTime++; G.streak++; fx.burst(v1, h.dir, GOLD, 30, 15, 1.3, 1.1, { grav: 5 }); ui.pop(G.streak > 1 ? t('combo', { n: G.streak }) : t('intime'), pl); } else G.streak = 0;
+  if (!G.muted && !calm.matches) { const all = G.planet.litCount === G.planet.houses.length; input.feel(all ? [30, 60, 30, 60, 90] : good && !jumped ? [14, 40, 22] : jumped ? 6 : 12, all ? 0.9 : good && !jumped ? 0.6 : jumped ? 0.2 : 0.4, pl?.k ?? 0); }
   const l = level(); if (l > G.lvl) { G.lvl = l; tr.level = l; if (l < 5) ui.toast(t('l' + l), l); snd('timp', 45, 0.5); G.planet.wave(h.dir, WAVE[l - 1]); G.chime(6, 0.6); }
   G.joyWant = (l / 5) * 0.55; ui.count(G.planet.litCount, G.planet.houses.length);
   if (G.planet.litCount === G.planet.houses.length) finale();

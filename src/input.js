@@ -3,6 +3,12 @@ import { clamp } from './util.js';
 const KEYS = { all: { l: ['ArrowLeft', 'KeyA'], r: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW', 'ShiftLeft', 'ShiftRight'], down: ['ArrowDown', 'KeyS'], go: ['Space'] }, 0: { l: ['KeyA'], r: ['KeyD'], up: ['KeyW', 'ShiftLeft'], down: ['KeyS'], go: ['Space'] }, 1: { l: ['ArrowLeft'], r: ['ArrowRight'], up: ['ArrowUp', 'ShiftRight'], down: ['ArrowDown'], go: ['Enter', 'NumpadEnter'] } };
 const OURS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
 export class Input {
+  /** A small tick in the hand: the gamepad's own motors, or the phone's. `ms` can be a pattern. */
+  feel(ms, power = 0.4, k = 0) {
+    const one = Array.isArray(ms) ? ms.reduce((a, b) => a + b, 0) : ms;
+    if (this.kind === 'pad') { const pads = [...(navigator.getGamepads?.() ?? [])].filter((g) => g?.connected), p = this.duo ? (pads.length > 1 ? pads[k] : k ? pads[0] : null) : pads[0]; p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: Math.max(40, one * 2), weakMagnitude: Math.min(1, power * 1.4), strongMagnitude: power * 0.6 })?.catch?.(() => {}); }
+    else if (this.kind === 'touch') navigator.vibrate?.(ms);
+  }
   constructor(el) {
     this.keys = new Set(); this.q = [0, 0]; this.kind = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; this.touchBoost = false; this.onPause = () => {}; this.onPadMenu = () => {}; this.enabled = false; this.duo = false; this.prev = [];
     addEventListener('keydown', (e) => {

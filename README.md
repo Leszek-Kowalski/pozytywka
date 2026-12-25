@@ -12,6 +12,8 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 **In time.** A gift that lands just as the comb reaches the house turns it gold and sends a spark on to the next note. Quick and in time earns three stars. All the stars and all the guests turn your sleigh to gold.
 
+On Android phones and on gamepads that can rumble, every gift that lands gives a small tick in the hand, and a stronger one when it is in time.
+
 **Falling stars.** Now and then a star comes down ahead of you. Fly through it and it lights the three nearest dark houses.
 
 **The empty seat.** At a Polish Christmas Eve supper one place is always laid for an unexpected guest. Somebody is lost in the snow on each of the first eight planets, under a thread of light. Fly low past them and they climb into the sleigh, whistle along with the carol, and take their chair at the table on the ninth planet.
