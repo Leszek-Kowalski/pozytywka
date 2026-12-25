@@ -228,10 +228,10 @@ export class Stage {
         gl_FragColor = vec4(texture2D(b,vUv).rgb + c/16.*1.05,1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() } });
     this.mBlur = mk(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); float s=0.;
         for(int i=0;i<12;i++){ float a=float(i)*2.4, r=sqrt(float(i)+.5)*.9; vec3 k=min(texture2D(t,vUv+vec2(cos(a),sin(a))*r*px).rgb,vec3(4.)); c+=k; s+=1.; } gl_FragColor=vec4(c/s,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
-    this.mEnd = mk(`varying vec2 vUv; uniform sampler2D t, b, s; uniform float uT, tilt, bloom, fade, flash; uniform vec2 res; uniform vec3 fadeCol;
+    this.mEnd = mk(`varying vec2 vUv; uniform sampler2D t, b, s; uniform float uT, tilt, stack, bloom, fade, flash; uniform vec2 res; uniform vec3 fadeCol;
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       void main(){
-        float d = abs(vUv.y-.46); float k = smoothstep(.2,.52,d)*tilt;
+        float d = abs((stack>.5?fract(vUv.y*2.):vUv.y)-.46); float k = smoothstep(.2,.52,d)*tilt;
         vec3 c = mix(texture2D(t,vUv).rgb, texture2D(s,vUv).rgb, k);
         c += texture2D(b,vUv).rgb*bloom;
         c *= 1.12; c = aces(c);
@@ -241,7 +241,7 @@ export class Stage {
         float gr = fract(sin(dot(vUv*res+uT,vec2(12.9898,78.233)))*43758.5453); c += (gr-.5)*.022;
         c = mix(c, fadeCol, fade); c += flash;
         gl_FragColor = vec4(c,1.); }`,
-      { t: { value: null }, b: { value: null }, s: { value: null }, uT: { value: 0 }, tilt: { value: 1 }, bloom: { value: 0.55 }, fade: { value: 0 }, flash: { value: 0 }, res: { value: new THREE.Vector2() }, fadeCol: { value: new THREE.Color(0.035, 0.04, 0.11) } });
+      { t: { value: null }, b: { value: null }, s: { value: null }, uT: { value: 0 }, tilt: { value: 1 }, stack: { value: 0 }, bloom: { value: 0.55 }, fade: { value: 0 }, flash: { value: 0 }, res: { value: new THREE.Vector2() }, fadeCol: { value: new THREE.Color(0.035, 0.04, 0.11) } });
     this.resize();
   }
   setQuality(q) {            // 2 high, 1 normal, 0 light
@@ -263,8 +263,8 @@ export class Stage {
     this.chain = []; this.upc = [];
     let a = W, b = H;
     for (let i = 0; i < 5; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.chain.push(new THREE.WebGLRenderTarget(a, b, o)); this.upc.push(new THREE.WebGLRenderTarget(a, b, o)); }
-    this.soft = new THREE.WebGLRenderTarget(W >> 1, H >> 1, o);
-    this.rts = [this.main, this.soft, ...this.chain, ...this.upc];
+    this.soft = new THREE.WebGLRenderTarget(W >> 1, H >> 1, o); this.soft2 = new THREE.WebGLRenderTarget(W >> 1, H >> 1, o);
+    this.rts = [this.main, this.soft, this.soft2, ...this.chain, ...this.upc];
     this.mEnd.uniforms.res.value.set(W, H);
   }
   pass(mat, target) { this.quad.material = mat; this.renderer.setRenderTarget(target); this.renderer.render(this.qs, this.qc); }
@@ -286,7 +286,7 @@ export class Stage {
       const w = two && wide ? this.W >> 1 : this.W, h = two && !wide ? this.H >> 1 : this.H, x = two && wide ? i * (this.W - w) : 0, y = two && !wide ? (1 - i) * (this.H - h) : 0;
       this.vh = h; setup(two && wide ? this.w / 2 : this.w, two && !wide ? this.h / 2 : this.h); this.main.viewport.set(x, y, w, h); this.main.scissor.set(x, y, w, h); this.main.scissorTest = two; this.view();
     });
-    this.finish(time);
+    this.mEnd.uniforms.stack.value = two && !wide ? 1 : 0; this.finish(time);
   }
   view() {
     const r = this.renderer;
@@ -310,7 +310,8 @@ export class Stage {
       this.pass(this.mUp, this.upc[i]); up = this.upc[i];
     }
     const e = this.mEnd.uniforms;
-    if (e.tilt.value > 0.01) { const u = this.mBlur.uniforms; u.t.value = this.main.texture; const k = this.H / 260; u.px.value.set(k / this.W, k / this.H); this.pass(this.mBlur, this.soft); }
+    if (e.tilt.value > 0.01) { const u = this.mBlur.uniforms; u.t.value = this.main.texture; const k = (e.stack.value ? 0.6 : 1) * this.H / 260; u.px.value.set(k / this.W, k / this.H); this.pass(this.mBlur, this.soft2);
+      const q = this.mDown.uniforms; q.t.value = this.soft2.texture; q.px.value.set((k * 0.7) / this.W, (k * 0.7) / this.H); q.first.value = 0; this.pass(this.mDown, this.soft); }   // closes the gaps between the taps, so thin bright lines do not split
     e.t.value = this.main.texture; e.b.value = up.texture; e.s.value = this.soft.texture; e.uT.value = time % 10;
     this.pass(this.mEnd, null);
   }
