@@ -154,6 +154,7 @@ export class UI {
     $('#ag').onclick = () => this.go(() => G.startFlight(s)); $('#hm').onclick = () => this.go(() => G.home()); $('#ms').onclick = () => G.saveMusic($('#ms'), s); $('#pp').onclick = () => G.savePaper($('#pp'), s); this.show('result');
     this.filmable($('#ms'), () => ({ song: s, name: s.custom ? s.name || t('unnamed') : s.title[code()], msg: s.custom ? s.msg : '' }));
     if (innerWidth > innerHeight && innerHeight > 480) { const y = $('#result h2').getBoundingClientRect().top / innerHeight + 0.02; if (y > 0.3) { G.zoom = clamp(0.86 / y, 1.3, 2.1); G.viewOff = [0, y / 2 - 0.5]; } }   // long results push the music box up and back
+    if (innerWidth <= innerHeight) { const y = $('#result h2').getBoundingClientRect().top / innerHeight, top = 0.05; if (y > 0.2) { G.zoom = clamp(0.44 / (y - top), 1.12, 2.4); G.viewOff = [0, (top + y) / 2 - 0.5]; } }   // upright: whole and clear of the title
   }
   /** Send this very flight as a link, for a friend to race. */
   async dare(s, mm) {
