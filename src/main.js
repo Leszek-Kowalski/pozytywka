@@ -101,7 +101,7 @@ G.today = (now) => {
   home(G.idx, planetOfTheDay(now));
 };
 export function startFlight(song, duo = G.duo) {
-  G.arm = 0; G.armTold = false; G.duo = !!duo; if (duo) P2 ??= pilot(1, new Sleigh(stage, { paint: PAL.emerald, coat: PAL.magenta, hat: PAL.sapphire, trail: '#7fe0b0' })); players = duo ? [P1, P2] : [P1]; if (!duo) P2?.sleigh.visible(false); G.players = players; ui.root.classList.toggle('duo', G.duo);
+  G.arm = 0; G.armTold = false; G.duo = !!duo; if (song.daily === dayKey()) store.set('opened', song.daily); if (duo) P2 ??= pilot(1, new Sleigh(stage, { paint: PAL.emerald, coat: PAL.magenta, hat: PAL.sapphire, trail: '#7fe0b0' })); players = duo ? [P1, P2] : [P1]; if (!duo) P2?.sleigh.visible(false); G.players = players; ui.root.classList.toggle('duo', G.duo);
   sleigh.gild(G.whole()); G.mode = 'fly'; G.homeLit = false; G.paused = false; loadPlanet(song, false); tr.ghost = 1; tr.jump(-song.bar);
   for (const pl of players) { const s = pl.sleigh; s.visible(true); s.place(dirOf(duo ? 0.12 - 0.24 * pl.k : 0.02, -0.35), v1.set(1, 0, 0)); pl.camF.copy(s.f); pl.camH = undefined; pl.n = 0; pl.lost = 0; pl.target = null; pl.lightT.copy(s.f).addScaledVector(UPY, 0.75).normalize(); }
   G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.duo = G.duo; input.clear(); clearDraught(); guests.place(song); if (song.biome === 'stol') tr.guest = guests.count > 0; G.lat = song.biome === 'stol' ? 0.62 : 0.3; G.nextDraught = 14;
