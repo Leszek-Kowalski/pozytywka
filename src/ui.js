@@ -118,7 +118,8 @@ export class UI {
   }
   flight(s) {
     const G = this.G; this.show('hud'); this.layout(); this.strip.set(s); G.draughty = ['lulajze', 'silent', 'gdy', 'bog', 'shchedryk'].includes(s.id); this.lastN = -1; this.count(0, s.notes.length);
-    const k = G.input.kind; this.teach = !G.duo && !G.auto && !Object.keys(G.best).length; this.taught = ''; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (!this.teach && G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(G.duo ? (k === 'touch' ? 'duoT' : 'duoK') : k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300); setTimeout(() => { if (G.mode === 'fly' && G.inTime < 2) this.toast(t('gold')); }, 15000); setTimeout(() => { if (G.mode === 'fly' && G.song === s && G.guests.state === 'wait') this.toast(t(this.G.season?.() === 'xmas' ? 'lostX' : 'lost')); }, 24000);
+    const k = G.input.kind; this.teach = !G.duo && !G.auto && !Object.keys(G.best).length; this.taught = ''; setTimeout(() => { if (G.mode === 'fly') this.toast(t('howto')); }, 900); setTimeout(() => { if (!this.teach && G.mode === 'fly' && G.planet.litCount < 6) this.toast(t(G.duo ? (k === 'touch' ? 'duoT' : 'duoK') : k === 'touch' ? 'touch' : k === 'pad' ? 'pad' : 'keys')); }, 4300); setTimeout(() => { if (G.mode === 'fly' && G.inTime < 2) this.toast(t('gold')); }, 15000); const fl = (this.flown = {}); let wait = 60;   // at Christmas the hint waits for the star to come into view
+    const lost = () => { if (this.flown !== fl || G.mode !== 'fly' || G.song !== s || G.guests.state !== 'wait') return; const x = G.season?.() === 'xmas'; if (G.paused || (x && !G.comet.seen && wait-- > 0)) return setTimeout(lost, 500); this.toast(t(x && G.comet.seen ? 'lostX' : 'lost')); }; setTimeout(lost, 24000);
   }
   count(a, b) {
     $('#hud .cnt b').textContent = `${a} / ${b}`; $('#hud .cnt b').setAttribute('aria-label', t('lit', { a, b }));

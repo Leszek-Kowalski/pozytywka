@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { U } from './gfx.js';
 import { damp } from './util.js';
 
+const V = new THREE.Vector3();
+
 const TAU = Math.PI * 2, W = 1024, H = 512, CX = 235, CY = 330;
 function picture() {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -35,12 +37,13 @@ export class Comet {
   /** k: how far the camera is in orbit. */
   update(dt, cam, k) {
     const G = this.G, m = this.mesh, here = G.season() === 'xmas' && !G.filming, title = here && G.ui.booting, lead = here && G.mode === 'fly' && G.guests.state === 'wait' && k < 0.5;
-    this.a = damp(this.a, title || lead ? 1 : 0, 2.5, dt); m.visible = this.a > 0.01; if (!m.visible) return; m.material.uniforms.a.value = this.a; m.quaternion.copy(cam.quaternion);
+    this.seen = false; this.a = damp(this.a, title || lead ? 1 : 0, 2.5, dt); m.visible = this.a > 0.01; if (!m.visible) return; m.material.uniforms.a.value = this.a; m.quaternion.copy(cam.quaternion);
     if (title) {
       const wide = cam.aspect > 1, ty = Math.tan((cam.fov * Math.PI) / 360), sx = wide ? -0.66 : -0.42, tall = !wide && cam.aspect > 0.55, sy = wide ? 0.42 : tall ? 0.85 : 0.68, d = 400;
       m.position.set((sx - 2 * G.vo[0]) * ty * cam.aspect * d, (sy + 2 * G.vo[1]) * ty * d, -d).applyQuaternion(cam.quaternion).add(cam.position); m.scale.setScalar(2 * ty * d * (wide ? 0.26 : tall ? 0.12 : 0.15));
     } else if (lead) {
       m.position.copy(G.guests.dir).multiplyScalar(G.planet.R + 21); const far = m.position.distanceTo(cam.position); m.scale.setScalar(5 + far * 0.1);
+      const R2 = G.planet.R ** 2, over = far < Math.sqrt(Math.max(0, cam.position.lengthSq() - R2)) + Math.sqrt(m.position.lengthSq() - R2); V.copy(m.position).project(cam); this.seen = over && V.z < 1 && Math.abs(V.x) < 0.75 && Math.abs(V.y) < 0.85;
     }
   }
 }

@@ -235,3 +235,4 @@ html{font-size:max(1.0625rem,min(.8vw,1.42vh))}
 /* the composer's hints are little paper labels */
 #comp #c-say{background:#f7e6c4;color:#3a1230;border-radius:.45rem;padding:.65rem 1rem .75rem;box-shadow:0 .4rem 1.4rem #02050e66;outline:1px dashed #c8203a88;outline-offset:-.3rem;text-align:center;text-wrap:balance}
 @media(orientation:portrait){#comp #c-say{max-width:min(88vw,25rem)}}
+#toast{text-wrap:balance}
