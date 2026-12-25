@@ -89,10 +89,10 @@ export class Planet {
       nn.setXYZ(i, r[0], r[1], r[2]);
     }
     this.groundMat = new THREE.ShaderMaterial({
-      uniforms: { ...U, uSnow: { value: new THREE.Color(this.biome.snow) }, uMoonAmt: { value: 0.5 }, uBars: { value: this.song.beats / this.song.bar }, uR: { value: this.R }, uGrid: { value: 0 }, uCols: { value: this.song.beats * 2 }, uTarget: { value: new THREE.Vector4(0, 0, 0, 0) }, uPond: { value: this.pond ? new THREE.Vector4(...this.pond.dir, 1) : new THREE.Vector4(0, 0, 0, 0) } },
+      uniforms: { ...U, uWave: { value: new THREE.Vector4(0, 1, 0, -1) }, uWaveC: { value: new THREE.Color() }, uSnow: { value: new THREE.Color(this.biome.snow) }, uMoonAmt: { value: 0.5 }, uBars: { value: this.song.beats / this.song.bar }, uR: { value: this.R }, uGrid: { value: 0 }, uCols: { value: this.song.beats * 2 }, uTarget: { value: new THREE.Vector4(0, 0, 0, 0) }, uPond: { value: this.pond ? new THREE.Vector4(...this.pond.dir, 1) : new THREE.Vector4(0, 0, 0, 0) } },
       vertexShader: 'varying vec3 vN, vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix*viewMatrix*w; }',
       fragmentShader: /* glsl */`
-        precision highp float; varying vec3 vN, vW; uniform vec3 uSnow; uniform float uMoonAmt, uBars, uR, uGrid, uCols; uniform vec4 uTarget, uPond;
+        precision highp float; varying vec3 vN, vW; uniform vec3 uSnow; uniform float uMoonAmt, uBars, uR, uGrid, uCols; uniform vec4 uTarget, uPond, uWave; uniform vec3 uWaveC;
         ${LIGHTING}
         float line(float x, float w, float f){ f = min(f,.2); return (1.-smoothstep(w, w+f*1.5, abs(x)))*smoothstep(.2,.08,f); }
         void main(){
@@ -138,6 +138,8 @@ export class Planet {
           vec3 cd = uCombDir; float ahead = dot(d, vec3(cd.z,0.,-cd.x)); float side = dot(vec3(d.x,0.,d.z),cd);
           if(side>0.){ float along = ahead*uR; float band = step(abs(lat),46.);
             c += band*uWarm*(exp(-along*along*5.)*1.1 + step(along,0.)*exp(along*.28)*.20); }
+          // a ring of light runs out over the snow when new instruments wake up
+          if(uWave.w>0.){ float a = acos(clamp(dot(d,uWave.xyz),-1.,1.))*uR-uWave.w; float k = (exp(-a*a*.3)*.95 + step(a,0.)*exp(a*.12)*.5)*smoothstep(3.,1.8,uWave.w/uR); c = mix(c, uWaveC*(1.15+.5*gr), min(k,.92)); }
           // target ring
           if(uTarget.w>.01){ float a = distance(d*uR, uTarget.xyz*uR); float rr = 3.1+.25*sin(uTime*6.); c += uTarget.w*uWarm*(exp(-(a-rr)*(a-rr)*16.)*1.3+exp(-a*.7)*.25); }
           // glitter
@@ -298,6 +300,8 @@ export class Planet {
   }
   aim(target) { this.groundMat.uniforms.uTarget.value.set(target?.dir.x ?? 0, target?.dir.y ?? 0, target?.dir.z ?? 0, target ? 1 : 0); }
   setLit(i, v = 1) { this.houses[i].target = v; }
+  /** Send a ring of light round the planet; houses hop and trees flash as it passes. */
+  wave(dir, color) { const u = this.groundMat.uniforms; u.uWave.value.set(dir.x, dir.y, dir.z, 0.01); u.uWaveC.value.set(color); }
   hit(i, amt = 1) { this.houses[i].pulse = amt; const t = this.houses[i].note.step + 1; if (this.vibe[t] !== undefined) this.vibe[t] = 1; }
   pluckTine(step) { this.vibe[clamp(step + 1, 0, 14)] = 1; }
   get litCount() { return this.houses.reduce((a, h) => a + (h.target > 0.5 ? 1 : 0), 0); }
@@ -330,7 +334,7 @@ export class Planet {
     this.stars.instanceMatrix.needsUpdate = this.stars.state.needsUpdate = true;
     // trees wake up with their neighbours; a slice per frame is enough
     this._ti = ((this._ti ?? 0) + 1) % 6;
-    for (const [mesh, list] of this.treeSets) { for (let i = this._ti; i < list.length; i += 6) { const t = list[i]; let l = U.uJoy.value * 0.8; for (const h of t.near) l += h.lit * 0.3; mesh.state.setX(i, Math.min(1, l)); } mesh.state.needsUpdate = true; }
+    const W = this.groundMat.uniforms.uWave.value; for (const [mesh, list] of this.treeSets) { for (let i = this._ti; i < list.length; i += 6) { const t = list[i]; let l = U.uJoy.value * 0.8; for (const h of t.near) l += h.lit * 0.3; if (W.w > 0) { const a = Math.acos(Math.min(1, t.dir.x * W.x + t.dir.y * W.y + t.dir.z * W.z)) * this.R; if (a < W.w && a > W.w - 22) l = 1; } mesh.state.setX(i, Math.min(1, l)); } mesh.state.needsUpdate = true; }
     const prev = this._lon ?? lonComb; const step = mod(lonComb - prev, TAU); this._lon = lonComb;
     const passed = (lon) => step < 1 && mod(lon - prev, TAU) < step;
     this.dancers.forEach((c, i) => {
@@ -359,6 +363,7 @@ export class Planet {
       const hop = up ? 8.5 + 0.5 * Math.sin(time) : Math.abs(Math.sin((beat + i * 0.5) * Math.PI)) * (q.step ? 0.22 : 0.12) - 0.1 + Math.abs(Math.sin(this.cheer * 15 + i)) * Math.min(1, this.cheer * 3) * 1.3; standAt(v, this.R + this.height(v) + hop, Math.PI / 2, up ? 2.6 : q.k, m.matrix);
       m.matrix.multiply(up ? m4.makeRotationZ(time * 0.4) : m4.makeRotationFromEuler(EU.set(Math.sin((beat + i * 0.5) * TAU) * 0.035, -0.14 * Math.cos(lon * 4), Math.sin((beat + i * 0.5) * Math.PI) * 0.05))); m.matrixWorldNeedsUpdate = true;
     }); }
+    if (this.groundMat.uniforms.uWave.value.w > 0) { const w = this.groundMat.uniforms.uWave.value, was = w.w; w.w += dt * 44; for (const h of this.houses) { const a = Math.acos(Math.min(1, h.dir.x * w.x + h.dir.y * w.y + h.dir.z * w.z)) * this.R; if (a >= was && a < w.w) h.pulse = Math.max(h.pulse, 0.8); } if (w.w > this.R * 3.1) w.w = -1; }
     if (this.birds) this.birds.forEach((o, i) => {   // the swallows keep a little ahead of the comb, over the notes being played
       const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, lon = lonComb + 0.34 - row * 0.05 + 0.02 * Math.sin(time * 0.7 + i), la = 0.2 * Math.sin(lonComb * 5) + sd * row * 0.05 + 0.012 * Math.sin(time * 1.9 + i * 2);
       dirOf(la, lon, v); standAt(v, this.R + 9.5 + 0.9 * Math.sin(time * 1.3 + i * 1.7), Math.PI / 2, 1.25, o.m.matrix); o.m.matrix.multiply(m4.makeRotationZ(-0.35 * Math.cos(lonComb * 5) + 0.1 * Math.sin(time + i)));

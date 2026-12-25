@@ -23,6 +23,7 @@ const P1 = pilot(0, sleigh); let P2 = null, players = [P1];
 const GOLD = new THREE.Color('#ffc65a'), SNOW = new THREE.Color('#cfdcff');
 const REACH = 10.5, LEVELS = [0.12, 0.32, 0.55, 0.78, 0.9999];
 
+const WAVE = ['#4f8dff', '#35d58a', '#ff5fb8', '#ffc04a', '#ffe9c0'];
 const SHELL = ['#ff3b4e', '#2fd08a', '#4f7dff', '#ffb02e', '#ff5fc0', '#35d5e6'].map((c) => new THREE.Color(c));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('poz.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('poz.' + k, JSON.stringify(v)); } catch { /* ignore */ } } };
@@ -125,7 +126,7 @@ function land(h, jumped, pl) {
   fx.burst(v1, h.dir, h.tint, good ? 46 : 26, 9, 1.0, 1.2, { grav: 9 }); fx.burst(v1, h.dir, SNOW, 9, 4, 2.4, 1.3, { soft: 1, grav: 1 });
   if (!jumped && (good || G.song.notes.length > 80)) spark(h, pl);
   if (jumped) { /* a spark keeps the streak as it was */ } else if (good) { h.gold = true; G.inTime++; G.streak++; fx.burst(v1, h.dir, GOLD, 30, 15, 1.3, 1.1, { grav: 5 }); ui.pop(G.streak > 1 ? t('combo', { n: G.streak }) : t('intime'), true); } else G.streak = 0;
-  const l = level(); if (l > G.lvl) { G.lvl = l; tr.level = l; if (l < 5) ui.toast(t('l' + l), l); snd('timp', 45, 0.5); }
+  const l = level(); if (l > G.lvl) { G.lvl = l; tr.level = l; if (l < 5) ui.toast(t('l' + l), l); snd('timp', 45, 0.5); G.planet.wave(h.dir, WAVE[l - 1]); G.chime(6, 0.6); }
   G.joyWant = (l / 5) * 0.55; ui.count(G.planet.litCount, G.planet.houses.length);
   if (G.planet.litCount === G.planet.houses.length) finale();
 }
