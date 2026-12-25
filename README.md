@@ -38,7 +38,9 @@ There is also a planet of the day: a new tune, land and name for every date, the
 
 Before you fly, play with it: drag to wind the comb by hand, tap a house to hear its note, shake the planet and the snow flies up.
 
-The music of any planet can be saved as a sound file: the box alone, the band joining in, a full verse, and then the spring runs down. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
+The music of any planet can be saved as a sound file: the box alone, the band joining in, a full verse, and then the spring runs down. The whole planet, with a name and a few words, fits inside a link. Whoever opens it finds the planet wrapped in folk paper with a gold ribbon, and unwraps it. You can also save it as a picture card.
+
+![A planet arriving as a present: wrapped, bursting open, and turning under its comb](present.jpg)
 
 **Just listen.** The planets wake up and play one after another. The camera glides down over the roofs and back into space. Good for a big screen in a dark room. *Goodnight* lets the spring run down, now or in a quarter of an hour: the tune slows, the band goes home and the windows go dark one by one. On a computer the concert plays on while you are in another tab.
 

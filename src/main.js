@@ -211,12 +211,13 @@ function updateGifts(dt) {
 import { Draught } from './draught.js';
 import { FallingStar } from './star.js';
 import { SnowGlobe } from './globe.js';
+import { Parcel } from './parcel.js';
 import { Talk } from './talk.js';
 import { season, newYear, pretend } from './season.js';
 G.season = season; G.newYear = newYear; G.pretend = pretend;
 import { Echo, unpackFlight } from './echo.js';
 const echo = (G.echo = new Echo(G));
-const draught = new Draught(stage, G); G.draught = draught; const globe = new SnowGlobe(stage); G.globe = globe; const star = new FallingStar(stage, G); G.star = star;
+const draught = new Draught(stage, G); G.draught = draught; const globe = new SnowGlobe(stage); G.globe = globe; const parcel = new Parcel(stage); G.parcel = parcel; const star = new FallingStar(stage, G); G.star = star;
 const guests = new Guests(stage, G); G.guests = guests;
 function clearDraught() { draught.hide(); star.reset(); }
 
@@ -374,7 +375,7 @@ function look(pl, dtOrb, dt, lonComb, w, h) {
   const up = v2.copy(cam.position).normalize().lerp(v4.setFromMatrixColumn(cam.matrixWorld, 1), k).normalize();
   if (!fly) sky.dome.rotation.y = G.lonCam; else sky.dome.rotation.y = 0;
   const md = k > 0.5 ? v3.setFromMatrixColumn(cam.matrixWorld, 2).negate().addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 0), -0.52 * Math.min(1.4, cam.aspect) * (G.mode === 'home' && cam.aspect > 1 ? 0.14 : 0.8)).addScaledVector(v1.setFromMatrixColumn(cam.matrixWorld, 1), G.mode === 'home' && cam.aspect > 1 ? 0.3 : 0.24).normalize() : v3.copy(U.uLight.value);
-  if (pl === P1) globe.update(G.mode === 'compose' ? dt * 5 : dt, cam.fov, k > 0.5); fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
+  if (pl === P1) globe.update(G.mode === 'compose' ? dt * 5 : dt, cam.fov, k > 0.5); if (pl === P1) parcel.update(dt, G.mode === 'home' && parcel.planet === G.planet && !G.cinema && !G.concert); fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
   stage.mEnd.uniforms.tilt.value = lerp(1, 0.0, k);
 }
 function loop(now) {
@@ -393,7 +394,7 @@ canvas.addEventListener('click', skip); addEventListener('keydown', skip);
 
 // ------------------------------------------------------------------ turning the planet by hand
 
-canvas.addEventListener('pointerdown', (e) => { if ((G.mode !== 'home' && G.mode !== 'finale') || ui.busy) return; G.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0, m: 0 }; tr.setManual(true); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerdown', (e) => { if (parcel.on && ui.booting) return ui.wind(); if ((G.mode !== 'home' && G.mode !== 'finale') || ui.busy) return; G.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0, m: 0 }; tr.setManual(true); canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => {
   const d = G.drag; if (!d || d.id !== e.pointerId) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.m += Math.abs(dx) + Math.abs(dy); if (globe.feel(dx, performance.now())) flurry(dx);
   const ang = (-dx / Math.min(stage.w, stage.h)) * 2.6; tr.crank((ang / TAU) * G.song.beats); G.lonCam += ang; G.lat = clamp(G.lat + dy * 0.004, -0.6, 1.1);
@@ -403,6 +404,8 @@ function flurry(dx) {
   G.sound(); globe.shake(G.planet.R, Math.sign(dx)); G.chime(6, 0.8); for (let i = 0; i < 6; i++) snd('bells', 0, 0.9 - i * 0.1, i % 3); snd('whoosh', 0, 0.8, -3); G.planet.cheer = 1;
   G.planet.houses.forEach((h, i) => setTimeout(() => (h.pulse = Math.max(h.pulse, 0.8)), (i * 37) % 500));
 }
+/** Paper torn off a present. */
+G.rustle = () => { for (let i = 0; i < 9; i++) tr.orch?.play('whoosh', 0, tr.orch.ctx.currentTime + i * 0.07, 0.75 - i * 0.05, 1, 5 + (i % 4) * 3); G.chime(6, 0.8); };
 /** Tap a house on the turning planet and it sings its note. */
 const ray = new THREE.Raycaster(), ball = new THREE.Sphere();
 function tapHouse(e) {
@@ -422,7 +425,7 @@ stage.setQuality(store.get('quality', 1));
   if (m) try { got = buildCustom(decodePlanet(m[1])); if (!got.notes.length) got = null; } catch { got = null; }
   if (/^#day\b/.test(location.hash)) got = planetOfTheDay();
   const e = /[#&]e=([\w-]+)/.exec(location.hash), rival = e && unpackFlight(e[1]); if (rival) { echo.rival = rival; if (rival.idx === null) got = rival.song; }
-  if (got) { G.mode = 'home'; G.received = got; loadPlanet(got, true); G.homeLit = true; sleigh.visible(false); ui.boot(got); } else { home(rival ? rival.idx : store.get('last', 0)); ui.boot(); }
+  if (got) { G.mode = 'home'; G.received = got; loadPlanet(got, true); G.homeLit = true; sleigh.visible(false); if (got.custom && !got.daily && !rival) parcel.wrap(G.planet, got); ui.boot(got); } else { home(rival ? rival.idx : store.get('last', 0)); ui.boot(); }
   addEventListener('hashchange', () => { if (/[pe]=/.test(location.hash)) location.reload(); });
 }
 window.__G = G; window.__frame = frame;
