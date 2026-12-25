@@ -36,7 +36,8 @@ export function fit(notes, { cols, mood, bps, min = -1, max = 13 }) {
   if (!notes.length) return []; const steps = []; for (let s = min; s <= max; s++) steps.push([s, stepToMidi(s, mood)]);
   const len = (n) => Math.min(2, n.end - n.t), near = (m) => { let b = steps[0], d = 99; for (const s of steps) { const q = Math.abs(s[1] - m); if (q < d) { d = q; b = s; } } return [b[0], d]; };
   let key = 0, best = 1e9; for (let T = -40; T <= 40; T += 0.2) { let e = 0, w = 0, mid = 0; for (const n of notes) { const [s, d] = near(n.midi + T), l = 0.3 + len(n); e += l * Math.min(3, d) ** 2; mid += s * l; w += l; } e = e / w + 0.0025 * Math.abs(mid / w - 6) ** 2; if (e < best) { best = e; key = T; } }
-  let late = 0; best = 1e9; for (let s = -0.06; s <= 0.2; s += 0.01) { const o = s * bps; let e = Math.abs(s - 0.05) * 0.06; for (const n of notes) { const q = (n.t - o) * 2; e += Math.abs(q - Math.round(q)) / notes.length; } if (e < best) { best = e; late = o; } }
+  let late = 0; best = 1e9; const reach = Math.min(0.13, 0.42 / bps / 2); for (let s = 0.06 - reach; s <= 0.06 + reach; s += 0.01) { const o = s * bps; let e = Math.abs(s - 0.06) * 0.3;   // never so far that a late tune could pass for an early one
+    for (const n of notes) { const q = (n.t - o) * 2; e += Math.abs(q - Math.round(q)) / notes.length; } if (e < best) { best = e; late = o; } }
   const by = new Map(); for (const n of notes) { const c = Math.round((n.t - late) * 2); if (c < 0 || c >= cols) continue; const was = by.get(c); if (!was || len(n) > len(was)) by.set(c, n); }
   return [...by].map(([c, n]) => [c, near(n.midi + key)[0]]).sort((a, b) => a[0] - b[0]);
 }
