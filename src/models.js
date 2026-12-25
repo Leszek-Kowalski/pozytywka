@@ -175,25 +175,25 @@ export function giftBox(c, r) {
 }
 
 /** The sleigh faces +z. */
-export function sleigh(paint = P.ruby) {
-  const b = new Builder();
+export function sleigh(paint = P.ruby, shine = 0) {   // shine: the golden one, with ruby trim
+  const b = new Builder(), T = shine ? P.ruby : P.gold, tm = shine ? 0 : 0.8;
   for (const s of [-1, 1]) {
     b.tube([[s * 0.72, 0.05, -1.7], [s * 0.72, 0, -0.6], [s * 0.72, 0, 0.9], [s * 0.72, 0.18, 1.6], [s * 0.72, 0.75, 1.95], [s * 0.72, 1.1, 1.65], [s * 0.72, 0.98, 1.4]], 0.075, P.gold, { metal: 0.85, n: 26 });
     for (const z of [-1, 0, 0.9]) b.cyl(0.05, 0.05, 0.5, P.gold, { at: [s * 0.68, 0.25, z], seg: 5, metal: 0.8 });
     // side panel
     b.push(s * 0.8, 0.45, 0, 0, 0, 0);
-    b.box(0.12, 0.75, 2.6, paint, { at: [0, 0.35, -0.1] }).box(0.14, 0.1, 2.7, P.gold, { at: [0, 0.75, -0.1], metal: 0.8 });
-    b.box(0.12, 0.8, 0.6, paint, { at: [0, 0.75, -1.25], rot: [0.35, 0, 0] }).box(0.14, 0.12, 0.7, P.gold, { at: [0, 1.17, -1.38], rot: [0.35, 0, 0], metal: 0.8 });
-    for (let i = 0; i < 4; i++) { b.torus(0.15, 0.03, P.gold, { at: [s * 0.075, 0.38, -0.95 + i * 0.52], rot: [0, Math.PI / 2, 0], seg: 10, metal: 0.8 }); b.ball(0.07, P.cream, { at: [s * 0.075, 0.38, -0.95 + i * 0.52], seg: 6 }); }
+    b.box(0.12, 0.75, 2.6, paint, { metal: shine, at: [0, 0.35, -0.1] }).box(0.14, 0.1, 2.7, T, { at: [0, 0.75, -0.1], metal: tm });
+    b.box(0.12, 0.8, 0.6, paint, { metal: shine, at: [0, 0.75, -1.25], rot: [0.35, 0, 0] }).box(0.14, 0.12, 0.7, T, { at: [0, 1.17, -1.38], rot: [0.35, 0, 0], metal: tm });
+    for (let i = 0; i < 4; i++) { b.torus(0.15, 0.03, T, { at: [s * 0.075, 0.38, -0.95 + i * 0.52], rot: [0, Math.PI / 2, 0], seg: 10, metal: tm }); b.ball(0.07, P.cream, { at: [s * 0.075, 0.38, -0.95 + i * 0.52], seg: 6 }); }
     b.pop();
   }
-  b.box(1.5, 0.12, 2.7, P.dark, { at: [0, 0.48, -0.1] }).box(1.5, 0.75, 0.12, paint, { at: [0, 0.85, 1.15], rot: [0.3, 0, 0] });
+  b.box(1.5, 0.12, 2.7, P.dark, { at: [0, 0.48, -0.1] }).box(1.5, 0.75, 0.12, paint, { metal: shine, at: [0, 0.85, 1.15], rot: [0.3, 0, 0] });
   // the back is what the player sees most: a painted folk panel with a curved top
   b.push(0, 1.0, -1.42, -0.2, 0, 0);
-  b.box(1.56, 0.95, 0.12, paint).cyl(0.78, 0.78, 0.12, paint, { at: [0, 0.46, 0], rot: [Math.PI / 2, 0, 0], seg: 24, scale: [1, 1, 0.5] });
-  b.torus(0.78, 0.05, P.gold, { at: [0, 0.46, 0], seg: 24, arc: Math.PI, scale: [1, 0.5, 1], metal: 0.8 }).box(1.62, 0.09, 0.18, P.gold, { at: [0, -0.46, 0], metal: 0.8 });
-  for (const s of [-1, 1]) b.box(0.09, 0.95, 0.18, P.gold, { at: [s * 0.78, 0, 0], metal: 0.8 });
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; b.ball(0.13, i % 2 ? P.cream : P.gold, { at: [Math.sin(a) * 0.23, 0.12 + Math.cos(a) * 0.23, -0.07], scale: [0.8, 0.8, 0.3], seg: 8 }); }
+  b.box(1.56, 0.95, 0.12, paint, { metal: shine }).cyl(0.78, 0.78, 0.12, paint, { metal: shine, at: [0, 0.46, 0], rot: [Math.PI / 2, 0, 0], seg: 24, scale: [1, 1, 0.5] });
+  b.torus(0.78, 0.05, T, { at: [0, 0.46, 0], seg: 24, arc: Math.PI, scale: [1, 0.5, 1], metal: tm }).box(1.62, 0.09, 0.18, T, { at: [0, -0.46, 0], metal: tm });
+  for (const s of [-1, 1]) b.box(0.09, 0.95, 0.18, T, { at: [s * 0.78, 0, 0], metal: tm });
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; b.ball(0.13, i % 2 ? P.cream : T, { at: [Math.sin(a) * 0.23, 0.12 + Math.cos(a) * 0.23, -0.07], scale: [0.8, 0.8, 0.3], seg: 8 }); }
   b.ball(0.13, P.sapphire, { at: [0, 0.12, -0.08], scale: [1, 1, 0.4], seg: 8 });
   for (const s of [-1, 1]) for (const [x, y, r] of [[0.52, 0.02, 0.7], [0.5, 0.26, 1.5], [0.45, -0.2, -0.2]]) b.ball(0.13, y > 0.1 ? '#3fae7c' : P.emerald, { at: [s * x, y, -0.07], rot: [0, 0, -s * r], scale: [0.5, 1.25, 0.3], seg: 8 });
   b.pop();

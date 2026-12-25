@@ -11,7 +11,7 @@ export class Sleigh {
     this.stage = stage; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.root.add(this.tilt); stage.scene.add(this.root);
     this.mat = toyMaterial({ lit: 1 }); this.mat.uniforms.uState.value.set(1, 0, 0.3);
     const mk = (g) => { const o = new THREE.Mesh(g, this.mat); o.frustumCulled = false; return o; };
-    this.body = new THREE.Group(); this.body.add(mk(M.sleigh(paint))); this.gnome = mk(M.skrzat(coat, hat)); this.gnome.position.set(-0.12, 0.92, 0.12); this.gnome.scale.setScalar(1.18); this.body.add(this.gnome); this.tilt.add(this.body);
+    this.body = new THREE.Group(); this.hull = mk(M.sleigh(paint)); this.paint = paint; this.trail = trail; this.body.add(this.hull); this.gnome = mk(M.skrzat(coat, hat)); this.gnome.position.set(-0.12, 0.92, 0.12); this.gnome.scale.setScalar(1.18); this.body.add(this.gnome); this.tilt.add(this.body);
     this.deer = [];
     const lg = M.leg('#b9763f'), lg2 = M.leg('#8f5530');
     [[-0.75, 4.3, '#c07f46', M.PAL.emerald, lg, 0], [0.75, 4.3, '#96592f', M.PAL.sapphire, lg2, 0.5]].forEach(([x, z, c, s, l, ph]) => {
@@ -26,6 +26,8 @@ export class Sleigh {
     this.speed = 0; this.yaw = 0; this.bank = 0; this.alt = 6; this.boost = 0; this.hop = 0; this.pos = new THREE.Vector3(); this.prow = new THREE.Vector3();
   }
   place(dir, fwd) { this.p.copy(dir).normalize(); this.f.copy(fwd).addScaledVector(this.p, -this.p.dot(fwd)).normalize(); this.speed = 0; this.yaw = this.bank = 0; this.alt = 14; this.trails.forEach((t) => t.reset()); }
+  /** The golden sleigh, for whoever has found everything there is to find. */
+  gild(on) { if (!!this.gilt === on) return; this.gilt = on; this.hull.geometry.dispose(); this.hull.geometry = on ? M.sleigh('#f2b632', 0.75) : M.sleigh(this.paint); this.trails.forEach((t) => t.mat.uniforms.c.value.set(on ? '#fff0b0' : this.trail)); }
   visible(v) { this.root.visible = v; this.trails.forEach((t) => (t.mesh.visible = v)); }
   update(dt, time, planet, steer, throttle, boosting, cruise) {
     this.boost = damp(this.boost, boosting ? 1 : 0, 4, dt);

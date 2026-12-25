@@ -62,6 +62,8 @@ const level = () => { const f = G.planet.litCount / G.planet.houses.length; let 
 
 G.nearest = (d) => (players.length > 1 && players[1].sleigh.p.distanceToSquared(d) < sleigh.p.distanceToSquared(d) ? players[1].sleigh : sleigh);
 G.hideSleighs = () => { sleigh.visible(false); P2?.sleigh.visible(false); players = [P1]; G.duo = false; ui.root.classList.remove('duo'); };
+/** All three stars on every planet and all eight guests at the table. */
+G.whole = () => guests.count === 8 && SONGS.every((s) => G.best[s.id]?.stars === 3);
 export function home(idx = G.idx) {
   G.mode = 'home'; G.idx = mod(idx, SONGS.length); G.paused = false; input.enabled = false; const s = SONGS[G.idx];
   tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
@@ -69,7 +71,7 @@ export function home(idx = G.idx) {
 }
 export function startFlight(song, duo = G.duo) {
   G.duo = !!duo; if (duo) P2 ??= pilot(1, new Sleigh(stage, { paint: PAL.emerald, coat: PAL.magenta, hat: PAL.sapphire, trail: '#7fe0b0' })); players = duo ? [P1, P2] : [P1]; if (!duo) P2?.sleigh.visible(false); G.players = players; ui.root.classList.toggle('duo', G.duo);
-  G.mode = 'fly'; G.homeLit = false; G.paused = false; loadPlanet(song, false); tr.ghost = 1; tr.jump(-song.bar);
+  sleigh.gild(G.whole()); G.mode = 'fly'; G.homeLit = false; G.paused = false; loadPlanet(song, false); tr.ghost = 1; tr.jump(-song.bar);
   for (const pl of players) { const s = pl.sleigh; s.visible(true); s.place(dirOf(duo ? 0.12 - 0.24 * pl.k : 0.02, -0.35), v1.set(1, 0, 0)); pl.camF.copy(s.f); pl.camH = undefined; pl.n = 0; pl.target = null; pl.lightT.copy(s.f).addScaledVector(UPY, 0.75).normalize(); }
   G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.duo = G.duo; input.clear(); clearDraught(); guests.place(song); if (song.biome === 'stol') tr.guest = guests.count > 0; G.lat = song.biome === 'stol' ? 0.62 : 0.3; G.nextDraught = 14;
   // a touch faster than the comb, so you can ride along with the tune or overtake it
@@ -267,7 +269,7 @@ function look(pl, dtOrb, dt, lonComb, w, h) {
   U.uFog.value = lerp(0.0105, 0, smooth(0, 0.35, k)) * (p.biome.storm ? 1.35 : 1);
   const up = v2.copy(cam.position).normalize().lerp(v4.setFromMatrixColumn(cam.matrixWorld, 1), k).normalize();
   if (!fly) sky.dome.rotation.y = G.lonCam; else sky.dome.rotation.y = 0;
-  const md = k > 0.5 ? v3.setFromMatrixColumn(cam.matrixWorld, 2).negate().addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 0), -0.52 * Math.min(1.4, cam.aspect) * 0.8).addScaledVector(v1.setFromMatrixColumn(cam.matrixWorld, 1), 0.24).normalize() : v3.copy(U.uLight.value);
+  const md = k > 0.5 ? v3.setFromMatrixColumn(cam.matrixWorld, 2).negate().addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 0), -0.52 * Math.min(1.4, cam.aspect) * (G.mode === 'home' && cam.aspect > 1 ? 0.14 : 0.8)).addScaledVector(v1.setFromMatrixColumn(cam.matrixWorld, 1), G.mode === 'home' && cam.aspect > 1 ? 0.3 : 0.24).normalize() : v3.copy(U.uLight.value);
   fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
   stage.mEnd.uniforms.tilt.value = lerp(1, 0.0, k);
 }
