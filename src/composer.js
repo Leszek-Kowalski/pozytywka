@@ -47,7 +47,9 @@ export class Composer {
   groundGrid() { this.G.planet.groundMat.uniforms.uGrid.value = 1; }
   /** same ground, different houses */
   refresh() { const G = this.G; if (G.mode !== 'compose') return; const s = this.build();   // its buttons still fade out while a flight begins
-    G.song = G.planet.song = s; G.planet.syncHouses(); G.tr.isLit = () => true; G.tr.reSong(s); this.save(); const n = $('#c-n'); if (n) n.textContent = s.notes.length; }
+    G.song = G.planet.song = s; G.planet.syncHouses(); G.tr.isLit = () => true; G.tr.reSong(s); this.save(); const n = $('#c-n'); if (n) n.textContent = s.notes.length; this.bare(); }
+  /** An empty planet cannot be flown or sent, so it offers two ways to begin instead. */
+  bare() { this.el.classList.toggle('bare', !this.s.cells.length); }
   data() { const { cells, bars, bpm, mood, feel, biome, name, msg } = this.s; return JSON.stringify({ cells, bars, bpm, mood, feel, biome, name, msg }); }
   album() { return this.G.store.get('mine', []); }
   /** Planets made before there was an album had one place to live; give it a page of its own. */
@@ -77,6 +79,7 @@ export class Composer {
     const st = Math.round((latOf(p) * 180) / Math.PI / STEP_DEG + MID_STEP), c = Math.round((lonOf(p) / TAU) * this.cols) % this.cols; return st < MIN || st > MAX ? null : [c, st];
   }
   toggle([c, st]) {
+    if (this.ear) return;   // the planet is listening
     const cs = this.s.cells, i = cs.findIndex((q) => q[0] === c && q[1] === st); this.mark();
     if (i >= 0) { cs.splice(i, 1); this.puff([c, st]); this.sound('whoosh', 0, 0.5); } else { if (cs.length >= 240) return this.say(t('full')); cs.push([c, st]); this.sound('box', stepToMidi(st, this.s.mood), 0.8); this.puff([c, st], true); }
     this.refresh();
@@ -92,6 +95,7 @@ export class Composer {
   }
   /** played on the comb, the letter keys or a MIDI keyboard: plant where the comb is now */
   live(st) {
+    if (this.ear) return;
     const G = this.G; G.sound(); st = clamp(st, MIN, MAX); if (!G.follow) { G.follow = true; } this.sound('box', stepToMidi(st, this.s.mood), 0.9); G.planet.pluckTine(st); this.plucked(st);
     const c = Math.round(mod(G.tr.beatAt(), G.song.beats) * 2) % this.cols; if (this.s.cells.some((q) => q[0] === c && q[1] === st) || this.s.cells.length >= 240) return; this.mark(); this.s.cells.push([c, st]); this.puff([c, st], true); this.refresh();
   }
@@ -138,14 +142,14 @@ export class Composer {
       <div class="row tools">${navigator.mediaDevices?.getUserMedia ? `<button class="link" id="c-sg">${t('sing')}</button>` : ''}<button class="link" id="c-sur">${t('surprise')}</button><button class="link" id="c-ec">${t('echo')}</button><button class="link" id="c-un">${t('undo')}</button><button class="link" id="c-cl">${t('clear')}</button><button class="link" id="c-al">${t('mine')}</button>${navigator.requestMIDIAccess ? `<button class="link" id="c-mi">${t('midi')}</button>` : ''}</div>
       <button class="btn cls" id="c-x">${t('close')}</button></div>
       <p id="c-say" class="it" aria-live="polite"></p>
-      <div class="dock"><button class="btn ghost" id="c-bk">${t('back')}</button><button class="btn ghost set" id="c-set">${t('settings')}</button><button class="btn main" id="c-fl">${t('flyit')}</button><button class="btn" id="c-se">${t('send')}</button><button class="btn" id="c-hu">${t('stopSing')}</button></div>
+      <div class="dock"><button class="btn ghost" id="c-bk">${t('back')}</button><button class="btn ghost set" id="c-set">${t('settings')}</button>${navigator.mediaDevices?.getUserMedia ? `<button class="btn main new" id="c-s2">${t('sing')}</button>` : ''}<button class="btn new" id="c-r2">${t('surprise')}</button><button class="btn main" id="c-fl">${t('flyit')}</button><button class="btn" id="c-se">${t('send')}</button><button class="btn" id="c-hu">${t('stopSing')}</button></div>
       <div class="tines">${Array.from({ length: 15 }, (_, i) => { const st = i - 1; return `<button data-s="${st}" style="--c:#${tintOf(st).getHexString()};--h:${100 - i * 3}%" aria-label="${L[mod(st, 7)]}"><span>${L[mod(st, 7)]}</span></button>`; }).join('')}</div>
       <div class="sheet off" id="c-sheet"></div>`;
     this.el.querySelectorAll('.lands canvas').forEach((c, i) => medallion(c.getContext('2d'), 48, 48, 45, seedOf(SONGS.find((q) => q.biome === BIOMES[i]).id), BIOMES[i]));
     this.el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => this.set(b.dataset.k, b.dataset.k === 'bars' ? +b.dataset.v : b.dataset.v)));
     $('#c-bpm').oninput = (e) => { this.s.bpm = +e.target.value; const b = this.G.tr.beatAt(); this.refresh(); this.G.tr.jump(b); };
     $('#c-sur').onclick = () => { this.G.sound(); this.surprise(); }; $('#c-un').onclick = () => this.undo(); $('#c-ec').onclick = () => { this.G.sound(); this.echo(); }; $('#c-cl').onclick = () => { if (!this.s.cells.length) return; this.mark(); this.turnPage(); this.s.cells = []; this.refresh(); this.say(t('kept')); }; $('#c-al').onclick = () => this.pages();
-    if ($('#c-sg')) $('#c-sg').onclick = () => this.sing(); $('#c-hu').onclick = () => this.ear?.off?.();
+    this.bare(); $('#c-r2').onclick = $('#c-sur').onclick; if ($('#c-sg')) $('#c-sg').onclick = $('#c-s2').onclick = () => this.sing(); $('#c-hu').onclick = () => this.ear?.off?.();
     if ($('#c-mi')) $('#c-mi').onclick = () => this.midi();
     $('#c-bk').onclick = () => this.G.ui.go(() => this.G.home()); $('#c-set').onclick = () => this.el.querySelector('.pan').classList.toggle('open'); $('#c-x').onclick = () => this.el.querySelector('.pan').classList.remove('open');
     $('#c-fl').onclick = () => { if (this.s.cells.length < 4) return this.say(t('few')); this.G.sound(); this.G.ui.go(() => this.G.startFlight(this.build())); };
