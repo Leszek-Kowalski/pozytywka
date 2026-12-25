@@ -234,6 +234,9 @@ export class Planet {
     const own = (g, n) => Array.from({ length: n }, () => { const m = new THREE.Mesh(g, this.lifeMat ??= toyMaterial({ lit: 1 })); m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); return m; });
     if (this.song.biome === 'gdansk') { this.ship = own(M.ship(), 1)[0]; for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) - 0.6) * R < 5) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); }); }
     if (this.song.biome === 'blizzard') { const B = own(M.swallow(), 9), w = M.wing(), L = own(w, 9), Rr = own(w, 9); this.birds = B.map((m, i) => ({ m, l: L[i], r: Rr[i] })); }
+    const line = (geos, gaps, lat, k, o = {}) => { const all = geos.map((g) => own(g, 1)[0]); let a = 0; this.parade = { all, at: gaps.map((g) => (a += g)), lat, k, ...o }; for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) - lat) * R < 4) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); }); };
+    if (this.song.biome === 'szopka') line([M.paperStar(), M.camel(P.ruby, P.sapphire), M.camel(P.emerald, P.magenta), M.camel(P.sapphire)], [0, 4.5, 4.6, 4.6], 0.57, 1.25, { star: 1, step: 1 });
+    if (this.song.biome === 'tatry') line([M.pony(), M.kulig(P.emerald), M.kulig(P.ruby), M.kulig(P.gold), M.kulig(P.sapphire)], [0, 3.1, 3.2, 3.2, 3.2], 0.57, 1.15, {});
     // lamp posts mark the bar lines at the edges of the staff
     const lamps = [], bars = this.song.beats / this.song.bar;
     for (let i = 0; i < bars; i++) for (const st of [1, 11]) lamps.push({ dir: dirOf(((st - MID_STEP) * STEP_DEG * Math.PI) / 180, (i / bars) * TAU), s: 0.9, yaw: 0, seed: r(), lon: (i / bars) * TAU });
@@ -350,6 +353,11 @@ export class Planet {
     if (this.ship) {   // under full sail over the drifts, once round for every turn of the comb
       const lon = lonComb + 0.55, la = 0.6 + 0.03 * Math.sin(lon * 3); dirOf(la, lon, v); standAt(v, this.R + this.height(v) + 0.7 + Math.sin(time * 1.4) * 0.25, Math.PI / 2, 1.25, this.ship.matrix); this.ship.matrix.multiply(m4.makeRotationFromEuler(EU.set(Math.sin(time * 1.4 + 0.8) * 0.07, 0, Math.sin(time * 1.05) * 0.09))); this.ship.matrixWorldNeedsUpdate = true;
     }
+    if (this.parade) { const q = this.parade, beat = (lonComb / TAU) * this.song.beats; q.all.forEach((m, i) => {   // walking in step with the carol
+      const up = q.star && !i, lon = lonComb + 0.75 - q.at[i] / (this.R * Math.cos(q.lat)), la = q.lat + 0.035 * Math.sin(lon * 4); dirOf(la, lon, v);
+      const hop = up ? 8.5 + 0.5 * Math.sin(time) : Math.abs(Math.sin((beat + i * 0.5) * Math.PI)) * (q.step ? 0.22 : 0.12) - 0.1; standAt(v, this.R + this.height(v) + hop, Math.PI / 2, up ? 2.6 : q.k, m.matrix);
+      m.matrix.multiply(up ? m4.makeRotationZ(time * 0.4) : m4.makeRotationFromEuler(EU.set(Math.sin((beat + i * 0.5) * TAU) * 0.035, -0.14 * Math.cos(lon * 4), Math.sin((beat + i * 0.5) * Math.PI) * 0.05))); m.matrixWorldNeedsUpdate = true;
+    }); }
     if (this.birds) this.birds.forEach((o, i) => {   // the swallows keep a little ahead of the comb, over the notes being played
       const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, lon = lonComb + 0.34 - row * 0.05 + 0.02 * Math.sin(time * 0.7 + i), la = 0.2 * Math.sin(lonComb * 5) + sd * row * 0.05 + 0.012 * Math.sin(time * 1.9 + i * 2);
       dirOf(la, lon, v); standAt(v, this.R + 9.5 + 0.9 * Math.sin(time * 1.3 + i * 1.7), Math.PI / 2, 1.25, o.m.matrix); o.m.matrix.multiply(m4.makeRotationZ(-0.35 * Math.cos(lonComb * 5) + 0.1 * Math.sin(time + i)));

@@ -374,3 +374,33 @@ export function swallow() {
 export function wing() {
   const b = new Builder(), N = '#4465b8'; b.ball(1, N, { at: [0.62, 0, 0.04], scale: [0.72, 0.05, 0.34], seg: 12 }).ball(1, N, { at: [1.35, 0, -0.18], scale: [0.78, 0.04, 0.16], rot: [0, 0.62, 0], seg: 12 }); return b.build();
 }
+
+/** A camel in a king's saddlecloth, facing +z, with the king up between the humps. */
+export function camel(cloth, robe) {
+  const b = new Builder(), C = '#c98f52', D = '#8a5a30';
+  b.ball(1, C, { at: [0, 2.0, 0], scale: [0.62, 0.66, 1.2], seg: 14 }).ball(0.42, C, { at: [0, 2.6, -0.55], scale: [0.9, 1.1, 0.9], seg: 10 }).ball(0.42, C, { at: [0, 2.6, 0.55], scale: [0.9, 1.1, 0.9], seg: 10 });
+  for (const s of [-1, 1]) for (const z of [-0.75, 0.75]) b.cyl(0.13, 0.09, 1.6, C, { at: [s * 0.34, 0.85, z], rot: [z * 0.16 * s, 0, 0], seg: 7 }).cyl(0.15, 0.17, 0.16, D, { at: [s * 0.34, 0.1, z + 0.05], seg: 7 });
+  b.tube([[0, 2.0, 1.0], [0, 1.95, 1.6], [0, 2.7, 1.95], [0, 3.2, 1.9]], 0.2, C, { n: 10 }).ball(0.27, C, { at: [0, 3.3, 2.1], scale: [0.8, 0.8, 1.35], seg: 10 });
+  for (const s of [-1, 1]) b.ball(0.05, '#14162a', { at: [s * 0.2, 3.4, 2.15], seg: 6 }).cone(0.07, 0.2, D, { at: [s * 0.16, 3.58, 1.9], seg: 5 });
+  b.box(1.36, 0.95, 0.85, cloth, { at: [0, 1.98, 0] }).box(1.4, 0.12, 0.9, P.gold, { at: [0, 1.52, 0], metal: 0.8 }).tube([[0, 2.1, -1.15], [0, 1.7, -1.35], [0, 1.3, -1.3]], 0.05, D, { n: 5 });
+  if (!robe) return b.build();   // one of the three is lost: he is the guest on this planet
+  b.lathe([[0, 0], [0.42, 0.02], [0.36, 0.5], [0.2, 0.95], [0.1, 1.0]], robe, { at: [0, 2.5, 0], seg: 12 }).ball(0.27, '#e0a878', { at: [0, 3.65, 0], seg: 10 }).cyl(0.29, 0.24, 0.24, P.gold, { at: [0, 3.92, 0], seg: 10, metal: 0.9 });
+  for (let i = 0; i < 5; i++) b.cone(0.07, 0.2, P.gold, { at: [Math.sin(i * 1.257) * 0.25, 4.12, Math.cos(i * 1.257) * 0.25], seg: 4, metal: 0.9 });
+  b.box(0.34, 0.3, 0.3, P.gold, { at: [0, 3.05, 0.42], metal: 0.9 }).ball(0.09, cloth, { at: [0, 3.25, 0.42], seg: 6 });
+  return b.build();
+}
+/** A stocky mountain horse with a bell on its bow. */
+export function pony() {
+  const b = new Builder(), C = '#b87444', D = '#f0dcb8';
+  b.ball(1, C, { at: [0, 1.45, 0], scale: [0.55, 0.58, 1.05], seg: 12 }).tube([[0, 1.6, 0.8], [0, 2.2, 1.15], [0, 2.5, 1.3]], 0.3, C, { n: 6 }).ball(0.28, C, { at: [0, 2.55, 1.5], scale: [0.8, 0.8, 1.4], seg: 10 });
+  for (const s of [-1, 1]) { for (const z of [-0.65, 0.65]) b.cyl(0.15, 0.12, 1.1, C, { at: [s * 0.3, 0.6, z], rot: [z * s * 0.35, 0, 0], seg: 7 }).cyl(0.18, 0.2, 0.3, D, { at: [s * 0.3, 0.2, z + s * 0.1], seg: 7 }); b.cone(0.08, 0.24, C, { at: [s * 0.13, 2.86, 1.3], seg: 5 }).ball(0.045, '#14162a', { at: [s * 0.2, 2.65, 1.6], seg: 6 }); }
+  for (let i = 0; i < 5; i++) b.ball(0.17, D, { at: [0, 2.7 - i * 0.2, 1.05 - i * 0.09], seg: 7 }); b.tube([[0, 1.7, -0.95], [0, 1.4, -1.3], [0, 0.8, -1.35]], 0.13, D, { n: 6 });
+  b.torus(0.62, 0.09, P.ruby, { at: [0, 1.6, 0.75], seg: 16 }).ball(0.13, P.gold, { at: [0, 2.35, 0.72], metal: 0.9, seg: 8 }); return b.build();
+}
+/** One sleigh of a torchlit kulig: two singers and a burning torch. */
+export function kulig(paint) {
+  const b = new Builder(); for (const s of [-1, 1]) b.tube([[s * 0.5, 0.12, -1.2], [s * 0.5, 0.12, 0.9], [s * 0.5, 0.5, 1.35], [s * 0.5, 0.85, 1.2]], 0.07, P.wood, { n: 10 });
+  b.box(1.2, 0.5, 2.0, paint, { at: [0, 0.65, 0] }).box(1.3, 0.1, 2.1, P.gold, { at: [0, 0.92, 0], metal: 0.6 }).box(1.2, 0.9, 0.16, paint, { at: [0, 1.15, -0.95], rot: [-0.2, 0, 0] });
+  [[-0.28, -0.35, '#f5f0e4', '#20244c'], [0.28, 0.25, P.ruby, '#20244c']].forEach(([x, z, c, h]) => b.lathe([[0, 0], [0.34, 0.02], [0.3, 0.4], [0.14, 0.75]], c, { at: [x, 0.9, z], seg: 10 }).ball(0.24, '#f3c49b', { at: [x, 1.78, z], seg: 9 }).cyl(0.42, 0.42, 0.06, h, { at: [x, 1.95, z], seg: 12 }).cyl(0.2, 0.23, 0.22, h, { at: [x, 2.05, z], seg: 10 }));
+  b.cyl(0.05, 0.05, 1.7, P.wood, { at: [0.66, 1.75, -0.5], seg: 6 }).ball(0.24, '#ffb84a', { at: [0.66, 2.8, -0.5], scale: [0.8, 1.5, 0.8], glow: 1.6, seg: 9 }); return b.build();
+}
