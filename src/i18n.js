@@ -43,6 +43,7 @@ const T = {
   cKeys: ['Arrows move, Enter builds a house or takes it away', 'Strzałki przesuwają, Enter stawia domek albo go zabiera'],
   day: ['Planet of the day', 'Planeta dnia'],
   dayMsg: ['Planet of the day, {d}. Tomorrow there will be another', 'Planeta dnia, {d}. Jutro będzie inna'],
+  film: ['Save a film', 'Zapisz film'], filmT: ['A film of this planet', 'Film o tej planecie'], filming: ['Drawing it picture by picture. Leave this open for a moment.', 'Rysuję klatka po klatce. Nie zamykaj przez chwilę.'], filmStop: ['Stop', 'Przerwij'], filmOk: ['Ready to send, {mb} MB', 'Gotowy do wysłania, {mb} MB'], filmSave: ['Save the film', 'Zapisz film'], filmSend: ['Send the film', 'Wyślij film'], filmNo: ['This browser could not finish the film. The music can still be saved.', 'Ta przeglądarka nie dokończyła filmu. Muzykę nadal można zapisać.'],
   music: ['Save the music', 'Zapisz muzykę'], musicing: ['Playing it in…', 'Nagrywam…'], musicGo: ['Ready, send it', 'Gotowe, wyślij'], musicOk: ['Saved', 'Zapisane'], musicNo: ['That did not work', 'Nie udało się'],
   toy: ['Tap a house to hear it. Shake the planet to make it snow', 'Stuknij w domek, a zagra. Potrząśnij planetą, a zasypie'],
   mine: ['My planets', 'Moje planety'], mineInfo: ['Every planet you make is kept here, on this device.', 'Każda twoja planeta zostaje tutaj, na tym urządzeniu.'], mineNew: ['New planet', 'Nowa planeta'], mineRm: ['Remove', 'Usuń'],

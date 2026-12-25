@@ -34,6 +34,8 @@ The music of any planet can be saved as a sound file: the box alone, the band jo
 
 **Just listen.** The planets wake up and play one after another. The camera glides down over the roofs and back into space. Good for a big screen in a dark room. *Goodnight* lets the spring run down, now or in a quarter of an hour: the tune slows, the band goes home and the windows go dark one by one. On a computer the concert plays on while you are in another tab.
 
+**Films.** After a flight, or from the composer, *Save a film* makes a half-minute film of the planet with its music, a title and your wish, ready to send as a card. It is drawn picture by picture in the browser; nothing is uploaded.
+
 It also works offline after the first visit.
 
 ## Controls

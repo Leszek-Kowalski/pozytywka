@@ -74,7 +74,7 @@ export class UI {
   }
   frame(dt, beat) {
     this.learn(); if (this.booting) { const N = this.G.song.beats; for (const h of this.G.planet.houses) h.target = mod(beat - h.note.beat, N) / N < 0.42 ? 1 : 0; }   // a silent promise: the comb leaves lights behind it
-    const G = this.G; if (!G.concert || G.mode !== 'home' || this.busy || this.night.update(dt)) return; const N = G.song.beats, l = clamp(Math.floor((beat / N) * 6), 0, 5);
+    const G = this.G; if (G.filming || !G.concert || G.mode !== 'home' || this.busy || this.night.update(dt)) return; const N = G.song.beats, l = clamp(Math.floor((beat / N) * 6), 0, 5);
     if (l > G.tr.level) { G.tr.level = l; G.joyWant = l / 5; if (l === 5) { G.tr.guest = G.guestWas; } } G.lat = (G.song.biome === 'stol' ? 0.62 : 0.26) + 0.1 * Math.sin(G.time * 0.13);
     const u = mod(beat / N, 1); G.cineWant = beat > 0 && u > 0.3 && u < 0.82 && beat < this.cEnd - N * 0.15 ? 1 : 0;
     if (beat >= this.cEnd && !G.drag) this.go(() => (G.idx === SONGS.length - 1 && !G.song.daily ? G.today() : G.home(G.idx + 1)), 900);
@@ -134,6 +134,8 @@ export class UI {
     c.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { G.stage.scale = 1; G.stage.setQuality(+b.dataset.q); G.store.set('quality', +b.dataset.q); c.querySelectorAll('[data-q]').forEach((o) => o.setAttribute('aria-pressed', o === b)); }));
     $('#rs').onclick = () => G.setPaused(false); $('#ro').onclick = () => { G.tr.setRate(1); this.go(() => G.startFlight(G.song)); }; $('#qt').onclick = () => { G.tr.setRate(1); this.go(() => (G.song.daily ? G.home(G.idx, G.song) : G.song.custom ? G.openComposer(G.song) : G.home())); }; $('#rs').focus({ preventScroll: true });
   }
+  /** Where the browser can write films, "save the music" grows into "save a film"; the music is still offered beside it. */
+  filmable(btn, what) { import('./film.js').then(async (F) => { if (!(await F.canFilm()) || !btn.isConnected) return; btn.textContent = t('film'); btn.onclick = () => { const w = what(); F.cinema(this.G, w.song, { ...w, music: (b) => this.G.saveMusic(b, w.song) }); }; }).catch(() => {}); }
   finale(s) { this.show(); const G = this.G; const wide = innerWidth > innerHeight; G.zoom = G.close ? (wide ? 0.42 : 0.36) : !G.shown ? (wide ? 0.92 : 0.82) : wide ? (innerHeight <= 480 ? 1 : 1.3) : 1.12; if (s.biome === 'stol') G.lat = G.close ? 0.62 : 0.8; this.layout(); }
   result(r, s) {
     if (this.G.mode !== 'finale') return; const G = this.G, mm = `${Math.floor(r.time / 60)}:${String(r.time % 60).padStart(2, '0')}`, last = SONGS.indexOf(s) === SONGS.length - 1, need = Math.ceil(r.n * 0.2);
@@ -142,6 +144,7 @@ export class UI {
     $('#result h2').textContent = t('done', { t: s.custom ? s.name || t('unnamed') : s.title[code()] }); if (s.custom && s.msg) $('#result .msg').textContent = s.msg;
     if (s.daily) $('#nx').textContent = t('brag'); else $('#nx').textContent = s.custom ? t('compose') : last ? t('compose') : t('next'); $('#nx').onclick = () => (s.daily ? this.brag(r, s, mm) : s.custom ? G.openComposer(s) : last ? G.openComposer?.() : this.go(() => { G.idx++; G.store.set('last', G.idx); G.startFlight(SONGS[G.idx]); }));
     $('#ag').onclick = () => this.go(() => G.startFlight(s)); $('#hm').onclick = () => this.go(() => G.home()); $('#ms').onclick = () => G.saveMusic($('#ms'), s); this.show('result');
+    this.filmable($('#ms'), () => ({ song: s, name: s.custom ? s.name || t('unnamed') : s.title[code()], msg: s.custom ? s.msg : '' }));
     if (innerWidth > innerHeight && innerHeight > 480) { const y = $('#result h2').getBoundingClientRect().top / innerHeight + 0.08; if (y > 0.3) { G.zoom = clamp(0.86 / y, 1.3, 2.1); G.viewOff = [0, y / 2 - 0.5]; } }   // long results push the music box up and back
   }
   /** Send this very flight as a link, for a friend to race. */

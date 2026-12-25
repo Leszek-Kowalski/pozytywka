@@ -1,6 +1,6 @@
 import { Orchestra, arrange } from './audio.js';
 
-const SR = 44100;
+export const SR = 44100;
 /** Play a planet into memory: the box alone, the band joining bar by bar, one full verse, then the spring runs down. */
 export async function perform(song, { buffers, guest = false }) {
   const spb = 60 / song.bpm, N = song.beats, bar = song.bar, at0 = 0.6, tail = Math.min(N, bar * 2), coda = song.notes.filter((n) => n.beat >= N - tail);
@@ -41,7 +41,7 @@ function m4a(parts, asc, total) {
   const moov = box('moov', full('mvhd', z(8), u32(SR), u32(dur), u32(0x10000), u16(0x100), z(10), unity, z(24), u32(2)), box('trak', box('tkhd', [0, 0, 0, 7], z(8), u32(1), z(4), u32(dur), z(8), z(4), u16(0x100), z(2), unity, z(8)), mdia));
   return new Blob([new Uint8Array(ftyp), new Uint8Array([...u32(bytes + 8), ...str('mdat')]), ...parts, new Uint8Array(moov)], { type: 'audio/mp4' });
 }
-async function aac(buf) {
+export async function aacParts(buf) {
   const cfg = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 };
   if (!window.AudioEncoder || !(await AudioEncoder.isConfigSupported(cfg)).supported) return null;
   const parts = []; let bad = null; const enc = new AudioEncoder({ output: (c) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); parts.push(u); }, error: (e) => (bad = e) }); enc.configure(cfg);
@@ -49,8 +49,10 @@ async function aac(buf) {
   for (let i = 0; i < L.length; i += F) { const n = Math.min(F, L.length - i), d = new Float32Array(n * 2); d.set(L.subarray(i, i + n)); d.set(R.subarray(i, i + n), n); const a = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i / SR) * 1e6), data: d }); enc.encode(a); a.close(); }
   await enc.flush(); enc.close();
   if (bad || Math.abs(parts.length * 1024 - L.length) > 8192) return null;   // anything odd: fall back to a plain wav
-  return m4a(parts, [0x12, 0x10], L.length);   // AAC-LC, 44.1 kHz, stereo; browsers wrap their own description in different ways
+  return parts;   // AAC-LC, 44.1 kHz, stereo
 }
+async function aac(buf) { const parts = await aacParts(buf); return parts && m4a(parts, [0x12, 0x10], buf.length); }   // browsers wrap their own description in different ways
+export const fileName = (title) => (title || '').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 60) || 'Pozytywka';
 
 function wav(buf) {
   const L = buf.getChannelData(0), R = buf.getChannelData(1), n = L.length, v = new DataView(new ArrayBuffer(44 + n * 4)), s = (o, x) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -62,6 +64,6 @@ function wav(buf) {
 /** The music of a planet as a sound file, with a name that is safe on any disk. */
 export async function musicFile(song, title, opt) {
   const buf = await perform(song, opt); let b = null; try { b = await aac(buf); } catch { b = null; } const ext = b ? 'm4a' : 'wav'; b ??= wav(buf);
-  return new File([b], ((title || '').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 60) || 'Pozytywka') + '.' + ext, { type: b.type });
+  return new File([b], fileName(title) + '.' + ext, { type: b.type });
 }
 export function download(file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }

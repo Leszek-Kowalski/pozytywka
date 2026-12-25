@@ -114,7 +114,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 /** On a computer the concert plays on in a tab that nobody looks at: no pictures, only the music and its programme. */
 const away = {
   start() {
-    if (!G.concert || G.muted || !matchMedia('(hover: hover)').matches || G.night?.over) return false; let last = performance.now();
+    if (!G.concert || G.filming || G.muted || !matchMedia('(hover: hover)').matches || G.night?.over) return false; let last = performance.now();
     this.url ??= URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 200)'], { type: 'text/javascript' })); this.w = new Worker(this.url);
     const write = () => { tr.hide(true, G.night?.on ? undefined : ui.cEnd); tr.tick(); }; write();
     this.w.onmessage = () => { if (!document.hidden) return; const now = performance.now(), dt = (now - last) / 1000; last = now; write(); ui.frame(dt, tr.beatAt()); if (G.night?.over && (this.rest = (this.rest ?? 0) + dt) > 6) { this.stop(); tr.orch?.ctx.suspend(); } };
@@ -336,6 +336,7 @@ export function frame(dt) {
 }
 /** One firework over the edge of the planet. */
 function rocket(vol) { const p = G.planet; dirOf((Math.random() - 0.2) * 1.3, G.lonCam + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8), v1); v2.copy(v1).multiplyScalar(p.R + 30 + Math.random() * 34); fx.shell(v2, v1, SHELL[Math.floor(Math.random() * SHELL.length)], GOLD, 24 + Math.random() * 16); snd('brush', 0, vol, -9); }
+G.rocket = rocket; G.uJoy = (v) => { U.uJoy.value = v; };
 /** Steer on to a level ring round the planet at height y (sine of the latitude). */
 function ringSteer(s, y) { const want = clamp((y - s.p.y) * 1.6, -0.6, 0.6), east = Math.sign(s.f.x * s.p.z - s.f.z * s.p.x) || 1; return clamp((s.f.y - want) * 2.4 * east + 0.25 * y * east, -1, 1); }
 /** Put the camera, the moon, the fog and the snowfall where one player needs them. */
