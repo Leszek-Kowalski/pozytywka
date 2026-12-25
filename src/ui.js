@@ -81,9 +81,9 @@ export class UI {
   }
   /** Upright screens: the music box gets the room above the words, however many words there are. */
   above() { const y = $('#home .copy').getBoundingClientRect().top, h = innerHeight, top = 0.07 * h; if (!(y > h * 0.25)) return [0, -0.24]; this.G.zoom = clamp((0.42 * h) / (y - top), 1, 1.7); return [0, (top + y) / 2 / h - 0.5]; }
-  layout() { const G = this.G, wide = innerWidth > innerHeight, m = G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : G.concert ? [0, wide ? -0.03 : -0.06] : m === 'home' ? (wide ? [0.2, -0.045] : this.above()) : m === 'finale' ? G.close ? [0, 0.04] : !G.shown ? [0, 0] : wide && innerHeight <= 480 ? [-0.27, -0.02] : [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
+  layout() { const G = this.G, wide = innerWidth > innerHeight, m = G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.225 : -0.13] : G.concert ? [0, wide ? -0.03 : -0.06] : m === 'home' ? (wide ? [0.2, -0.045] : this.above()) : m === 'finale' ? G.close ? [0, 0.04] : !G.shown ? [0, 0] : wide && innerHeight <= 480 ? [-0.27, -0.02] : [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
 
-  boot(got) { this.got = got; if (got || this.G.echo.rival) this.texts(); this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.G.zoom = innerWidth > innerHeight ? 1.42 : 1.1; this.layout(); this.onBoot?.(); }
+  boot(got) { this.got = got; if (got || this.G.echo.rival) this.texts(); this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.G.zoom = innerWidth > innerHeight ? 1.52 : 1.1; this.layout(); this.onBoot?.(); }
   wind() {
     if (this.winding) return; this.winding = true; const G = this.G, b = $('#wind'); b.textContent = t('loading');
     G.sound().then(() => {

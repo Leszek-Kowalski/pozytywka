@@ -218,3 +218,8 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 @media(max-width:350px){#home .row{column-gap:.5rem}#home .btn{padding-inline:.8rem;font-size:.95rem;white-space:nowrap}}
 html{font-size:max(1.0625rem,min(.8vw,1.42vh))}
 @media(min-aspect-ratio:1/1) and (max-width:1023px) and (min-height:740px),(aspect-ratio:1/1) and (min-height:481px){.tines{left:50%;right:auto;translate:-50% 0;width:min(56rem,96vw)}}
+/* the night dims behind the composer's labels, so that no snowflake sits on a word */
+@media(min-width:701px) and (min-height:481px){#comp .pan{isolation:isolate}#comp .pan::before{content:'';position:absolute;z-index:-1;inset:-5rem -7rem -5rem -4rem;pointer-events:none;background:radial-gradient(closest-side,#0b1030f0 62%,#0b103000)}}
+.card .row:has(.link){column-gap:1.4rem}.card .row .link{padding-inline:0}
+@media(min-aspect-ratio:1/1) and (min-height:481px){#boot h1{font-size:min(11.5rem,14vw,19vh)}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){#boot{padding-bottom:max(1.1rem,var(--sb))}#boot h1{font-size:15vh;line-height:1.05}#boot .tag{font-size:max(1rem,3.6vh);margin:.1rem 0 .7rem}#boot .btn{padding-block:.7rem}}
