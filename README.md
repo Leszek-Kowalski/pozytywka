@@ -28,9 +28,13 @@ On Android phones and on gamepads that can rumble, every gift that lands gives a
 
 **Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too. Every planet you make is kept in *My planets*, on your own device.
 
-**A strip for a real music box.** There are small hand-cranked music boxes that play punched paper, sold as kits. *Print a paper strip*, after a flight or from the composer, makes a PDF for the usual kind with 15 notes: print it, cut it out, punch the dots and turn the crank. It moves the tune into C major and leaves enough room between repeated notes. Eight of the nine carols fit without moving a single note. Black dots are the tune; hollow rings add a left hand if you care to punch them. The measurements follow [music-box-paper](https://github.com/dse/music-box-paper) and [punchline](https://github.com/orsinium-labs/punchline).
+**A strip for a real music box.** There are small hand-cranked music boxes that play punched paper, sold as kits. *Print it*, after a flight or from the composer, makes a PDF for the usual kind with 15 notes: print it, cut it out, punch the dots and turn the crank. It moves the tune into C major and leaves enough room between repeated notes. Eight of the nine carols fit without moving a single note. Black dots are the tune; hollow rings add a left hand if you care to punch them. The measurements follow [music-box-paper](https://github.com/dse/music-box-paper) and [punchline](https://github.com/orsinium-labs/punchline).
 
 ![A printed strip for Jingle Bells: an arrow, the names of the notes, dots to punch and rings for the left hand](strip.jpg)
+
+**A bauble for a real tree.** The last page of the same PDF is the planet itself: twelve paper petals, with the tune, the houses and the trees of its land, that cover an ordinary craft ball 8 cm across.
+
+![Twelve printed petals, and how they look on the ball](bauble.jpg)
 
 **Sing it.** Hum, whistle or sing at your own speed and in any key: the planet finds the tempo, the length and whether it is in major or minor, and every note becomes a house. The microphone is only listened to, nothing is recorded or sent.
 

@@ -3,6 +3,7 @@
 import { mod } from './util.js';
 import { medallion, seedOf } from './ui.js';
 import { t, code } from './i18n.js';
+import { bauble } from './bauble.js';
 
 const WIDE = 41, EDGE = 6.5, GAP = 2, AGAIN = 8, LEAD = 34, TAIL = 24, TAB = 10, WHITE = [0, 2, 4, 5, 7, 9, 11], LET = { en: 'CDEFGAB', pl: 'CDEFGAH' };
 
@@ -77,10 +78,10 @@ function lines(size, plan, page) {
 export async function strip(song, name) {
   const size = /^en-(US|CA)$/.test(navigator.language) ? [215.9, 279.4] : [210, 297], plan = layout(song, size); await Promise.all(['700 80px Bona', 'italic 400 30px Bona', '400 30px Brygada', '700 30px Brygada'].map((q) => document.fonts.load(q, name + 'ąćęłńóśźż'))).catch(() => {});
   const enc = new TextEncoder(), parts = [], at = []; let pos = 0; const put = (d) => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); pos += u.length; }, obj = (n, ...d) => { at[n] = pos; put(`${n} 0 obj\n`); d.forEach(put); put('\nendobj\n'); };
-  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10])); obj(1, '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>'); obj(2, `<< /Type /Pages /Count ${plan.pages} /Kids [${Array.from({ length: plan.pages }, (_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
-  for (let p = 0; p < plan.pages; p++) {
-    const n = 3 + p * 3, { u, wh } = await paper(song, name, size, plan, p), c = enc.encode(lines(size, plan, p));
-    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(size[0] * PT)} ${f(size[1] * PT)}] /Resources << /XObject << /Im ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10])); obj(1, '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>'); obj(2, `<< /Type /Pages /Count ${plan.pages + 1} /Kids [${Array.from({ length: plan.pages + 1 }, (_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
+  for (let p = 0; p <= plan.pages; p++) {   // the strips, then the bauble on a page of its own
+    const n = 3 + p * 3, last = p === plan.pages, page = last ? await bauble(song, name, size) : { size, ...(await paper(song, name, size, plan, p)), lines: lines(size, plan, p) }, { u, wh } = page, c = enc.encode(page.lines);
+    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(page.size[0] * PT)} ${f(page.size[1] * PT)}] /Resources << /XObject << /Im ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
     obj(n + 1, `<< /Type /XObject /Subtype /Image /Width ${wh[0]} /Height ${wh[1]} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${u.length} >>\nstream\n`, u, '\nendstream'); obj(n + 2, `<< /Length ${c.length} >>\nstream\n`, c, '\nendstream');
   }
   const x = pos, n = at.length; put(`xref\n0 ${n}\n0000000000 65535 f \n${at.slice(1).map((q) => String(q).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
