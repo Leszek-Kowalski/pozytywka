@@ -44,7 +44,7 @@ export async function film(G, song, { name, msg, view, tell, stop }) {
   const music = sound(song, { buffers: tr.orch.buffers, guest: !!tr.guest }); music.catch(() => {});
   const pics = []; let avcc = null, bad = null; const enc = new VideoEncoder({ output: (c, m) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); pics.push({ u, key: c.type === 'key' }); if (m?.decoderConfig?.description) { const d = m.decoderConfig.description; avcc = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0)); } }, error: (e) => (bad = e) }); enc.configure(VIDEO);
   const G0 = Object.fromEntries(['mode', 'concert', 'viewOff', 'vo', 'zoom', 'lat', 'joyWant', 'cineWant', 'cine', 'orbit', 'orbitWant', 'freeze', 'lonCam', 'paused', 'aurora', 'boom', 'shown', 'close'].map((k) => [k, G[k]])), T0 = Object.fromEntries(['orch', 'rate', 'level', 'isLit', 'ghost', 'manual'].map((k) => [k, tr[k]])), Q0 = { quality: stage.quality, scale: stage.scale }, b0 = tr.beatAt(), fade = stage.mEnd.uniforms.fade, grid = P.groundMat.uniforms.uGrid, g0 = grid.value;
-  let clock = 0, sent = 0;
+  let clock = 0, sent = 0, lap = performance.now(), size = 1, pace = 0;
   try {
     Object.assign(G, { filming: true, freeze: true, mode: 'home', concert: true, paused: false, viewOff: [0, -0.055], vo: [0, -0.055], zoom: 0.98, joyWant: 0, aurora: 0, cineWant: 0, cine: 0, orbit: 1, orbitWant: 1, boom: 0, shown: false, close: false }); const lat = song.biome === 'stol' ? 0.6 : 0.27; G.lat = lat;
     stage.dim = [W, H]; stage.quality = 2; stage.scale = 1; stage.resize(); grid.value = Math.min(g0, 1); P.houses.forEach((h) => { h.target = h.lit = 0; h.pulse = 0; });
@@ -56,7 +56,11 @@ export async function film(G, song, { name, msg, view, tell, stop }) {
       fade.value = Math.max(1 - smooth(0, 1.1, s), smooth(secs - 1, secs - 0.1, s)); G.frame(1 / FPS); x.drawImage(stage.renderer.domElement, 0, 0, W, H);
       const a = Math.max(smooth(0.5, 1.4, s) * (1 - smooth(4.6, 5.6, s)), smooth(0.5, 1.6, over)) * (1 - smooth(secs - 1, secs - 0.15, s)); if (a > 0) { const g = x.createLinearGradient(0, H * 0.62, 0, H); g.addColorStop(0, 'rgba(8,12,40,0)'); g.addColorStop(1, `rgba(8,12,40,${0.62 * a})`); x.fillStyle = g; x.fillRect(0, H * 0.62, W, H * 0.38); } words(x, a, name, msg, lines);
       const f = new VideoFrame(view, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(f, { keyFrame: i % (FPS * 2) === 0 }); f.close(); sent++;
-      if (i % 3 === 0) { tell(i / n); await new Promise((r) => setTimeout(r)); } while (enc.encodeQueueSize > 8 && !bad) await new Promise((r) => setTimeout(r, 4));
+      if (i % 20 === 19) {   // a slow phone draws the scene smaller, so that nobody waits for minutes; the film keeps its size
+        const now = performance.now(), ms = (now - lap) / 20; lap = now; pace = pace ? pace * 0.6 + ms * 0.4 : ms;
+        if (ms > 55 && size > 0.5) { size = Math.max(0.5, size * Math.max(0.7, Math.sqrt(45 / ms))); stage.quality = Math.min(stage.quality, size < 0.7 ? 0 : 1); stage.dim = [Math.round(W * size), Math.round(H * size)]; stage.resize(); pace = 0; }
+      }
+      if (i % 3 === 0) { tell(i / n, pace && i > 40 ? ((n - i) * pace) / 1000 : 0); await new Promise((r) => setTimeout(r)); } while (enc.encodeQueueSize > 8 && !bad) await new Promise((r) => setTimeout(r, 4));
     }
     if (!stop() && !bad) await enc.flush();
   } finally {
@@ -74,16 +78,16 @@ export function cinema(G, song, { name, msg = '', music, after }) {
   if (G.ui.busy || G.cinema) return; G.cinema = true; let file = null, over = false;
   const e = el(`<section id="cinema" role="dialog" aria-modal="true"><div class="card"><h2></h2><canvas width="${W}" height="${H}"></canvas><p class="small" aria-live="polite"></p><div class="row"><button class="btn main" id="f-go" hidden></button><button class="link" id="f-ms" hidden></button><button class="link" id="f-x"></button></div></div></section>`), $ = (q) => e.querySelector(q), p = $('p'), go = $('#f-go'), ms = $('#f-ms'), back = document.activeElement;
   e.style.setProperty('--night', BIOME[song.biome].top); $('h2').textContent = t('filmT'); p.textContent = t('filming'); $('#f-x').textContent = t('filmStop'); ms.textContent = t('music'); document.body.append(e); $('#f-x').focus({ preventScroll: true });
-  const close = () => { if (over) return; over = true; removeEventListener('keydown', key, true); $('video')?.pause(); if (url) setTimeout(() => URL.revokeObjectURL(url), 60000); const end = () => { e.remove(); G.cinema = false; after?.(); back?.focus?.({ preventScroll: true }); }; job.then(end, end); }, key = (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); close(); } else if (ev.key === 'Tab') { const b = [...e.querySelectorAll('button:not([hidden])')], i = b.indexOf(document.activeElement); ev.preventDefault(); b[(i + (ev.shiftKey ? -1 : 1) + b.length) % b.length].focus(); } };
-  let url = null; addEventListener('keydown', key, true); $('#f-x').onclick = close; ms.onclick = () => music(ms);
+  const close = () => { if (over) return; over = true; lock?.release().catch(() => {}); removeEventListener('keydown', key, true); $('video')?.pause(); if (url) setTimeout(() => URL.revokeObjectURL(url), 60000); const end = () => { e.remove(); G.cinema = false; after?.(); back?.focus?.({ preventScroll: true }); }; job.then(end, end); }, key = (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); close(); } else if (ev.key === 'Tab') { const b = [...e.querySelectorAll('button:not([hidden])')], i = b.indexOf(document.activeElement); ev.preventDefault(); b[(i + (ev.shiftKey ? -1 : 1) + b.length) % b.length].focus(); } };
+  let url = null, was = 0, lock = null; navigator.wakeLock?.request('screen').then((l) => { if (over) l.release(); else lock = l; }).catch(() => {}); addEventListener('keydown', key, true); $('#f-x').onclick = close; ms.onclick = () => music(ms);
   const job = (async () => {
     try {
-      await G.sound(); file = await film(G, song, { name, msg, view: $('canvas'), tell: (k) => { e.style.setProperty('--k', k); }, stop: () => over }); if (!file || over) return; G.lastFilm = file; url = URL.createObjectURL(file);
+      await G.sound(); file = await film(G, song, { name, msg, view: $('canvas'), tell: (k, left) => { e.style.setProperty('--k', k); const s = left > 8 ? Math.ceil(left / 5) * 5 : 0; if (s !== was) { was = s; p.textContent = t('filming') + (s ? ' ' + t('filmLeft', { s }) : ''); } }, stop: () => over }); if (!file || over) return; G.lastFilm = file; url = URL.createObjectURL(file);
       const v = document.createElement('video'); Object.assign(v, { src: url, controls: true, playsInline: true, loop: true, volume: G.muted ? 0 : G.vol }); $('canvas').replaceWith(v); v.play().catch(() => {});
       const send = matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] }), save = () => { const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); };
       p.textContent = t('filmOk', { mb: Math.max(1, Math.round(file.size / 1e6)) }); go.textContent = t(send ? 'filmSend' : 'filmSave'); go.onclick = () => (send ? navigator.share({ files: [file] }).catch((x) => { if (x.name !== 'AbortError') save(); }) : save()); go.hidden = false; go.focus({ preventScroll: true });
     } catch (x) { console.warn(x); p.textContent = t('filmNo'); }
-    ms.hidden = false; $('#f-x').textContent = t('close'); e.classList.add('done');
+    lock?.release().catch(() => {}); lock = null; ms.hidden = false; $('#f-x').textContent = t('close'); e.classList.add('done');
   })();
 }
 
