@@ -40,6 +40,8 @@ On Android phones and on gamepads that can rumble, every gift that lands gives a
 
 There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day. [This link](https://leszek-kowalski.github.io/pozytywka/#day) always opens today's. From 24 to 26 December it comes as a wrapped present. On those days a comet star also stands above the lost guest of every planet.
 
+![The title page at Christmas, the star above a lost guest, and the planet of the day being unwrapped](christmas.jpg)
+
 Before you fly, play with it: drag to wind the comb by hand, tap a house to hear its note, shake the planet and the snow flies up.
 
 The music of any planet can be saved as a sound file: the box alone, the band joining in, a full verse, and then the spring runs down. The whole planet, with a name and a few words, fits inside a link. Whoever opens it finds the planet wrapped in folk paper with a gold ribbon, and unwraps it. You can also save it as a picture card, with a QR code that opens the planet even when the card has been printed (`src/qr.js` draws the code; no service is asked).
