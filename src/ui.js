@@ -15,7 +15,7 @@ export class UI {
   constructor(G) {
     this.G = G; this.root = $('#ui');
     this.root.innerHTML = `
-      <section class="view off" id="home"><div class="copy"><h1>Pozytywka</h1><p class="tag it"></p><div class="song"><h2></h2><p></p><p class="goal it"></p></div><div class="row"><button class="btn main" id="fly"></button><button class="btn" id="mk"></button><button class="link" id="du"></button><button class="link" id="cc"></button></div></div><div class="shelf"></div></section>
+      <section class="view off" id="home"><div class="copy"><h1>Pozytywka</h1><p class="tag it"></p><div class="song"><h2></h2><p></p><p class="goal it"></p></div><div class="row"><button class="btn main" id="fly"></button><button class="btn" id="mk"></button><i class="brk"></i><button class="link" id="du"></button><button class="link" id="cc"></button><button class="link" id="dy"></button></div></div><div class="shelf"></div></section>
       <section class="view off" id="conc"><div class="cap"><h2></h2><p></p></div><button class="btn" id="cs"></button></section>
       <section class="view off" id="hud"><div class="cnt"><canvas width="180" height="180"></canvas><div><b></b><div class="band"><i></i><i></i><i></i><i></i><i></i></div></div></div><p id="toast" class="it" aria-live="polite"></p><p id="pop"></p><div id="learn" hidden></div><canvas id="strip"></canvas><button class="tbtn" id="tb" aria-label="Boost">${I.boost}</button></section>
       <section class="view off" id="result"><div class="box"></div></section>
@@ -27,6 +27,7 @@ export class UI {
     $('#fly').onclick = () => { G.sound(); this.go(() => G.startFlight(G.song.custom ? G.song : SONGS[G.idx], false)); };
     $('#du').onclick = () => { G.sound(); this.go(() => G.startFlight(G.song.custom ? G.song : SONGS[G.idx], true)); };
     $('#mk').onclick = () => { G.sound(); G.openComposer?.(G.song.custom ? G.song : undefined); };
+    $('#dy').onclick = () => { G.sound(); this.go(() => G.today()); };
     $('#cc').onclick = () => { G.sound(); this.concert(true); }; $('#cs').onclick = () => this.concert(false); const wake = () => { if (!G.concert) return; this.root.classList.add('stir'); clearTimeout(this.stirT); this.stirT = setTimeout(() => this.root.classList.remove('stir'), 3200); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wake); addEventListener('keydown', (e) => { if (G.concert && e.code === 'Escape') this.concert(false); });
     $('#lang').onclick = () => { setLang(lang ? 0 : 1); this.texts(); };
     $('#snd').onclick = () => { G.sound(); G.setMuted(!G.muted); this.icons(); };
@@ -40,10 +41,10 @@ export class UI {
   show(...ids) { this.shown = ids; for (const v of this.views) $('#' + v)?.classList.toggle('off', !ids.includes(v)); $('#pz').hidden = !ids.includes('hud'); this.root.classList.toggle('touch', this.G.input.kind === 'touch'); }
   icons() { const s = $('#snd'); s.innerHTML = this.G.muted ? I.mute : I.sound; s.setAttribute('aria-label', t('sound')); s.setAttribute('aria-pressed', !this.G.muted); $('#pz')?.setAttribute('aria-label', t('pause')); }
   texts() {
-    $('#boot .tag').textContent = this.got ? t('gotT') : t('tagline'); $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#cc').textContent = t('concert'); $('#du').textContent = t('duo'); $('#cs').textContent = t('stop'); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
+    $('#boot .tag').textContent = this.got ? t('gotT') : t('tagline'); $('#home .tag').textContent = t('tagline'); $('#wind').textContent = t('windup'); $('#fly').textContent = t('fly'); $('#mk').textContent = t('compose'); $('#mk').hidden = !this.G.openComposer; $('#cc').textContent = t('concert'); $('#dy').textContent = t('day'); $('#du').textContent = t('duo'); $('#cs').textContent = t('stop'); $('#lang').textContent = lang ? 'EN' : 'PL'; $('#lang').setAttribute('aria-label', lang ? 'English' : 'Polski');
     if (this.G.song) this.songText(this.G.song); this.extraTexts?.();
   }
-  songText(s) { this.root.style.setProperty('--night', BIOME[s.biome].top); $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.biome === 'stol' ? (this.G.guests?.count ? t('table', { n: this.G.guests.count }) : t('seats0')) : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#home h1').hidden = $('#home .tag').hidden = !!s.custom; }
+  songText(s) { this.root.style.setProperty('--night', BIOME[s.biome].top); $('#home h2').textContent = s.custom ? s.name || t('unnamed') : s.title[code()]; const p = $('#home .song p'); p.textContent = s.custom ? s.msg : s.biome === 'stol' ? (this.G.guests?.count ? t('table', { n: this.G.guests.count }) : t('seats0')) : s.origin[code()]; p.className = s.custom ? 'msg it' : ''; $('#mk').textContent = s.custom ? t('change') : t('compose'); $('#dy').hidden = !!s.daily; $('#home h1').hidden = $('#home .tag').hidden = !!s.custom; }
   /** Fade to night, do the heavy work, fade back in. */
   go(fn, ms = 260) {
     if (this.busy) return; this.busy = true; const u = this.G.stage.mEnd.uniforms.fade, t0 = performance.now();
@@ -87,7 +88,7 @@ export class UI {
   pick(i) { const n = mod(i, SONGS.length); if (n === this.G.idx && this.G.mode === 'home' && !this.G.song.custom) return; if (this.G.song.custom) history.replaceState(null, '', location.pathname); this.go(() => { this.G.store.set('last', n); this.G.home(n); }); }
   /** One line on what is still to be had on a planet you have already saved. */
   goal(s) {
-    const G = this.G, b = !s.custom && G.best[s.id]; if (!b) return ''; if (G.whole()) return t('golden'); const n = Math.ceil(s.notes.length * 0.2), par = G.parOf(s);
+    const G = this.G; if (s.daily) { const n = G.days[s.daily]; return n ? '★'.repeat(n) + '☆'.repeat(3 - n) : ''; } const b = !s.custom && G.best[s.id]; if (!b) return ''; if (G.whole()) return t('golden'); const n = Math.ceil(s.notes.length * 0.2), par = G.parOf(s);
     if (b.stars < 3) { if (b.time >= par) return t('goalTime', { t: `${Math.floor(par / 60)}:${String(par % 60).padStart(2, '0')}` }); if (b.inTime < n) return t('goalGold', { n }); return t('goalBoth'); }
     return s.biome === 'stol' ? (G.guests.count < 8 ? t('goalSeats', { n: G.guests.count }) : t('tally', { n: SONGS.reduce((a, q) => a + (G.best[q.id]?.stars ?? 0), 0) })) : G.guests.found[s.id] ? t('goalDone') : t('goalGuest');
   }
@@ -119,7 +120,7 @@ export class UI {
     $('#vl').oninput = (e) => { G.setVol(+e.target.value / 100); this.icons(); }; $('#vl').onchange = () => G.chime?.(3);
     $('#lp').onchange = (e) => { G.auto = e.target.checked; G.store.set('auto', G.auto); };
     c.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { G.stage.scale = 1; G.stage.setQuality(+b.dataset.q); G.store.set('quality', +b.dataset.q); c.querySelectorAll('[data-q]').forEach((o) => o.setAttribute('aria-pressed', o === b)); }));
-    $('#rs').onclick = () => G.setPaused(false); $('#ro').onclick = () => { G.tr.setRate(1); this.go(() => G.startFlight(G.song)); }; $('#qt').onclick = () => { G.tr.setRate(1); this.go(() => (G.song.custom ? G.openComposer(G.song) : G.home())); }; $('#rs').focus({ preventScroll: true });
+    $('#rs').onclick = () => G.setPaused(false); $('#ro').onclick = () => { G.tr.setRate(1); this.go(() => G.startFlight(G.song)); }; $('#qt').onclick = () => { G.tr.setRate(1); this.go(() => (G.song.daily ? G.today() : G.song.custom ? G.openComposer(G.song) : G.home())); }; $('#rs').focus({ preventScroll: true });
   }
   finale(s) { this.show(); const G = this.G; const wide = innerWidth > innerHeight; G.zoom = G.close ? (wide ? 0.42 : 0.6) : !G.shown ? (wide ? 0.92 : 0.82) : wide ? (innerHeight <= 480 ? 1 : 1.3) : 1.12; if (s.biome === 'stol') G.lat = G.close ? 0.62 : 0.8; this.layout(); }
   result(r, s) {

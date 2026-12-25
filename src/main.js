@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Stage, U, toyMaterial } from './gfx.js';
 import { SONGS, buildCustom, decodePlanet } from './songs.js';
+import { planetOfTheDay } from './daily.js';
 import { Planet, BIOME } from './planet.js';
 import { Sky } from './sky.js';
 import { Sleigh } from './sleigh.js';
@@ -71,6 +72,10 @@ export function home(idx = G.idx) {
   tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
   G.orbitWant = 1; G.orbit = 1; G.hideSleighs(); clearDraught(); guests.clear(); tr.guest = s.biome === 'stol' ? guests.count > 0 : !!guests.found[s.id]; G.lat = s.biome === 'stol' ? 0.62 : 0.3; ui.home(s);
 }
+G.days = store.get('days', {});
+G.today = (now) => {
+  const s = planetOfTheDay(now); home(); loadPlanet(s, true); G.homeLit = true; tr.guest = false; G.lat = 0.3; ui.home(s);
+};
 export function startFlight(song, duo = G.duo) {
   G.duo = !!duo; if (duo) P2 ??= pilot(1, new Sleigh(stage, { paint: PAL.emerald, coat: PAL.magenta, hat: PAL.sapphire, trail: '#7fe0b0' })); players = duo ? [P1, P2] : [P1]; if (!duo) P2?.sleigh.visible(false); G.players = players; ui.root.classList.toggle('duo', G.duo);
   sleigh.gild(G.whole()); G.mode = 'fly'; G.homeLit = false; G.paused = false; loadPlanet(song, false); tr.ghost = 1; tr.jump(-song.bar);
@@ -85,6 +90,7 @@ function finale() {
   G.mode = 'finale'; input.enabled = false; G.orbitWant = 1; if (G.duo) { G.orbit = 1; ui.root.classList.remove('duo'); } G.joyWant = 1; tr.level = 5; G.finT = 0; clearDraught(); stage.mEnd.uniforms.flash.value = calm.matches ? 0 : 0.25;
   const n = G.planet.houses.length, par = parOf(G.song), stars = 1 + (G.elapsed < par ? 1 : 0) + (G.inTime >= n * 0.2 ? 1 : 0);
   const old = G.best[G.song.id]; const res = { stars, time: Math.round(G.elapsed), inTime: G.inTime, n, par, each: G.duo ? players.map((p) => p.n) : null };
+  if (G.song.daily) { G.days = { [G.song.daily]: Math.max(stars, G.days[G.song.daily] ?? 0) }; store.set('days', G.days); }
   if (!G.song.custom && (!old || (!G.duo && (stars > old.stars || (stars === old.stars && res.time < old.time))))) { G.best[G.song.id] = res; store.set('best', G.best); }
   G.result = res; G.close = G.song.biome === 'stol' && guests.count > 0; ui.finale(G.song);   // the table is worth a closer look
 }

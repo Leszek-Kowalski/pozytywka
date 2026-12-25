@@ -4,13 +4,13 @@ import { tintOf } from './planet.js';
 import { medallion, seedOf } from './ui.js';
 import { card } from './card.js';
 import { t, code } from './i18n.js';
+import { inventTune, barOf } from './daily.js';
 import { TAU, clamp, mod, dirOf, lonOf, latOf } from './util.js';
 
 const $ = (s) => document.querySelector(s);
 const MIN = -1, MAX = 13, LETTERS = { en: ['C', 'D', 'E', 'F', 'G', 'A', 'B'], pl: ['C', 'D', 'E', 'F', 'G', 'A', 'H'] };
 const ROWKEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
 const DEFAULT = { cells: [], bars: 8, bpm: 132, mood: 'bright', feel: 'trot', biome: 'pines', name: '', msg: '' };
-const barOf = (feel) => (feel === 'trot' ? 4 : 3);
 
 export class Composer {
   constructor(G, canvas) {
@@ -85,15 +85,7 @@ export class Composer {
   plucked(st) { const b = this.el.querySelector(`[data-s="${st}"]`); if (b) { b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); } }
   say(txt, ms = 3200) { const e = $('#c-say'); if (!e) return; e.textContent = txt; e.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => e.classList.remove('on'), ms); }
 
-  /** A tune with a shape: motif, answer, contrast, motif. */
-  surprise() {
-    this.mark(); const R = Math.random, bar = barOf(this.s.feel), n = this.s.bars, tonicStep = { bright: 4, folk: 3, dusky: 1, deep: 2 }[this.s.mood];
-    const rhythms = bar === 4 ? [[0, 2, 4, 6], [0, 2, 3, 4, 6], [0, 3, 4, 6], [0, 4], [0, 1, 2, 4, 6], [0, 2, 4]] : [[0, 2, 4], [0, 3, 4], [0, 1, 2, 4], [0, 2, 3, 4, 5], [0, 4], [0, 3, 4, 5]];
-    const chordTones = [0, 2, 4, 7, 9, 11], phrase = (start) => { const out = []; let p = start; for (let b = 0; b < 2; b++) { const r = rhythms[Math.floor(R() * rhythms.length)]; for (const c of r) { if (c === 0) p = chordTones.reduce((a, q) => (Math.abs(q - p) < Math.abs(a - p) ? q : a), 99); out.push([b * bar * 2 + c, p]); const j = R(); p += j < 0.36 ? 1 : j < 0.7 ? -1 : j < 0.8 ? 2 : j < 0.9 ? -2 : 0; if (p > 9) p -= 2; if (p < -2) p += 2; } } return out; };
-    const A = phrase([0, 2, 4][Math.floor(R() * 3)]), B = phrase(4 + Math.floor(R() * 4)), out = [], half = bar * 2 * 2;
-    for (let k = 0; k < n / 2; k++) { const src = k % 4 === 2 ? B : A, last = k === n / 2 - 1; src.forEach(([c, s], i) => { let q = s + (k % 4 === 1 && c >= bar * 2 ? 1 : 0); if (last && c >= bar * 2) { if (c > bar * 2) return; q = 0; } out.push([k * half + c, clamp(q + tonicStep, MIN, MAX)]); }); }
-    this.s.cells = [...new Map(out.map((c) => [c.join(), c])).values()]; this.refresh(); this.G.follow = true;
-  }
+  surprise() { this.mark(); this.s.cells = inventTune(Math.random, this.s); this.refresh(); this.G.follow = true; }
   set(k, v) {
     if (this.s[k] === v) return; const old = barOf(this.s.feel); this.s[k] = v;
     if (k === 'feel' && barOf(v) !== old) { this.s.cells = this.s.cells.filter((c) => c[0] < this.cols); this.G.ui.go(() => this.rebuild()); }

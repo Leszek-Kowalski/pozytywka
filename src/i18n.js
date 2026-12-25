@@ -35,6 +35,8 @@ const T = {
   star: ['A falling star! Fly through it', 'Spadła gwiazdka! Przeleć przez nią'], starGot: ['The star lights the dark houses nearby', 'Gwiazdka zapala ciemne domki wokół'],
   volume: ['Volume', 'Głośność'],
   cKeys: ['Arrows move, Enter builds a house or takes it away', 'Strzałki przesuwają, Enter stawia domek albo go zabiera'],
+  day: ['Planet of the day', 'Planeta dnia'],
+  dayMsg: ['Planet of the day, {d}. Tomorrow there will be another', 'Planeta dnia, {d}. Jutro będzie inna'],
   goalSeats: ['{n} of 8 guests have found the table', 'Do stołu trafiło {n} z 8 gości'], tally: ['{n} of 27 stars. Collect them all and see what happens to your sleigh', '{n} z 27 gwiazdek. Zbierz wszystkie i zobacz, co stanie się z saniami'],
   golden: ['Every star, every guest. The golden sleigh is yours', 'Wszystkie gwiazdki, wszyscy goście. Złote sanie są twoje'],
   space: ['Space', 'Spacja'], lSteer: ['steer', 'skręcaj'], lThrow: ['throw a gift', 'rzuć prezent'], lDrag: ['drag to steer', 'przesuwaj, by skręcać'], lTap: ['tap to throw a gift', 'stuknij, by rzucić prezent'],

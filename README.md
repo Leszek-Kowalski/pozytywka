@@ -18,7 +18,9 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 **Two players.** Two sleighs on a split screen: A D and space for the red one, ← → and Enter for the green one. One gamepad goes to the green sleigh, two gamepads take one each. On a tablet each player gets half of the glass.
 
-**Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
+**Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too.
+
+There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
 
 **Just listen.** The planets wake up and play one after another. The camera glides down over the roofs and back into space. Good for a big screen in a dark room.
 
