@@ -13,7 +13,7 @@ import { UI } from './ui.js';
 import { t, code } from './i18n.js';
 import { Composer } from './composer.js';
 import { Guests } from './guests.js';
-import { TAU, clamp, lerp, damp, smooth, mod, dirOf, latOf } from './util.js';
+import { TAU, clamp, lerp, damp, smooth, mod, dirOf, latOf, lonOf } from './util.js';
 
 const canvas = document.getElementById('c');
 const stage = new Stage(canvas), sky = new Sky(stage), fx = new Particles(stage), sleigh = new Sleigh(stage), input = new Input(canvas), tr = new Transport();
@@ -301,7 +301,12 @@ export function frame(dt) {
     G.finT += dt; for (const pl of players) { pl.sleigh.honour = G.finT > 0.8; pl.sleigh.update(dt, G.time, p, ringSteer(pl.sleigh, pl.k ? 0.02 : 0.38), 0, false, G.finT > 0.8 ? p.R * 1.35 : G.cruise * 0.7); pl.target = null; } p.lanterns = players.map((q) => q.sleigh.lantern); guests.update(dt, G.time);
     if (G.boom) { G.boom--; dirOf((Math.random() - 0.2) * 1.3, G.lonCam + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8), v1); v2.copy(v1).multiplyScalar(p.R + 30 + Math.random() * 34); fx.shell(v2, v1, SHELL[Math.floor(Math.random() * SHELL.length)], GOLD, 24 + Math.random() * 16); snd('brush', 0, 0.35, -9); }
     if (G.finT > (G.close ? 11 : 7.5) && !G.shown) { G.shown = true; G.close = false; ui.finale(G.song); ui.result(G.result, G.song); }
-  } else { p.lanterns = null; for (const pl of players) pl.target = null; input.read(0); }
+  } else {
+    p.lanterns = null; for (const pl of players) pl.target = null; input.read(0);
+    // in the concert the sleigh goes round for pleasure: large in the view from space, small over the roofs
+    if (G.concert && G.mode === 'home') { if (!sleigh.root.visible) { sleigh.visible(true); sleigh.place(dirOf(0.3, lonComb - 2.4), v1.set(Math.cos(lonComb - 2.4), 0, -Math.sin(lonComb - 2.4))); sleigh.lap = 1; } sleigh.honour = (G.cine ?? 0) < 0.02; const low = !sleigh.honour, gap = mod(lonComb - 0.1 - lonOf(sleigh.p) + Math.PI, TAU) - Math.PI, turn = TAU / ((G.song.beats * 60) / G.song.bpm);   // low down it catches up and rides beside the comb
+      sleigh.update(dt, G.time, p, ringSteer(sleigh, low ? 0.16 : 0.33), 0, false, p.R * (low ? clamp(turn + gap * 0.9, 0.05, 1.5) : 0.62)); p.lanterns = [sleigh.lantern]; }
+  }
   if (G.mode !== 'finale') G.shown = false;
   echo.update(dt); if (!G.paused) updateGifts(dt); fx.update(dt); if (G.duo && G.mode === 'fly') { if (!G.paused) armInArm(dt); } else bulbs?.forEach((q) => q.forEach((m) => { m.visible = false; }));
   U.uJoy.value = damp(U.uJoy.value, G.joyWant, 0.8, dt); G.aurora = damp(G.aurora, G.mode === 'compose' ? 0 : G.joyWant > 0.9 ? 1 : G.joyWant * 1.3, 0.7, dt);
