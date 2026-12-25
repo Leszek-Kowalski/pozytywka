@@ -57,7 +57,7 @@ export class UI {
   }
   concertStart(s) {
     const G = this.G, len = (s.beats * 60) / s.bpm; this.show('conc'); this.layout(); G.zoom = innerWidth > innerHeight ? 0.94 : 1; G.homeLit = false; G.planet.houses.forEach((h) => (h.target = h.lit = 0)); G.joyWant = 0; G.tr.level = 0; G.tr.isLit = () => true; G.tr.jump(-s.bar); G.guestWas = G.tr.guest; G.tr.guest = false; this.cEnd = s.beats * Math.max(2, Math.ceil(48 / len));
-    const c = $('#conc .cap'); $('#conc h2').textContent = s.title[code()]; $('#conc p').textContent = s.origin[code()]; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
+    const c = $('#conc .cap'); $('#conc h2').textContent = s.custom ? s.name : s.title[code()]; $('#conc p').textContent = s.custom ? s.msg : s.origin[code()]; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in');
   }
   /** The very first flight keeps the controls in sight until three houses are lit. */
   learn() {
@@ -71,7 +71,7 @@ export class UI {
     const G = this.G; if (!G.concert || G.mode !== 'home' || this.busy) return; const N = G.song.beats, l = clamp(Math.floor((beat / N) * 6), 0, 5);
     if (l > G.tr.level) { G.tr.level = l; G.joyWant = l / 5; if (l === 5) { G.tr.guest = G.guestWas; } } G.lat = (G.song.biome === 'stol' ? 0.62 : 0.26) + 0.1 * Math.sin(G.time * 0.13);
     const u = mod(beat / N, 1); G.cineWant = beat > 0 && u > 0.3 && u < 0.82 && beat < this.cEnd - N * 0.15 ? 1 : 0;
-    if (beat >= this.cEnd && !G.drag) this.go(() => G.home(G.idx + 1), 900);
+    if (beat >= this.cEnd && !G.drag) this.go(() => (G.idx === SONGS.length - 1 && !G.song.daily ? G.today() : G.home(G.idx + 1)), 900);
   }
   /** Upright screens: the music box gets the room above the words, however many words there are. */
   above() { const y = $('#home .copy').getBoundingClientRect().top, h = innerHeight, top = 0.07 * h; if (!(y > h * 0.25)) return [0, -0.24]; this.G.zoom = clamp((0.42 * h) / (y - top), 1, 1.7); return [0, (top + y) / 2 / h - 0.5]; }

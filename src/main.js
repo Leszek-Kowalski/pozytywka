@@ -67,8 +67,8 @@ G.nearest = (d) => (players.length > 1 && players[1].sleigh.p.distanceToSquared(
 G.hideSleighs = () => { sleigh.visible(false); P2?.sleigh.visible(false); players = [P1]; G.duo = false; ui.root.classList.remove('duo'); };
 /** All three stars on every planet and all eight guests at the table. */
 G.whole = () => guests.count === 8 && SONGS.every((s) => G.best[s.id]?.stars === 3);
-export function home(idx = G.idx) {
-  G.mode = 'home'; G.idx = mod(idx, SONGS.length); G.paused = false; input.enabled = false; const s = SONGS[G.idx];
+export function home(idx = G.idx, own = null) {
+  G.mode = 'home'; G.idx = mod(idx, SONGS.length); G.paused = false; input.enabled = false; const s = own ?? SONGS[G.idx];
   tr.setRate(1); if (G.song !== s || !G.homeLit) loadPlanet(s, true); G.homeLit = true; tr.ghost = 0;
   G.orbitWant = 1; G.orbit = 1; G.hideSleighs(); clearDraught(); guests.clear(); tr.guest = s.biome === 'stol' ? guests.count > 0 : !!guests.found[s.id]; G.lat = s.biome === 'stol' ? 0.62 : 0.3; ui.home(s);
 }
@@ -87,7 +87,7 @@ G.saveMusic = async (btn, song) => {
 };
 G.days = store.get('days', {});
 G.today = (now) => {
-  const s = planetOfTheDay(now); home(); loadPlanet(s, true); G.homeLit = true; tr.guest = false; G.lat = 0.3; ui.home(s);
+  home(G.idx, planetOfTheDay(now));
 };
 export function startFlight(song, duo = G.duo) {
   G.duo = !!duo; if (duo) P2 ??= pilot(1, new Sleigh(stage, { paint: PAL.emerald, coat: PAL.magenta, hat: PAL.sapphire, trail: '#7fe0b0' })); players = duo ? [P1, P2] : [P1]; if (!duo) P2?.sleigh.visible(false); G.players = players; ui.root.classList.toggle('duo', G.duo);
