@@ -5,6 +5,7 @@ import { medallion, seedOf } from './ui.js';
 import { card } from './card.js';
 import { t, code } from './i18n.js';
 import { inventTune, barOf } from './daily.js';
+import { listen, cut, fit } from './sing.js';
 import { TAU, clamp, mod, dirOf, lonOf, latOf } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -99,6 +100,27 @@ export class Composer {
   plucked(st) { const b = this.el.querySelector(`[data-s="${st}"]`); if (b) { b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); } }
   say(txt, ms = 3200) { const e = $('#c-say'); if (!e) return; e.textContent = txt; e.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => e.classList.remove('on'), ms); }
 
+  /** Sing it: one bar of ticks, one trip of the comb, and every note that was heard becomes a house. */
+  async sing() {
+    const G = this.G, tr = G.tr; if (this.ear) return; this.ear = { stop() {} }; this.el.querySelector('.pan').classList.remove('open'); await G.sound(); this.el.classList.add('singing'); this.say(t('singAsk'), 60000);
+    const ear = this.ear, N = this.s.bars * barOf(this.s.feel), bar = barOf(this.s.feel), fr = [], dir = new THREE.Vector3(), gold = new THREE.Color('#ffcf5a'); let mid = null, told = -9;
+    const over = () => { ear.stop(); if (this.ear === ear) this.ear = null; this.el.classList.remove('singing'); }; ear.off = () => { ear.dead = true; over(); if (ear.on && G.mode === 'compose') { this.undo(); tr.level = 4; } this.say('', 1); };
+    try {
+      const stop = await listen(tr.orch.ctx, (q, at) => {
+        if (!ear.on || ear.dead) return; if (G.mode !== 'compose') return ear.off(); const b = tr.beatAt(at), left = Math.ceil(-b); if (b < -0.3) { if (left !== told && left <= bar) { told = left; this.sound('box', left === bar ? 91 : 84, 0.5); this.say(`${t('singGo')} ${left}…`, 9000); } return; } if (told !== 0) { told = 0; this.say(t('singNow'), 60000); }
+        const midi = q.sure > 0.6 ? q.midi : 0; fr.push({ t: b, midi, rms: q.rms });
+        if (midi && b < N) { mid = mid === null ? midi : mid + (midi - mid) * 0.01; const st = clamp(6 + (midi - mid) / 1.75, MIN, MAX), R = G.planet.R + 2.2; dir.copy(this.dir([b * 2, st])).multiplyScalar(R); G.fx.emit(dir.x, dir.y, dir.z, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, gold, 2.6, 2.4); }
+        if (b >= N + 0.35) { over(); ear.dead = true; this.heard(fr); }
+      });
+      if (ear.dead || G.mode !== 'compose') { stop(); return over(); } ear.stop = stop;
+    } catch (e) { over(); return this.say(t('singNo'), 6000); }
+    this.mark(); this.turnPage(); this.s.cells = []; this.refresh(); tr.level = -1; tr.jump(-bar - 0.5); G.follow = true; ear.on = true;
+  }
+  heard(fr) {
+    const G = this.G, bps = G.tr.bps, cells = fit(cut(fr, bps), { cols: this.cols, mood: this.s.mood, bps, min: MIN, max: MAX }); G.tr.level = 4; if (cells.length < 3) { this.undo(); return this.say(t('singNone'), 6000); }
+    this.s.cells = cells; cells.forEach((c, i) => setTimeout(() => { if (G.mode === 'compose') this.puff(c, true); }, i * 30)); this.refresh(); G.tr.jump(-0.5); this.say(t('singOk'), 6000);
+  }
+
   surprise() { const again = this.wild; this.mark(); if (!again) this.turnPage(); this.wild = true; this.s.cells = inventTune(Math.random, this.s); this.refresh(); this.G.follow = true; }
   set(k, v) {
     if (this.s[k] === v) return; const old = barOf(this.s.feel); this.s[k] = v;
@@ -113,16 +135,17 @@ export class Composer {
     this.el.innerHTML = `<div class="pan ${open ? 'open' : ''}"><h2>${t('cTitle')}</h2>${seg('mood', MOOD_KEYS)}${seg('feel', FEELS)}${seg('bars', [4, 8, 12, 16], (v) => v)}
       <div class="fld"><label for="c-bpm">${t('tempo')}</label><input id="c-bpm" type="range" min="60" max="208" step="4" value="${s.bpm}"></div>
       <div class="fld"><span>${t('land')}</span><div class="lands">${BIOMES.map((b) => `<button data-k="biome" data-v="${b}" aria-pressed="${s.biome === b}" aria-label="${t(b)}" title="${t(b)}"><canvas width="96" height="96"></canvas></button>`).join('')}</div></div>
-      <div class="row tools"><button class="link" id="c-sur">${t('surprise')}</button><button class="link" id="c-ec">${t('echo')}</button><button class="link" id="c-un">${t('undo')}</button><button class="link" id="c-cl">${t('clear')}</button><button class="link" id="c-al">${t('mine')}</button>${navigator.requestMIDIAccess ? `<button class="link" id="c-mi">${t('midi')}</button>` : ''}</div>
+      <div class="row tools">${navigator.mediaDevices?.getUserMedia ? `<button class="link" id="c-sg">${t('sing')}</button>` : ''}<button class="link" id="c-sur">${t('surprise')}</button><button class="link" id="c-ec">${t('echo')}</button><button class="link" id="c-un">${t('undo')}</button><button class="link" id="c-cl">${t('clear')}</button><button class="link" id="c-al">${t('mine')}</button>${navigator.requestMIDIAccess ? `<button class="link" id="c-mi">${t('midi')}</button>` : ''}</div>
       <button class="btn cls" id="c-x">${t('close')}</button></div>
       <p id="c-say" class="it" aria-live="polite"></p>
-      <div class="dock"><button class="btn ghost" id="c-bk">${t('back')}</button><button class="btn ghost set" id="c-set">${t('settings')}</button><button class="btn main" id="c-fl">${t('flyit')}</button><button class="btn" id="c-se">${t('send')}</button></div>
+      <div class="dock"><button class="btn ghost" id="c-bk">${t('back')}</button><button class="btn ghost set" id="c-set">${t('settings')}</button><button class="btn main" id="c-fl">${t('flyit')}</button><button class="btn" id="c-se">${t('send')}</button><button class="btn" id="c-hu">${t('stopSing')}</button></div>
       <div class="tines">${Array.from({ length: 15 }, (_, i) => { const st = i - 1; return `<button data-s="${st}" style="--c:#${tintOf(st).getHexString()};--h:${100 - i * 3}%" aria-label="${L[mod(st, 7)]}"><span>${L[mod(st, 7)]}</span></button>`; }).join('')}</div>
       <div class="sheet off" id="c-sheet"></div>`;
     this.el.querySelectorAll('.lands canvas').forEach((c, i) => medallion(c.getContext('2d'), 48, 48, 45, seedOf(SONGS.find((q) => q.biome === BIOMES[i]).id), BIOMES[i]));
     this.el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => this.set(b.dataset.k, b.dataset.k === 'bars' ? +b.dataset.v : b.dataset.v)));
     $('#c-bpm').oninput = (e) => { this.s.bpm = +e.target.value; const b = this.G.tr.beatAt(); this.refresh(); this.G.tr.jump(b); };
     $('#c-sur').onclick = () => { this.G.sound(); this.surprise(); }; $('#c-un').onclick = () => this.undo(); $('#c-ec').onclick = () => { this.G.sound(); this.echo(); }; $('#c-cl').onclick = () => { if (!this.s.cells.length) return; this.mark(); this.turnPage(); this.s.cells = []; this.refresh(); this.say(t('kept')); }; $('#c-al').onclick = () => this.pages();
+    if ($('#c-sg')) $('#c-sg').onclick = () => this.sing(); $('#c-hu').onclick = () => this.ear?.off?.();
     if ($('#c-mi')) $('#c-mi').onclick = () => this.midi();
     $('#c-bk').onclick = () => this.G.ui.go(() => this.G.home()); $('#c-set').onclick = () => this.el.querySelector('.pan').classList.toggle('open'); $('#c-x').onclick = () => this.el.querySelector('.pan').classList.remove('open');
     $('#c-fl').onclick = () => { if (this.s.cells.length < 4) return this.say(t('few')); this.G.sound(); this.G.ui.go(() => this.G.startFlight(this.build())); };
@@ -153,7 +176,7 @@ export class Composer {
     $('#p-a').onclick = () => { up(); this.G.saveMusic($('#p-a'), this.build()); }; this.G.ui.filmable($('#p-a'), () => { up(); const G = this.G, song = this.build(), idx = G.idx; this.escape(); G.home(idx, song); return { song, name: song.name || t('unnamed'), msg: song.msg, after: () => G.openComposer(song) }; });
     $('#p-x').onclick = () => this.escape(); e.onclick = (ev) => { if (ev.target === e) this.escape(); }; n.focus({ preventScroll: true });
   }
-  escape() { const e = $('#c-sheet'); if (e && !e.classList.contains('off')) { e.classList.add('off'); return; } const p = this.el.querySelector('.pan.open'); if (p) p.classList.remove('open'); }
+  escape() { if (this.ear?.off) return this.ear.off(); const e = $('#c-sheet'); if (e && !e.classList.contains('off')) { e.classList.add('off'); return; } const p = this.el.querySelector('.pan.open'); if (p) p.classList.remove('open'); }
   async midi() {
     try {
       const a = await navigator.requestMIDIAccess(); if (!a.inputs.size) return this.say(t('midiNo'));

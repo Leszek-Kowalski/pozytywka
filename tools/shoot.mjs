@@ -6,7 +6,7 @@ const srv = http.createServer((q, r) => { let p = path.join(root, decodeURICompo
 await new Promise((r) => srv.listen(0, r));
 const url = process.env.URL_ || `http://localhost:${srv.address().port}/`;
 const b = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-const open = async (o = {}, hash = '') => { const c = await b.newContext({ viewport: { width: 1280, height: 800 }, ...o }); const p = await c.newPage(); p.setDefaultTimeout(5000); p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.log('[' + m.type() + ']', m.text().slice(0, 1500)); }); p.on('pageerror', (e) => console.log('[pageerror]', e.stack.slice(0, 900))); await p.goto(url + hash); await p.waitForTimeout(1200); return p; };
+const open = async (o = {}, hash = '') => { const c = await b.newContext({ viewport: { width: 1280, height: 800 }, ...o }); const p = await c.newPage(); p.setDefaultTimeout(5000); p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.log('[' + m.type() + ']', m.text().slice(0, 1500)); }); p.on('pageerror', (e) => console.log('[pageerror]', e.stack.slice(0, 900))); await p.goto(url + hash, { timeout: 30000 }); await p.waitForTimeout(1200); return p; };
 const shot = (p, n) => p.screenshot({ path: path.join(root, 'shots', n + '.jpg'), type: 'jpeg', quality: 82 });
 try { const f = (await import(path.resolve(process.argv[2]))).default; await f({ open, shot, url, b, root }); } catch (e) { console.log('SCRIPT', e.stack); }
 await b.close(); srv.close();

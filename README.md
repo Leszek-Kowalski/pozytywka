@@ -26,7 +26,7 @@ On Android phones and on gamepads that can rumble, every gift that lands gives a
 
 **Two players.** Two sleighs on a split screen: A D and space for the red one, ← → and Enter for the green one. One gamepad goes to the green sleigh, two gamepads take one each. On a tablet each player gets half of the glass. Fly side by side and a string of lights joins the sleighs: while it glows, every gift sends a spark on to the next house.
 
-**Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too. Every planet you make is kept in *My planets*, on your own device.
+**Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. Arrow keys and Enter work too. Or choose *Sing it* and hum, whistle or sing while the comb goes round once: every note becomes a house. The microphone is only listened to, nothing is recorded or sent. Every planet you make is kept in *My planets*, on your own device.
 
 There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day. [This link](https://leszek-kowalski.github.io/pozytywka/#day) always opens today's.
 

@@ -209,3 +209,4 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 @media(max-width:430px){#ui:has(#hud:not(.off)) #lang{display:none}}
 @media(max-width:350px){#hud .cnt{gap:.4rem}#hud .cnt b{font-size:1.25rem}#hud .cnt canvas{width:2.6rem;height:2.6rem}}
 @media(max-height:480px) and (orientation:landscape){#ui:has(#result:not(.off)) #lang{display:none}#result .box{transform:translateY(.6rem)}}
+#c-hu{display:none}#comp.singing :is(.pan,.tines),#comp.singing .dock>:not(#c-hu){visibility:hidden}#comp.singing #c-hu{display:inline-block}#comp.singing .dock>:not(#c-hu){display:none}
