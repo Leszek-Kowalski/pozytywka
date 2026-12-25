@@ -209,11 +209,13 @@ function orbitPose(dt, lonComb, a) {
 
 // ------------------------------------------------------------------ loop
 
-let last = performance.now(), slow = 0, fpsT = 0, frames = 0;
+let last = performance.now(), tried = null, capped = false, slow = 0, fpsT = 0, frames = 0;
 /** Keep it playable on a slow machine: first fewer pixels, then the light picture, then fewer pixels still. */
 function tune(f) {
   const own = store.get('quality', null) !== null, crawl = f < 22, floor = stage.quality === 0 ? 0.35 : 0.55; if (f >= 45) { slow = 0; return; }
-  if (++slow < 2) return; slow = 0;
+  // a phone saving its battery is held at 30: fewer pixels change nothing there, so give them back and leave it alone
+  if (capped && f > 26) return; if (tried && f > 27 && f < 32 && Math.abs(f - tried.f) < 1.5) { capped = true; if (stage.quality !== tried.q) stage.setQuality(tried.q); stage.scale = tried.s; stage.resize(); tried = null; return; }
+  if (++slow < 2) return; slow = 0; tried = f > 27 && f < 32 ? { f, s: stage.scale, q: stage.quality } : null;
   if (crawl && !own && stage.quality > 0) { stage.setQuality(0); stage.scale = Math.min(stage.scale, 0.6); stage.resize(); }
   else if (stage.scale > (f < 30 ? floor : 0.55)) { stage.scale = Math.max(f < 30 ? floor : 0.55, stage.scale - (crawl ? 0.25 : 0.15)); stage.resize(); }
   else if (!own && stage.quality > 0 && f < 38) { stage.setQuality(0); stage.resize(); }
