@@ -70,6 +70,7 @@ export async function film(G, song, { name, msg, view, tell, stop }) {
 const el = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
 /** The little cinema: it shows the film while it is being made, then hands it over. `after` runs when it closes. */
 export function cinema(G, song, { name, msg = '', music, after }) {
+  if (song.daily) msg = msg.split('. ')[0];   // the date, without the word about tomorrow
   if (G.filming || document.getElementById('cinema')) return; let file = null, over = false;
   const e = el(`<section id="cinema" role="dialog" aria-modal="true"><div class="card"><h2></h2><canvas width="${W}" height="${H}"></canvas><p class="small" aria-live="polite"></p><div class="row"><button class="btn main" id="f-go" hidden></button><button class="link" id="f-ms" hidden></button><button class="link" id="f-x"></button></div></div></section>`), $ = (q) => e.querySelector(q), p = $('p'), go = $('#f-go'), ms = $('#f-ms'), back = document.activeElement;
   e.style.setProperty('--night', BIOME[song.biome].top); $('h2').textContent = t('filmT'); p.textContent = t('filming'); $('#f-x').textContent = t('filmStop'); ms.textContent = t('music'); document.body.append(e); $('#f-x').focus({ preventScroll: true });
