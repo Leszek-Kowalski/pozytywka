@@ -1,4 +1,4 @@
-// Sing, hum or whistle to an empty planet while the comb goes round once, and every note becomes a house.
+// Sing, hum or whistle to a planet, at any speed and in any key, and every note becomes a house.
 // Nothing is recorded: the microphone is only listened to, pitch by pitch, on this device.
 import { stepToMidi } from './songs.js';
 import { clamp } from './util.js';
@@ -13,7 +13,7 @@ export function pitch(x, sr) {
   const a = d[best - 1], b = d[best], c = d[best + 1], q = a + c - 2 * b, at = best + (q ? clamp((a - c) / (2 * q), -0.5, 0.5) : 0); return { rms, midi: 69 + 12 * Math.log2(sr / at / 440), sure: 1 - low };
 }
 
-/** Cut a line of moments {t (in beats), midi, rms} into notes {t, end, midi}. A new note starts after a gap, a dip in loudness, or a step in pitch that lasts. */
+/** Cut a line of moments {t, midi, rms} into notes {t, end, midi}. A new note starts after a gap, a dip in loudness, or a step in pitch that lasts. */
 export function cut(fr, bps) {
   const S = (ms) => (ms / 1000) * bps, out = []; let cur = null, off = null; const med = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
   const end = () => { if (cur && cur.end - cur.t >= S(85)) out.push({ t: cur.t, end: cur.end, midi: med(cur.p.slice(Math.min(3, cur.p.length >> 2))) }); cur = null; off = null; };
@@ -31,14 +31,20 @@ export function cut(fr, bps) {
   end(); return out;
 }
 
-/** Fit the notes to the planet: any key and a slightly late voice are fine. Returns cells [column, step]. */
-export function fit(notes, { cols, mood, bps, min = -1, max = 13 }) {
+/** Find the singer's own beat. `notes` in seconds. Gives every note a column (half a beat each) and returns the length of one column in seconds. */
+export function grid(notes) {
+  const n = notes.length; if (n < 2) { notes.forEach((q) => (q.c = 0)); return 0.27; }
+  const walk = (T0, put) => { let T = T0, c = 0, at = notes[0].t, e = 0, w = 0; if (put) notes[0].c = 0;
+    for (let i = 1; i < n; i++) { const d = (notes[i].t - at) / T, k = Math.max(1, Math.round(d)), off = d - k; e += Math.min(1, Math.abs(off) / Math.min(1.6, Math.sqrt(k))); w++; c += k; at += k * T + off * T * 0.4; if (k <= 8) T = clamp(T * (1 + (off / k) * 0.12), T0 * 0.88, T0 * 1.12); if (put) notes[i].c = c; } return e / w; };
+  let best = 9, T = 0.27; for (let q = 0.145; q <= 0.5; q *= 1.012) { const e = walk(q) + 0.03 * Math.log2(q / 0.3) ** 2; if (e < best) { best = e; T = q; } } walk(T, true); return T;
+}
+
+/** Fit the heights to the planet: any key is fine. Notes need a column `c`. Returns cells [column, step]. */
+export function fit(notes, { cols, mood, min = -1, max = 13 }) {
   if (!notes.length) return []; const steps = []; for (let s = min; s <= max; s++) steps.push([s, stepToMidi(s, mood)]);
-  const len = (n) => Math.min(2, n.end - n.t), near = (m) => { let b = steps[0], d = 99; for (const s of steps) { const q = Math.abs(s[1] - m); if (q < d) { d = q; b = s; } } return [b[0], d]; };
-  let key = 0, best = 1e9; for (let T = -40; T <= 40; T += 0.2) { let e = 0, w = 0, mid = 0; for (const n of notes) { const [s, d] = near(n.midi + T), l = 0.3 + len(n); e += l * Math.min(3, d) ** 2; mid += s * l; w += l; } e = e / w + 0.0025 * Math.abs(mid / w - 6) ** 2; if (e < best) { best = e; key = T; } }
-  let late = 0; best = 1e9; const reach = Math.min(0.13, 0.42 / bps / 2); for (let s = 0.06 - reach; s <= 0.06 + reach; s += 0.01) { const o = s * bps; let e = Math.abs(s - 0.06) * 0.3;   // never so far that a late tune could pass for an early one
-    for (const n of notes) { const q = (n.t - o) * 2; e += Math.abs(q - Math.round(q)) / notes.length; } if (e < best) { best = e; late = o; } }
-  const by = new Map(); for (const n of notes) { const c = Math.round((n.t - late) * 2); if (c < 0 || c >= cols) continue; const was = by.get(c); if (!was || len(n) > len(was)) by.set(c, n); }
+  const len = (n) => Math.min(1, n.end - n.t), near = (m) => { let b = steps[0], d = 99; for (const s of steps) { const q = Math.abs(s[1] - m); if (q < d) { d = q; b = s; } } return [b[0], d]; };
+  let key = 0, best = 1e9; for (let T = -40; T <= 40; T += 0.2) { let e = 0, w = 0, mid = 0; for (const n of notes) { const [s, d] = near(n.midi + T), l = 0.15 + len(n); e += l * Math.min(3, d) ** 2; mid += s * l; w += l; } e = e / w + 0.0025 * Math.abs(mid / w - 6) ** 2; if (e < best) { best = e; key = T; } }
+  const by = new Map(); for (const n of notes) { if (n.c >= cols) continue; const was = by.get(n.c); if (!was || len(n) > len(was)) by.set(n.c, n); }
   return [...by].map(([c, n]) => [c, near(n.midi + key)[0]]).sort((a, b) => a[0] - b[0]);
 }
 

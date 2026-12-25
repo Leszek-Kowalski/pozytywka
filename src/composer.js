@@ -5,7 +5,7 @@ import { medallion, seedOf } from './ui.js';
 import { card } from './card.js';
 import { t, code } from './i18n.js';
 import { inventTune, barOf } from './daily.js';
-import { listen, cut, fit } from './sing.js';
+import { listen, cut, grid, fit } from './sing.js';
 import { TAU, clamp, mod, dirOf, lonOf, latOf } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -61,10 +61,10 @@ export class Composer {
     if (!this.s.cells.length) { S.set('mine', rest); this.id = null; return; } S.set('mine', [{ id: this.id, ...JSON.parse(d) }, ...rest].slice(0, 60)); S.set('cur', this.id);
   }
   /** Start on a fresh page and leave the planet that was here in the album. */
-  turnPage() { if (!this.s.cells.length) return; this.swept = { n: this.hist.length, id: this.id, name: this.s.name, msg: this.s.msg }; this.id = null; this.s.name = this.s.msg = ''; }
+  turnPage() { if (!this.s.cells.length) return; this.swept = { n: this.hist.length, id: this.id, name: this.s.name, msg: this.s.msg, bars: this.s.bars, bpm: this.s.bpm }; this.id = null; this.s.name = this.s.msg = ''; }
   mark() { this.wild = false; this.hist.push(JSON.stringify(this.s.cells)); if (this.hist.length > 80) this.hist.shift(); }
   undo() { if (!this.hist.length) return; this.s.cells = JSON.parse(this.hist.pop()); const w = this.swept;
-    if (w && this.hist.length < w.n) { if (this.id) this.G.store.set('mine', this.album().filter((q) => q.id !== this.id)); this.id = w.id; this.s.name = w.name; this.s.msg = w.msg; this.swept = null; if (w.id) this.G.store.set('cur', w.id); } this.refresh(); }
+    if (w && this.hist.length < w.n) { if (this.id) this.G.store.set('mine', this.album().filter((q) => q.id !== this.id)); this.id = w.id; this.s.name = w.name; this.s.msg = w.msg; this.swept = null; if (w.id) this.G.store.set('cur', w.id); if (w.bars !== this.s.bars || w.bpm !== this.s.bpm) { const g = w.bars !== this.s.bars; this.s.bars = w.bars; this.s.bpm = w.bpm; this.panel(); if (g) return this.rebuild(0); } } this.refresh(); }
   /** Copy what is there into the empty bars that follow, so a small idea fills the planet. */
   echo() {
     const cs = this.s.cells; if (!cs.length) return this.say(t('echoNone')); const w = barOf(this.s.feel) * 2, len = Math.ceil((Math.max(...cs.map((c) => c[0])) + 1) / w) * w; if (len >= this.cols) return this.say(t('echoFull'));
@@ -104,25 +104,28 @@ export class Composer {
   plucked(st) { const b = this.el.querySelector(`[data-s="${st}"]`); if (b) { b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); } }
   say(txt, ms = 3200) { const e = $('#c-say'); if (!e) return; e.textContent = txt; e.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => e.classList.remove('on'), ms); }
 
-  /** Sing it: one bar of ticks, one trip of the comb, and every note that was heard becomes a house. */
+  /** Sing it: the planet waits for the first note, listens until the singer stops, and finds the tempo and the length by itself. */
   async sing() {
     const G = this.G, tr = G.tr; if (this.ear) return; this.ear = { stop() {} }; this.el.querySelector('.pan').classList.remove('open'); await G.sound(); this.el.classList.add('singing'); this.say(t('singAsk'), 60000);
-    const ear = this.ear, N = this.s.bars * barOf(this.s.feel), bar = barOf(this.s.feel), fr = [], dir = new THREE.Vector3(), gold = new THREE.Color('#ffcf5a'); let mid = null, told = -9;
-    const over = () => { ear.stop(); if (this.ear === ear) this.ear = null; this.el.classList.remove('singing'); }; ear.off = () => { ear.dead = true; over(); if (ear.on && G.mode === 'compose') { this.undo(); tr.level = 4; } this.say('', 1); };
+    const ear = this.ear, fr = [], dir = new THREE.Vector3(), gold = new THREE.Color('#ffcf5a'); let mid = null, first = 0, last = 0, run = 0, came = 0;
+    const over = () => { ear.dead = true; ear.stop(); if (this.ear === ear) this.ear = null; this.el.classList.remove('singing'); };
+    ear.off = () => { over(); if (ear.on && G.mode === 'compose') { this.undo(); tr.level = 4; } this.say('', 1); }; ear.done = () => { if (!first) return ear.off(); over(); this.heard(fr); };
     try {
       const stop = await listen(tr.orch.ctx, (q, at) => {
-        if (!ear.on || ear.dead) return; if (G.mode !== 'compose') return ear.off(); const b = tr.beatAt(at), left = Math.ceil(-b); if (b < -0.3) { if (left !== told && left <= bar) { told = left; this.sound('box', left === bar ? 91 : 84, 0.5); this.say(`${t('singGo')} ${left}…`, 9000); } return; } if (told !== 0) { told = 0; this.say(t('singNow'), 60000); }
-        const midi = q.sure > 0.6 ? q.midi : 0; fr.push({ t: b, midi, rms: q.rms });
-        if (midi && b < N) { mid = mid === null ? midi : mid + (midi - mid) * 0.01; const st = clamp(6 + (midi - mid) / 1.75, MIN, MAX), R = G.planet.R + 2.2; dir.copy(this.dir([b * 2, st])).multiplyScalar(R); G.fx.emit(dir.x, dir.y, dir.z, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, gold, 2.6, 2.4); }
-        if (b >= N + 0.35) { over(); ear.dead = true; this.heard(fr); }
+        if (!ear.on || ear.dead) return; if (G.mode !== 'compose') return ear.off(); came ||= at; const midi = q.sure > 0.6 ? q.midi : 0; fr.push({ t: at, midi, rms: q.rms }); run = midi ? run + 1 : 0; if (run > 3) last = at;
+        if (!first) { if (run > 6) { first = at; tr.jump(0); this.say(t('singNow'), 90000); } else if (at - came > 20) { over(); return this.heard([]); } return; }
+        if (midi) { mid = mid === null ? midi : mid + (midi - mid) * 0.01; const R = G.planet.R + 2.2; dir.copy(this.dir([mod(tr.beatAt() * 2, this.cols), clamp(6 + (midi - mid) / 1.75, MIN, MAX)])).multiplyScalar(R); G.fx.emit(dir.x, dir.y, dir.z, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, gold, 2.6, 2.4); }
+        if (at - last > 2.4 || at - first > 60) ear.done();
       });
       if (ear.dead || G.mode !== 'compose') { stop(); return over(); } ear.stop = stop;
     } catch (e) { over(); return this.say(t('singNo'), 6000); }
-    this.mark(); this.turnPage(); this.s.cells = []; this.refresh(); tr.level = -1; tr.jump(-bar - 0.5); G.follow = true; ear.on = true;
+    this.mark(); this.turnPage(); this.s.cells = []; this.refresh(); tr.level = -1; G.follow = true; ear.on = true; this.say(t('singGo'), 60000);
   }
   heard(fr) {
-    const G = this.G, bps = G.tr.bps, cells = fit(cut(fr, bps), { cols: this.cols, mood: this.s.mood, bps, min: MIN, max: MAX }); G.tr.level = 4; if (cells.length < 3) { this.undo(); return this.say(t('singNone'), 6000); }
-    this.s.cells = cells; cells.forEach((c, i) => setTimeout(() => { if (G.mode === 'compose') this.puff(c, true); }, i * 30)); this.refresh(); G.tr.jump(-0.5); this.say(t('singOk'), 6000);
+    const G = this.G, notes = cut(fr, 1); G.tr.level = 4; if (notes.length < 3) { this.undo(); return this.say(t('singNone'), 6000); }
+    const T = grid(notes), per = barOf(this.s.feel) * 2, need = Math.ceil((notes.at(-1).c + 1) / per), bars = [4, 8, 12, 16].find((n) => n >= need) ?? 16, bpm = clamp(Math.round(30 / T / 4) * 4, 60, 208), cells = fit(notes, { cols: bars * per, mood: this.s.mood, min: MIN, max: MAX });
+    const show = () => { if (G.mode !== 'compose') return; const grow = bars !== this.s.bars; Object.assign(this.s, { cells, bars, bpm }); if (grow) this.rebuild(0); else this.refresh(); G.tr.jump(-0.5); G.follow = true; this.panel(); cells.forEach((c, i) => setTimeout(() => { if (G.mode === 'compose') this.puff(c, true); }, i * 30)); this.say(t('singOk'), 6000); };
+    if (bars !== this.s.bars) G.ui.go(show); else show();
   }
 
   surprise() { const again = this.wild; this.mark(); if (!again) this.turnPage(); this.wild = true; this.s.cells = inventTune(Math.random, this.s); this.refresh(); this.G.follow = true; }
@@ -149,7 +152,7 @@ export class Composer {
     this.el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => this.set(b.dataset.k, b.dataset.k === 'bars' ? +b.dataset.v : b.dataset.v)));
     $('#c-bpm').oninput = (e) => { this.s.bpm = +e.target.value; const b = this.G.tr.beatAt(); this.refresh(); this.G.tr.jump(b); };
     $('#c-sur').onclick = () => { this.G.sound(); this.surprise(); }; $('#c-un').onclick = () => this.undo(); $('#c-ec').onclick = () => { this.G.sound(); this.echo(); }; $('#c-cl').onclick = () => { if (!this.s.cells.length) return; this.mark(); this.turnPage(); this.s.cells = []; this.refresh(); this.say(t('kept')); }; $('#c-al').onclick = () => this.pages();
-    this.bare(); $('#c-r2').onclick = $('#c-sur').onclick; if ($('#c-sg')) $('#c-sg').onclick = $('#c-s2').onclick = () => this.sing(); $('#c-hu').onclick = () => this.ear?.off?.();
+    this.bare(); $('#c-r2').onclick = $('#c-sur').onclick; if ($('#c-sg')) $('#c-sg').onclick = $('#c-s2').onclick = () => this.sing(); $('#c-hu').onclick = () => this.ear?.done?.();
     if ($('#c-mi')) $('#c-mi').onclick = () => this.midi();
     $('#c-bk').onclick = () => this.G.ui.go(() => this.G.home()); $('#c-set').onclick = () => this.el.querySelector('.pan').classList.toggle('open'); $('#c-x').onclick = () => this.el.querySelector('.pan').classList.remove('open');
     $('#c-fl').onclick = () => { if (this.s.cells.length < 4) return this.say(t('few')); this.G.sound(); this.G.ui.go(() => this.G.startFlight(this.build())); };
