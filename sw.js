@@ -1,5 +1,5 @@
 // Offline copy of the game. Online, every file is checked with the server first, so nobody is stuck on an old version.
-const CACHE = 'pozytywka-36';
+const CACHE = 'pozytywka-37';
 const FILES = [
  "./",
  "index.html",
