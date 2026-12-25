@@ -73,7 +73,9 @@ export class UI {
     const u = mod(beat / N, 1); G.cineWant = beat > 0 && u > 0.3 && u < 0.82 && beat < this.cEnd - N * 0.15 ? 1 : 0;
     if (beat >= this.cEnd && !G.drag) this.go(() => G.home(G.idx + 1), 900);
   }
-  layout() { const G = this.G, wide = innerWidth > innerHeight, m = G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : G.concert ? [0, wide ? -0.03 : -0.06] : m === 'home' ? (wide ? [0.2, -0.045] : [0, -0.2]) : m === 'finale' ? G.close ? [0, 0.04] : !G.shown ? [0, 0] : wide && innerHeight <= 480 ? [-0.27, -0.02] : [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
+  /** Upright screens: the music box gets the room above the words, however many words there are. */
+  above() { const y = $('#home .copy').getBoundingClientRect().top, h = innerHeight, top = 0.07 * h; if (!(y > h * 0.25)) return [0, -0.24]; this.G.zoom = clamp((0.42 * h) / (y - top), 1, 1.7); return [0, (top + y) / 2 / h - 0.5]; }
+  layout() { const G = this.G, wide = innerWidth > innerHeight, m = G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : G.concert ? [0, wide ? -0.03 : -0.06] : m === 'home' ? (wide ? [0.2, -0.045] : this.above()) : m === 'finale' ? G.close ? [0, 0.04] : !G.shown ? [0, 0] : wide && innerHeight <= 480 ? [-0.27, -0.02] : [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
 
   boot(got) { this.got = got; if (got) this.texts(); this.show('boot'); this.booting = true; const p = this.G.planet; p.houses.forEach((h) => { h.target = h.lit = 0; }); this.G.joyWant = 0; this.G.tr.setRate(0.12); this.G.tr.level = 0; this.G.lat = 0.24; this.G.zoom = innerWidth > innerHeight ? 1.42 : 1.1; this.layout(); this.onBoot?.(); }
   wind() {
@@ -88,7 +90,7 @@ export class UI {
   pick(i) { const n = mod(i, SONGS.length); if (n === this.G.idx && this.G.mode === 'home' && !this.G.song.custom) return; if (this.G.song.custom) history.replaceState(null, '', location.pathname); this.go(() => { this.G.store.set('last', n); this.G.home(n); }); }
   /** One line on what is still to be had on a planet you have already saved. */
   goal(s) {
-    const G = this.G; if (s.daily) { const n = G.days[s.daily]; return n ? '★'.repeat(n) + '☆'.repeat(3 - n) : ''; } const b = !s.custom && G.best[s.id]; if (!b) return ''; if (G.whole()) return t('golden'); const n = Math.ceil(s.notes.length * 0.2), par = G.parOf(s);
+    const G = this.G; if (s.daily) { const n = G.days[s.daily]; return n ? '★'.repeat(n) + '☆'.repeat(3 - n) : ''; } const b = !s.custom && G.best[s.id]; if (!b) return !s.custom && !Object.keys(G.best).length ? t('toy') : ''; if (G.whole()) return t('golden'); const n = Math.ceil(s.notes.length * 0.2), par = G.parOf(s);
     if (b.stars < 3) { if (b.time >= par) return t('goalTime', { t: `${Math.floor(par / 60)}:${String(par % 60).padStart(2, '0')}` }); if (b.inTime < n) return t('goalGold', { n }); return t('goalBoth'); }
     return s.biome === 'stol' ? (G.guests.count < 8 ? t('goalSeats', { n: G.guests.count }) : t('tally', { n: SONGS.reduce((a, q) => a + (G.best[q.id]?.stars ?? 0), 0) })) : G.guests.found[s.id] ? t('goalDone') : t('goalGuest');
   }

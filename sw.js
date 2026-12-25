@@ -1,5 +1,5 @@
 // Offline copy of the game. Online, every file is checked with the server first, so nobody is stuck on an old version.
-const CACHE = 'pozytywka-4';
+const CACHE = 'pozytywka-5';
 const FILES = [
  "./",
  "index.html",
@@ -17,6 +17,7 @@ const FILES = [
  "fonts/brygada-1918-latin-ext-700-normal.woff2",
  "src/audio.js",
  "src/star.js",
+ "src/globe.js",
  "src/record.js",
  "src/daily.js",
  "src/card.js",

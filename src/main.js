@@ -191,7 +191,8 @@ function updateGifts(dt) {
 
 import { Draught } from './draught.js';
 import { FallingStar } from './star.js';
-const draught = new Draught(stage, G); G.draught = draught; const star = new FallingStar(stage, G); G.star = star;
+import { SnowGlobe } from './globe.js';
+const draught = new Draught(stage, G); G.draught = draught; const globe = new SnowGlobe(stage); G.globe = globe; const star = new FallingStar(stage, G); G.star = star;
 const guests = new Guests(stage, G); G.guests = guests;
 function clearDraught() { draught.hide(); star.reset(); }
 
@@ -317,7 +318,7 @@ function look(pl, dtOrb, dt, lonComb, w, h) {
   const up = v2.copy(cam.position).normalize().lerp(v4.setFromMatrixColumn(cam.matrixWorld, 1), k).normalize();
   if (!fly) sky.dome.rotation.y = G.lonCam; else sky.dome.rotation.y = 0;
   const md = k > 0.5 ? v3.setFromMatrixColumn(cam.matrixWorld, 2).negate().addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 0), -0.52 * Math.min(1.4, cam.aspect) * (G.mode === 'home' && cam.aspect > 1 ? 0.14 : 0.8)).addScaledVector(v1.setFromMatrixColumn(cam.matrixWorld, 1), G.mode === 'home' && cam.aspect > 1 ? 0.3 : 0.24).normalize() : v3.copy(U.uLight.value);
-  fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
+  if (pl === P1) globe.update(dt, cam.fov, k > 0.5); fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
   stage.mEnd.uniforms.tilt.value = lerp(1, 0.0, k);
 }
 function loop(now) {
@@ -336,12 +337,24 @@ canvas.addEventListener('click', skip); addEventListener('keydown', skip);
 
 // ------------------------------------------------------------------ turning the planet by hand
 
-canvas.addEventListener('pointerdown', (e) => { if ((G.mode !== 'home' && G.mode !== 'finale') || ui.busy) return; G.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0 }; tr.setManual(true); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerdown', (e) => { if ((G.mode !== 'home' && G.mode !== 'finale') || ui.busy) return; G.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, v: 0, m: 0 }; tr.setManual(true); canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => {
-  const d = G.drag; if (!d || d.id !== e.pointerId) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
+  const d = G.drag; if (!d || d.id !== e.pointerId) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.m += Math.abs(dx) + Math.abs(dy); if (globe.feel(dx, performance.now())) flurry(dx);
   const ang = (-dx / Math.min(stage.w, stage.h)) * 2.6; tr.crank((ang / TAU) * G.song.beats); G.lonCam += ang; G.lat = clamp(G.lat + dy * 0.004, -0.6, 1.1);
 });
-const drop = (e) => { if (G.drag?.id !== e.pointerId) return; G.drag = null; tr.setManual(false); };
+/** A shaken planet: the snow flies up, every house chimes and hops. */
+function flurry(dx) {
+  G.sound(); globe.shake(G.planet.R, Math.sign(dx)); G.chime(6, 0.8); for (let i = 0; i < 6; i++) snd('bells', 0, 0.9 - i * 0.1, i % 3); snd('whoosh', 0, 0.8, -3); G.planet.cheer = 1;
+  G.planet.houses.forEach((h, i) => setTimeout(() => (h.pulse = Math.max(h.pulse, 0.8)), (i * 37) % 500));
+}
+/** Tap a house on the turning planet and it sings its note. */
+const ray = new THREE.Raycaster(), ball = new THREE.Sphere();
+function tapHouse(e) {
+  ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), stage.camera); ball.radius = G.planet.R + 1.5; const p = ray.ray.intersectSphere(ball, v1); if (!p) return; p.normalize();
+  let best = null, bd = 4.5 / G.planet.R; for (const h of G.planet.houses) { const d = h.dir.distanceTo(p); if (d < bd) { bd = d; best = h; } } if (!best) return;
+  G.sound(); G.planet.hit(best.i, 1.2); snd('box', best.note.midi, 1); snd('glock', best.note.midi + 12, 0.6); fx.burst(v2.copy(best.dir).multiplyScalar(best.r + best.top), best.dir, best.tint, 26, 9, 1.6, 1.1, { grav: 8 });
+}
+const drop = (e) => { if (G.drag?.id !== e.pointerId) return; if (e.type === 'pointerup' && G.drag.m < 9) tapHouse(e); G.drag = null; tr.setManual(false); };
 canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
 
 const ui = new UI(G); G.ui = ui;

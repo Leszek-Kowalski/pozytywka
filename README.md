@@ -22,6 +22,8 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 There is also a planet of the day: a new tune, land and name for every date, the same for everyone who looks that day.
 
+Before you fly, play with it: drag to wind the comb by hand, tap a house to hear its note, shake the planet and the snow flies up.
+
 The music of any planet can be saved as a sound file: the box alone, the band joining in, a full verse, and then the spring runs down. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
 
 **Just listen.** The planets wake up and play one after another. The camera glides down over the roofs and back into space. Good for a big screen in a dark room.
