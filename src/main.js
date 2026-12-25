@@ -194,6 +194,8 @@ import { Draught } from './draught.js';
 import { FallingStar } from './star.js';
 import { SnowGlobe } from './globe.js';
 import { Talk } from './talk.js';
+import { season, newYear, pretend } from './season.js';
+G.season = season; G.newYear = newYear; G.pretend = pretend;
 import { Echo, unpackFlight } from './echo.js';
 const echo = (G.echo = new Echo(G));
 const draught = new Draught(stage, G); G.draught = draught; const globe = new SnowGlobe(stage); G.globe = globe; const star = new FallingStar(stage, G); G.star = star;
@@ -299,9 +301,10 @@ export function frame(dt) {
     p.lanterns = players.map((q) => q.sleigh.lantern);
   } else if (G.mode === 'finale') {
     G.finT += dt; for (const pl of players) { pl.sleigh.honour = G.finT > 0.8; pl.sleigh.update(dt, G.time, p, ringSteer(pl.sleigh, pl.k ? 0.02 : 0.38), 0, false, G.finT > 0.8 ? p.R * 1.35 : G.cruise * 0.7); pl.target = null; } p.lanterns = players.map((q) => q.sleigh.lantern); guests.update(dt, G.time);
-    if (G.boom) { G.boom--; dirOf((Math.random() - 0.2) * 1.3, G.lonCam + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8), v1); v2.copy(v1).multiplyScalar(p.R + 30 + Math.random() * 34); fx.shell(v2, v1, SHELL[Math.floor(Math.random() * SHELL.length)], GOLD, 24 + Math.random() * 16); snd('brush', 0, 0.35, -9); }
+    if (G.boom) { G.boom--; rocket(0.35); }
     if (G.finT > (G.close ? 11 : 7.5) && !G.shown) { G.shown = true; G.close = false; ui.finale(G.song); ui.result(G.result, G.song); }
   } else {
+    if (G.mode === 'home' && !ui.booting && !G.night?.on && season() === 'new' && Math.random() < dt * (calm.matches ? 0.12 : 0.7)) rocket(0.12);
     p.lanterns = null; for (const pl of players) pl.target = null; input.read(0);
     // in the concert the sleigh goes round for pleasure: large in the view from space, small over the roofs
     if (G.concert && G.mode === 'home') { if (!sleigh.root.visible) { sleigh.visible(true); sleigh.place(dirOf(0.3, lonComb - 2.4), v1.set(Math.cos(lonComb - 2.4), 0, -Math.sin(lonComb - 2.4))); sleigh.lap = 1; } sleigh.honour = (G.cine ?? 0) < 0.02; const low = !sleigh.honour, gap = mod(lonComb - 0.1 - lonOf(sleigh.p) + Math.PI, TAU) - Math.PI, turn = TAU / ((G.song.beats * 60) / G.song.bpm);   // low down it catches up and rides beside the comb
@@ -320,6 +323,8 @@ export function frame(dt) {
   if (tr.orch) tr.orch.setWind(G.mode === 'fly' && !G.paused ? 0.35 + sleigh.boost * 0.6 + (p.biome.storm ? 0.25 : 0) : 0.12, 0.2 + sleigh.boost * 0.7);
   const eyes = G.mode === 'fly' ? players : [P1]; stage.render(G.time, eyes.map((pl, i) => (w, h) => look(pl, i ? 0 : dt, dt, lonComb, w, h))); talk?.update(dt);
 }
+/** One firework over the edge of the planet. */
+function rocket(vol) { const p = G.planet; dirOf((Math.random() - 0.2) * 1.3, G.lonCam + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8), v1); v2.copy(v1).multiplyScalar(p.R + 30 + Math.random() * 34); fx.shell(v2, v1, SHELL[Math.floor(Math.random() * SHELL.length)], GOLD, 24 + Math.random() * 16); snd('brush', 0, vol, -9); }
 /** Steer on to a level ring round the planet at height y (sine of the latitude). */
 function ringSteer(s, y) { const want = clamp((y - s.p.y) * 1.6, -0.6, 0.6), east = Math.sign(s.f.x * s.p.z - s.f.z * s.p.x) || 1; return clamp((s.f.y - want) * 2.4 * east + 0.25 * y * east, -1, 1); }
 /** Put the camera, the moon, the fog and the snowfall where one player needs them. */
@@ -350,7 +355,7 @@ function look(pl, dtOrb, dt, lonComb, w, h) {
   const up = v2.copy(cam.position).normalize().lerp(v4.setFromMatrixColumn(cam.matrixWorld, 1), k).normalize();
   if (!fly) sky.dome.rotation.y = G.lonCam; else sky.dome.rotation.y = 0;
   const md = k > 0.5 ? v3.setFromMatrixColumn(cam.matrixWorld, 2).negate().addScaledVector(v4.setFromMatrixColumn(cam.matrixWorld, 0), -0.52 * Math.min(1.4, cam.aspect) * (G.mode === 'home' && cam.aspect > 1 ? 0.14 : 0.8)).addScaledVector(v1.setFromMatrixColumn(cam.matrixWorld, 1), G.mode === 'home' && cam.aspect > 1 ? 0.3 : 0.24).normalize() : v3.copy(U.uLight.value);
-  if (pl === P1) globe.update(dt, cam.fov, k > 0.5); fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
+  if (pl === P1) globe.update(G.mode === 'compose' ? dt * 5 : dt, cam.fov, k > 0.5); fx.scale(); sky.update(dt, cam, up, md, pl.sky, { orbit: k, aurora: G.aurora, snowAmt: (1 - smooth(0, 0.3, k)) * (p.biome.storm ? 1 : 0.55), moonSize: lerp(120, cam.aspect < 1 ? 44 : 70, k) }); sky.moon.visible = G.mode !== 'compose';
   stage.mEnd.uniforms.tilt.value = lerp(1, 0.0, k);
 }
 function loop(now) {

@@ -1,4 +1,5 @@
 const T = {
+  newYear: ['A happy and musical {y}', 'Szczęśliwego i muzycznego {y}'], kings: ['The Three Kings are passing through every planet today', 'Dziś przez wszystkie planety idą Trzej Królowie'],
   tagline: ['A small planet that is also a music box', 'Mała planeta, która jest też pozytywką'],
   fly: ['Fly', 'Leć'], compose: ['Compose a planet', 'Skomponuj planetę'], back: ['Back', 'Wróć'],
   windup: ['Wind it up', 'Nakręć'], loading: ['Tuning the comb…', 'Stroję grzebień…'],

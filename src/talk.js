@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { code } from './i18n.js';
 import { clamp } from './util.js';
+import { visitors } from './season.js';
 
 /** In Poland they say that animals speak with human voices on Christmas Eve. These ones do. */
 const SAY = {
@@ -62,7 +63,7 @@ export class Talk {
   }
   track(c) { if (c.kind === 'table') { c.d.setFromMatrixPosition(c.m.matrixWorld); c.h = c.d.length() - this.G.planet.R + 2.2; c.d.normalize(); return; } const e = c.m.matrix.elements; c.d.set(e[12], e[13], e[14]); c.h = c.d.length() - this.G.planet.R + 1.6; c.d.normalize(); }
   update(dt) {
-    const G = this.G, P = G.planet, all = P?.critters?.all ?? [], show = P?.song.show ?? (P?.biome.feast ? 'meadow' : P?.song.biome);
+    const G = this.G, P = G.planet, all = P?.critters?.all ?? [], show = P && visitors(P.song);
     if (P?.parade && SAY[show] && this.crowd?.line !== P.parade.all) this.crowd = { kind: show, line: P.parade.all, d: new THREE.Vector3(), m: P.parade.all[1], P }; if (this.who?.kind) this.track(this.who);
     if (this.who && (!(this.who.kind ? this.who.P === P : all.includes(this.who)) || G.concert || !(G.mode === 'fly' || G.mode === 'home' || (G.mode === 'finale' && G.close)))) this.hush();
     if (G.mode === 'fly' && !G.duo && !G.paused) {
