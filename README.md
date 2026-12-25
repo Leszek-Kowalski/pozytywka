@@ -38,7 +38,7 @@ There is also a planet of the day: a new tune, land and name for every date, the
 
 Before you fly, play with it: drag to wind the comb by hand, tap a house to hear its note, shake the planet and the snow flies up.
 
-The music of any planet can be saved as a sound file: the box alone, the band joining in, a full verse, and then the spring runs down. The whole planet, with a name and a few words, fits inside a link. Whoever opens it finds the planet wrapped in folk paper with a gold ribbon, and unwraps it. You can also save it as a picture card.
+The music of any planet can be saved as a sound file: the box alone, the band joining in, a full verse, and then the spring runs down. The whole planet, with a name and a few words, fits inside a link. Whoever opens it finds the planet wrapped in folk paper with a gold ribbon, and unwraps it. You can also save it as a picture card, with a QR code that opens the planet even when the card has been printed (`src/qr.js` draws the code; no service is asked).
 
 ![A planet arriving as a present: wrapped, bursting open, and turning under its comb](present.jpg)
 
