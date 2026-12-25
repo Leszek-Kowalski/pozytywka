@@ -227,3 +227,7 @@ html{font-size:max(1.0625rem,min(.8vw,1.42vh))}
 @media(min-aspect-ratio:1/1) and (min-height:481px) and (max-height:860px){#result h2{font-size:clamp(2rem,4.4vw,3.4rem)}#result .stars{margin:.5rem 0 .3rem}}
 @media(min-height:481px),(orientation:portrait){#result .box::before{inset:-1rem -100vw -6rem;background:linear-gradient(#02050e00,#02050e8c 9rem)}}
 @media(max-height:480px) and (orientation:landscape){#result .box::before{background:radial-gradient(closest-side,#02050e70 30%,#02050e00)}}
+/* no snowflake in the middle of a word */
+#boot::before{content:'';position:absolute;z-index:-1;inset:auto 0 0;height:min(44%,26rem);pointer-events:none;background:linear-gradient(#02050e00,#02050e99 55%)}
+@media(min-aspect-ratio:1/1){#home::before{content:'';position:absolute;z-index:-1;inset:0 45% 0 0;pointer-events:none;background:linear-gradient(90deg,#02050e80 45%,#02050e00)}}
+@media(max-aspect-ratio:1/1){#home::before{content:'';position:absolute;z-index:-1;inset:auto 0 0;height:58%;pointer-events:none;background:linear-gradient(#02050e00,#02050e80 40%)}}
