@@ -36,6 +36,8 @@ The music of any planet can be saved as a sound file: the box alone, the band jo
 
 **Films.** After a flight, or from the composer, *Save a film* makes a half-minute film of the planet with its music, a title and your wish, ready to send as a card. It is drawn picture by picture in the browser; nothing is uploaded.
 
+![Four moments from a film: the title over a snowy planet, golden cupolas and log houses under the comb, fireworks at the end](film.jpg)
+
 It also works offline after the first visit.
 
 ## Controls

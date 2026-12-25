@@ -8,6 +8,12 @@ import { STEP_DEG, MID_STEP } from './songs.js';
 import { TAU, clamp, lerp, damp, smooth, rng, dirOf, lonOf, latOf, standAt, noise3, mod } from './util.js';
 
 const P = M.PAL;
+/** One even ball for all planets. Neighbouring triangles share their corners, so each point is worked out only once. */
+let BALL; const ball = () => {
+  if (BALL) return BALL; const p = new THREE.IcosahedronGeometry(1, 56).attributes.position, seen = new Map(), dirs = [], index = new Uint32Array(p.count), k = (x) => Math.round(x * 1e4) + 20000;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), id = (k(x) * 40001 + k(y)) * 40001 + k(z); let n = seen.get(id); if (n === undefined) { seen.set(id, (n = dirs.length / 3)); dirs.push(x, y, z); } index[i] = n; }
+  return (BALL = { dirs, index });
+};
 export const BIOME = {
   pines: { fog: '#334070', shade: '#1b2358', sky: '#4256ad', moon: '#b4c4ff', snow: '#dfe8ff', top: '#0b1030', horizon: '#4e609b', trees: [[P.pine, P.pine2]], density: 1, peaks: 5,
     short: () => [M.cottage('#b5532f', P.emerald), M.cottage(P.cream, P.ruby, '#ffffff'), M.cottage('#8b4a2b', P.sapphire)], long: () => [M.tallHouse(P.ruby, '#5a2a2a'), M.tallHouse('#d9912f', P.emerald)] },
@@ -74,22 +80,14 @@ export class Planet {
     return h - smooth(1.36, 1.48, al) * 1.2;
   }
   makeGround() {
-    const g = new THREE.IcosahedronGeometry(1, 56), p = g.attributes.position, d = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); const r = this.R + this.height(d); p.setXYZ(i, d.x * r, d.y * r, d.z * r); }
-    // smooth normals by finite differences, because the icosphere is not indexed
-    const nn = g.attributes.normal, a = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), q = new THREE.Vector3(), e = 0.012;
+    const b = ball(), n = b.dirs.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), g = new THREE.BufferGeometry(), d = new THREE.Vector3();
+    const a = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), q = new THREE.Vector3(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), e = 0.012;
     const at = (v, out) => { out.copy(v).normalize(); return out.multiplyScalar(this.R + this.height(out)); };
-    const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), cache = new Map();
-    for (let i = 0; i < p.count; i++) {
-      d.fromBufferAttribute(p, i); const id = `${d.x.toFixed(2)},${d.y.toFixed(2)},${d.z.toFixed(2)}`;
-      let r = cache.get(id);
-      if (!r) {
-        d.normalize(); t1.set(d.z, 0, -d.x); if (t1.lengthSq() < 1e-5) t1.set(1, 0, 0); t1.normalize(); t2.crossVectors(d, t1);
-        at(d, p0); at(q.copy(d).addScaledVector(t1, e), p1); at(q.copy(d).addScaledVector(t2, e), p2);
-        a.crossVectors(p1.sub(p0), p2.sub(p0)).normalize(); r = [a.x, a.y, a.z]; cache.set(id, r);
-      }
-      nn.setXYZ(i, r[0], r[1], r[2]);
+    for (let i = 0; i < n; i++) {   // the slope is felt out by two small steps to the side
+      d.fromArray(b.dirs, i * 3); t1.set(d.z, 0, -d.x); if (t1.lengthSq() < 1e-5) t1.set(1, 0, 0); t1.normalize(); t2.crossVectors(d, t1);
+      at(d, p0).toArray(pos, i * 3); at(q.copy(d).addScaledVector(t1, e), p1); at(q.copy(d).addScaledVector(t2, e), p2); a.crossVectors(p1.sub(p0), p2.sub(p0)).normalize().toArray(nor, i * 3);
     }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(b.index, 1));
     this.groundMat = new THREE.ShaderMaterial({
       uniforms: { ...U, uWave: { value: new THREE.Vector4(0, 1, 0, -1) }, uWaveC: { value: new THREE.Color() }, uSnow: { value: new THREE.Color(this.biome.snow) }, uMoonAmt: { value: 0.5 }, uBars: { value: this.song.beats / this.song.bar }, uR: { value: this.R }, uGrid: { value: 0 }, uCols: { value: this.song.beats * 2 }, uTarget: { value: new THREE.Vector4(0, 0, 0, 0) }, uPond: { value: this.pond ? new THREE.Vector4(...this.pond.dir, 1) : new THREE.Vector4(0, 0, 0, 0) } },
       vertexShader: 'varying vec3 vN, vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix*viewMatrix*w; }',
