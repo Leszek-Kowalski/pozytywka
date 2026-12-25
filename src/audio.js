@@ -46,11 +46,18 @@ const RECIPES = {
   tick: () => { const o = buf(0.08); let p = 0; for (let i = 0; i < o.length; i++) { const t = i / SR; o[i] = Math.sin(TAU * 2300 * t) * Math.exp(-t / 0.004) + Math.sin(TAU * 820 * t) * 0.5 * Math.exp(-t / 0.009) + nz() * 0.3 * Math.exp(-t / 0.002); } return norm(tail(o, 400)); },
   whoosh: () => { const o = buf(0.7); let l = 0, b = 0; for (let i = 0; i < o.length; i++) { const t = i / o.length, k = 0.03 + 0.22 * Math.sin(Math.PI * t); l += (nz() - l) * k; b += (l - b) * 0.02; o[i] = (l - b) * Math.sin(Math.PI * t) ** 1.5; } return norm(tail(o)); },
   wind: () => { const n = SR * 6, o = new Float32Array(n), x = new Float32Array(n); let l = 0, m = 0; for (let i = 0; i < n * 2; i++) { l += (nz() - l) * 0.045; m += (l - m) * 0.012; x[i % n] = l - m; } const f = 9000; for (let i = 0; i < n; i++) o[i] = i < f ? x[i] * (i / f) ** 0.5 + x[n - f + i] * (1 - i / f) ** 0.5 : x[i]; return norm(o.slice(0, n - f), 0.8); },
+  // paper torn off a present: a ragged rip, then the crackle of scraps
+  paper: () => {
+    const o = buf(1.7), r = rng(77); let h = 0, p = 0, g = 0, gt = 0, l = 0, left = 0;
+    for (let i = 0; i < o.length; i++) { const t = i / SR; if (left-- <= 0) { left = 30 + r() * 260; gt = r() ** 2.2; } g += (gt - g) * 0.06; const x = r() * 2 - 1; l += (x - l) * (0.35 + 0.4 * Math.min(1, t * 2.5)); h = 0.86 * (h + l - p); p = l; o[i] = h * g * (Math.min(1, t / 0.02) * Math.exp(-(((t - 0.12) / 0.2) ** 2)) + 0.7 * Math.exp(-(((t - 0.5) / 0.13) ** 2))); }
+    for (let k = 0; k < 120; k++) { const st = Math.floor((0.15 + r() ** 1.5 * 1.35) * SR), a = (0.12 + r() ** 3) * (1 - st / o.length), n = 40 + r() * 260, q = 0.25 + r() * 0.6; let z = 0, y = 0; for (let i = 0; i < n && st + i < o.length; i++) { const x = (r() * 2 - 1) * Math.exp((-i / n) * 5); z += (x - z) * q; o[st + i] += a * 1.2 * (z - y); y = z; } }
+    return norm(tail(o));
+  },
 };
 const BASE = { box: 79, glock: 91, tok: 67, bass: 40, pluck: 60, strings: 60, choir: 65, reed: 62, flute: 77, timp: 45 };
 const SUSTAIN = { strings: [0.16, 0.35], choir: [0.22, 0.45], reed: [0.03, 0.08], flute: [0.05, 0.12] };
 //            gain, reverb send, pan
-const MIX = { box: [0.3, 0.42, 0], glock: [0.13, 0.5, 0.25], tok: [0.10, 0.25, 0], bass: [0.28, 0.06, 0], pluck: [0.14, 0.2, -0.25], strings: [0.115, 0.45, -0.1], choir: [0.125, 0.6, 0.12], reed: [0.075, 0.2, 0.3], flute: [0.27, 0.5, 0.2], bells: [0.14, 0.2, 0.3], kick: [0.33, 0.05, 0], brush: [0.16, 0.15, -0.15], drum: [0.26, 0.25, 0.1], timp: [0.3, 0.35, -0.1], cym: [0.11, 0.4, 0.1], tick: [0.045, 0.15, 0], whoosh: [0.16, 0.2, 0], wind: [0.1, 0, 0] };
+const MIX = { box: [0.3, 0.42, 0], glock: [0.13, 0.5, 0.25], tok: [0.10, 0.25, 0], bass: [0.28, 0.06, 0], pluck: [0.14, 0.2, -0.25], strings: [0.115, 0.45, -0.1], choir: [0.125, 0.6, 0.12], reed: [0.075, 0.2, 0.3], flute: [0.27, 0.5, 0.2], bells: [0.14, 0.2, 0.3], kick: [0.33, 0.05, 0], brush: [0.16, 0.15, -0.15], drum: [0.26, 0.25, 0.1], timp: [0.3, 0.35, -0.1], cym: [0.11, 0.4, 0.1], tick: [0.045, 0.15, 0], whoosh: [0.16, 0.2, 0], paper: [0.2, 0.18, 0], wind: [0.1, 0, 0] };
 
 // ------------------------------------------------------------------ arrangement
 
@@ -142,7 +149,7 @@ export class Orchestra {
     rv.buffer = ir; this.send = ctx.createGain(); this.send.gain.value = 1; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 220; const back = ctx.createGain(); back.gain.value = 0.75;
     this.send.connect(hp).connect(rv).connect(back).connect(master);
     this.bus = {};
-    for (const k in MIX) { const g = ctx.createGain(); g.gain.value = MIX[k][0]; const p = ctx.createStereoPanner(); p.pan.value = MIX[k][2]; g.connect(p); p.connect(k === 'tick' || k === 'whoosh' || k === 'wind' ? this.fx : this.music); if (MIX[k][1]) { const s = ctx.createGain(); s.gain.value = MIX[k][1]; p.connect(s).connect(this.send); } this.bus[k] = g; }
+    for (const k in MIX) { const g = ctx.createGain(); g.gain.value = MIX[k][0]; const p = ctx.createStereoPanner(); p.pan.value = MIX[k][2]; g.connect(p); p.connect(k === 'tick' || k === 'whoosh' || k === 'paper' || k === 'wind' ? this.fx : this.music); if (MIX[k][1]) { const s = ctx.createGain(); s.gain.value = MIX[k][1]; p.connect(s).connect(this.send); } this.bus[k] = g; }
   }
   trim(song) { this.music.gain.value = 1.15 * ({ storm: 0.6, mazur: 0.88, polonaise: 0.88 }[song.feel] ?? 1) * ({ przybiezeli: 0.84, wsrod: 0.82 }[song.id] ?? 1); }
   /** Render the instruments a few at a time, so the page never freezes. */

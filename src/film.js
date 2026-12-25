@@ -24,7 +24,7 @@ async function sound(song, { buffers, guest }) {
   // the last chord: the box sings it once more, very slowly
   const c = song.chords[0], end = at0 + beats * spb, r = 36 + ((c.bass % 12) + 12) % 12; todo.push(['bass', r, end, 0.85, 2.4], ['bells', 0, end, 0.8], ['timp', r, end, 0.5, 1]);
   [...new Set(c.notes ?? [r + 24, r + 28, r + 31])].slice(0, 4).forEach((m, i) => todo.push(['box', 72 + (((m % 12) + 12) % 12), end + i * 0.16, 0.8, 1]));
-  for (let i = 0; i < 9; i++) todo.push(['whoosh', 0, OPEN + i * 0.07, 0.8 - i * 0.05, 1, 5 + (i % 4) * 3]);
+  todo.push(['paper', 0, OPEN, 1, 1], ['paper', 0, OPEN + 0.23, 0.6, 1, 4], ['whoosh', 0, OPEN + 0.05, 0.8, 1, 2]);
   todo.sort((a, b) => a[2] - b[2]); let k = 0; const feed = (to) => { while (k < todo.length && todo[k][2] < to) o.play(...todo[k++]); }; feed(2);
   for (let t = 1; t < secs - 0.1; t++) ctx.suspend(t).then(() => { feed(t + 2); ctx.resume(); });
   const out = await ctx.startRendering(); let peak = 1e-3; for (let q = 0; q < 2; q++) for (const x of out.getChannelData(q)) peak = Math.max(peak, Math.abs(x));

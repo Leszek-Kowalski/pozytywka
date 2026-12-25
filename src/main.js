@@ -406,7 +406,7 @@ function flurry(dx) {
   G.planet.houses.forEach((h, i) => setTimeout(() => (h.pulse = Math.max(h.pulse, 0.8)), (i * 37) % 500));
 }
 /** Paper torn off a present. */
-G.rustle = () => { for (let i = 0; i < 9; i++) tr.orch?.play('whoosh', 0, tr.orch.ctx.currentTime + i * 0.07, 0.75 - i * 0.05, 1, 5 + (i % 4) * 3); G.chime(6, 0.8); };
+G.rustle = () => { const o = tr.orch, n = o?.ctx.currentTime; if (o) { o.play('paper', 0, n, 1); o.play('paper', 0, n + 0.23, 0.6, 1, 4); o.play('whoosh', 0, n + 0.05, 0.8, 1, 2); } G.chime(6, 0.8); };
 /** Tap a house on the turning planet and it sings its note. */
 const ray = new THREE.Raycaster(), ball = new THREE.Sphere();
 function tapHouse(e) {
