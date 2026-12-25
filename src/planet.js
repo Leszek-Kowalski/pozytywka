@@ -235,12 +235,13 @@ export class Planet {
       for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) + 0.7) * R < 2.6) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); });
     }
     const own = (g, n) => Array.from({ length: n }, () => { const m = new THREE.Mesh(g, this.lifeMat ??= toyMaterial({ lit: 1 })); m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); return m; });
-    if (this.song.biome === 'gdansk') { this.ship = own(M.ship(), 1)[0]; for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) - 0.6) * R < 5) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); }); }
-    if (this.song.biome === 'blizzard') { const B = own(M.swallow(), 9), w = M.wing(), L = own(w, 9), Rr = own(w, 9); this.birds = B.map((m, i) => ({ m, l: L[i], r: Rr[i] })); }
+    const show = this.song.show ?? this.song.biome;   // who passes through: the planet of the day picks its own visitors
+    if (show === 'gdansk') { this.ship = own(M.ship(), 1)[0]; for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) - 0.6) * R < 5) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); }); }
+    if (show === 'blizzard') { const B = own(M.swallow(), 9), w = M.wing(), L = own(w, 9), Rr = own(w, 9); this.birds = B.map((m, i) => ({ m, l: L[i], r: Rr[i] })); }
     const line = (geos, gaps, lat, k, o = {}) => { const all = geos.map((g) => own(g, 1)[0]); let a = 0; this.parade = { all, at: gaps.map((g) => (a += g)), lat, k, ...o }; for (const [mesh, list] of this.treeSets) list.forEach((t, j) => { if (Math.abs(latOf(t.dir) - lat) * R < 4) mesh.setMatrixAt(j, standAt(t.dir, R, 0, 0.001)); }); };
-    if (this.song.biome === 'szopka') line([M.paperStar(), M.camel(P.ruby, P.sapphire), M.camel(P.emerald, P.magenta), M.camel(P.sapphire)], [0, 4.5, 4.6, 4.6], 0.57, 1.25, { star: 1, step: 1 });
-    if (this.song.biome === 'meadow' || this.biome.feast) { line([M.turon(), M.starBearer(), M.king(), M.angel(), M.imp()], [0, 3.6, 2.8, 2.8, 2.8], this.biome.feast ? -0.55 : 0.57, 1.45, { step: 1 }); this.jaw = own(M.jaw(), 1)[0]; }
-    if (this.song.biome === 'tatry') line([M.pony(), M.kulig(P.emerald), M.kulig(P.ruby), M.kulig(P.gold), M.kulig(P.sapphire)], [0, 3.1, 3.2, 3.2, 3.2], 0.57, 1.15, {});
+    if (show === 'szopka') line([M.paperStar(), M.camel(P.ruby, P.sapphire), M.camel(P.emerald, P.magenta), M.camel(P.sapphire)], [0, 4.5, 4.6, 4.6], 0.57, 1.25, { star: 1, step: 1 });
+    if (show === 'meadow' || this.biome.feast) { line([M.turon(), M.starBearer(), M.king(), M.angel(), M.imp()], [0, 3.6, 2.8, 2.8, 2.8], this.biome.feast ? -0.55 : 0.57, 1.45, { step: 1 }); this.jaw = own(M.jaw(), 1)[0]; }
+    if (show === 'tatry') line([M.pony(), M.kulig(P.emerald), M.kulig(P.ruby), M.kulig(P.gold), M.kulig(P.sapphire)], [0, 3.1, 3.2, 3.2, 3.2], 0.57, 1.15, {});
     // lamp posts mark the bar lines at the edges of the staff
     const lamps = [], bars = this.song.beats / this.song.bar;
     for (let i = 0; i < bars; i++) for (const st of [1, 11]) lamps.push({ dir: dirOf(((st - MID_STEP) * STEP_DEG * Math.PI) / 180, (i / bars) * TAU), s: 0.9, yaw: 0, seed: r(), lon: (i / bars) * TAU });

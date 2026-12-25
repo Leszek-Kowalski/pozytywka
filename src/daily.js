@@ -29,6 +29,7 @@ export function planetOfTheDay(now = new Date()) {
   const s = { bars: 16, bar: barOf(feel), feel, mood, biome: lands[(n * 3) % lands.length], bpm: Math.round((lo + R() * (hi - lo)) / 2) * 2 };
   const song = buildCustom({ ...s, cells: inventTune(R, s) }), name = NAMES[(n * 12) % NAMES.length];
   song.daily = `${y}-${m + 1}-${d}`;
+  song.show = ['meadow', 'szopka', 'gdansk', 'tatry', 'blizzard'][n % 5];
   Object.defineProperty(song, 'name', { enumerable: true, get: () => name[code() === 'pl' ? 1 : 0] });
   Object.defineProperty(song, 'msg', { enumerable: true, get: () => t('dayMsg', { d: new Intl.DateTimeFormat(code() === 'pl' ? 'pl' : 'en-GB', { day: 'numeric', month: 'long' }).format(new Date(y, m, d)) }) });
   return song;
