@@ -20,7 +20,7 @@ A carol is written on a planet. The staff is wrapped round it like sledge tracks
 
 **Compose your own.** Tap the snow to plant houses, or play the brass comb, the letter keys or a MIDI keyboard. The whole planet, with a name and a few words, fits inside a link. You can also save it as a picture card.
 
-**Just listen.** The planets wake up and play one after another. Good for a big screen in a dark room.
+**Just listen.** The planets wake up and play one after another. The camera glides down over the roofs and back into space. Good for a big screen in a dark room.
 
 It also works offline after the first visit.
 

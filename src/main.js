@@ -197,6 +197,11 @@ function orbitPose(dt, lonComb, a) {
   G.zNow = G.mode === 'finale' ? damp(G.zNow ?? 1, G.zoom, 1.1, dt) : G.zoom ?? 1; G.lookY = damp(G.lookY ?? -0.17, G.mode === 'finale' && G.close ? 0.92 : -0.17, G.mode === 'finale' ? 1.1 : 30, dt);
   const D = (R * 2.12) / (half * fit) * G.zNow;
   dirOf(lat, G.lonCam, v1); orbPose.p.copy(v1).multiplyScalar(D); orbPose.l.set(0, R * G.lookY, 0); orbPose.u.set(0, 1, 0);
+  // concert: every so often glide down and travel beside the comb, over the roofs
+  const down = G.concert && G.mode === 'home' && !calm.matches ? G.cineWant ?? 0 : 0; G.cine ??= 0; G.cine += clamp(down - G.cine, -dt / (G.concert ? 5 : 1.5), dt / 5); if (G.cine > 0.001) {
+    const k = smooth(0, 1, G.cine), lift = G.song.biome === 'stol' ? 0.16 : 0; dirOf(0.2 + lift, lonComb - 0.66 + 0.1 * Math.sin(G.time * 0.17), v1); dirOf(-0.02, lonComb + 0.02, v2);
+    orbPose.p.normalize().lerp(v1, k).normalize().multiplyScalar(lerp(D, R * 1.4, k)); orbPose.l.lerp(v2.multiplyScalar(R * 1.04), k); orbPose.u.lerp(v3.copy(orbPose.p).normalize(), k).normalize();
+  }
   G.orbD = D;
 }
 

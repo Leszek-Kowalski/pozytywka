@@ -69,6 +69,7 @@ export class UI {
     this.learn(); if (this.booting) { const N = this.G.song.beats; for (const h of this.G.planet.houses) h.target = mod(beat - h.note.beat, N) / N < 0.42 ? 1 : 0; }   // a silent promise: the comb leaves lights behind it
     const G = this.G; if (!G.concert || G.mode !== 'home' || this.busy) return; const N = G.song.beats, l = clamp(Math.floor((beat / N) * 6), 0, 5);
     if (l > G.tr.level) { G.tr.level = l; G.joyWant = l / 5; if (l === 5) { G.tr.guest = G.guestWas; } } G.lat = (G.song.biome === 'stol' ? 0.62 : 0.26) + 0.1 * Math.sin(G.time * 0.13);
+    const u = mod(beat / N, 1); G.cineWant = beat > 0 && u > 0.3 && u < 0.82 && beat < this.cEnd - N * 0.15 ? 1 : 0;
     if (beat >= this.cEnd && !G.drag) this.go(() => G.home(G.idx + 1), 900);
   }
   layout() { const G = this.G, wide = innerWidth > innerHeight, m = G.mode; this.G.viewOff = this.booting ? [0, wide ? -0.2 : -0.13] : G.concert ? [0, wide ? -0.03 : -0.06] : m === 'home' ? (wide ? [0.2, -0.045] : [0, -0.2]) : m === 'finale' ? G.close ? [0, 0.04] : !G.shown ? [0, 0] : wide && innerHeight <= 480 ? [-0.27, -0.02] : [0, wide ? -0.17 : -0.14] : m === 'compose' ? this.composeOff?.() ?? [0, 0] : [0, 0]; this.strip.resize(); }
