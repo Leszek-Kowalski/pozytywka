@@ -92,7 +92,7 @@ G.today = (now) => {
 export function startFlight(song, duo = G.duo) {
   G.duo = !!duo; if (duo) P2 ??= pilot(1, new Sleigh(stage, { paint: PAL.emerald, coat: PAL.magenta, hat: PAL.sapphire, trail: '#7fe0b0' })); players = duo ? [P1, P2] : [P1]; if (!duo) P2?.sleigh.visible(false); G.players = players; ui.root.classList.toggle('duo', G.duo);
   sleigh.gild(G.whole()); G.mode = 'fly'; G.homeLit = false; G.paused = false; loadPlanet(song, false); tr.ghost = 1; tr.jump(-song.bar);
-  for (const pl of players) { const s = pl.sleigh; s.visible(true); s.place(dirOf(duo ? 0.12 - 0.24 * pl.k : 0.02, -0.35), v1.set(1, 0, 0)); pl.camF.copy(s.f); pl.camH = undefined; pl.n = 0; pl.target = null; pl.lightT.copy(s.f).addScaledVector(UPY, 0.75).normalize(); }
+  for (const pl of players) { const s = pl.sleigh; s.visible(true); s.place(dirOf(duo ? 0.12 - 0.24 * pl.k : 0.02, -0.35), v1.set(1, 0, 0)); pl.camF.copy(s.f); pl.camH = undefined; pl.n = 0; pl.lost = 0; pl.target = null; pl.lightT.copy(s.f).addScaledVector(UPY, 0.75).normalize(); }
   G.orbit = 1; G.orbitWant = 0; G.lonCam = -0.35; G.elapsed = 0; G.inTime = 0; G.streak = 0; G.missed = 0; G.thrown = 0; G.lvl = 0; input.enabled = true; input.duo = G.duo; input.clear(); clearDraught(); guests.place(song); if (song.biome === 'stol') tr.guest = guests.count > 0; G.lat = song.biome === 'stol' ? 0.62 : 0.3; G.nextDraught = 14;
   // a touch faster than the comb, so you can ride along with the tune or overtake it
   G.cruise = clamp(((TAU * song.R) / ((song.beats * 60) / song.bpm)) * 1.12, 12.5, 21);
@@ -247,6 +247,16 @@ function nextGoal(s) {
   for (const h of G.planet.houses) { if (h.target > 0.5 || h.claimed || players.some((q) => q.sleigh !== s && q.goal === h)) continue; v1.copy(h.dir).sub(s.p); const d = v1.length() * G.planet.R - v1.dot(s.f) * G.planet.R * 0.5; if (d < bs) { bs = d; best = h; } }
   return best;
 }
+/** Nothing to light in reach for a while: golden dust curves off towards the nearest dark house. */
+function lostWay(pl, dt) {
+  const s = pl.sleigh, R = G.planet.R; if (pl.target || G.auto) { pl.lost = 0; return; } pl.lost = (pl.lost ?? 0) + dt; if (pl.lost < 2.6) return;
+  let best = null, bd = 1e9; for (const h of G.planet.houses) { if (h.target > 0.5 || h.claimed) continue; const d = h.dir.distanceTo(s.p); if (d < bd) { bd = d; best = h; } } if (!best) return;
+  v1.copy(best.dir).addScaledVector(s.p, -best.dir.dot(s.p)); if (v1.lengthSq() < 1e-6) return; v1.normalize(); v2.crossVectors(s.p, s.f); let a = v1.dot(s.f), b = v1.dot(v2);
+  if (a < 0.1) { a = 0.1; b = b < 0 ? -1 : 1; }                       // it lies behind: show which way to turn
+  const far = Math.min(34, bd * R) / R, k0 = 10 / R; for (let i = 0; i < 3; i++) { if (Math.random() > dt * 50) continue;
+    const u = 0.25 + 0.75 * Math.random(), q = 2 * u * (1 - u) * k0, w = u * u * far; v3.copy(s.p).addScaledVector(s.f, q + w * a).addScaledVector(v2, w * b).normalize();
+    const h = R + G.planet.height(v3) + lerp(5.2, 4, u) + (Math.random() - 0.5) * 1.2; fx.emit(v3.x * h + Math.random() - 0.5, v3.y * h + Math.random() - 0.5, v3.z * h + Math.random() - 0.5, 0, 0, 0, GOLD, 1.5, 0.75); }
+}
 function pickTarget(s) {
   let best = null, bs = 1e9; const R = G.planet.R;
   for (const h of G.planet.houses) {
@@ -266,7 +276,7 @@ export function frame(dt) {
     // the poles are only scenery: nudge the sleigh back towards the staff
     const la = latOf(sleigh.p), over = Math.abs(la) - 0.82; if (over > 0) { const out = sleigh.f.y * Math.sign(la); if (out > -0.1) { const east = sleigh.f.x * sleigh.p.z - sleigh.f.z * sleigh.p.x > 0 ? 1 : -1; steer = clamp(steer + east * Math.sign(la) * clamp(over * 9 * (0.4 + out), 0, 1.2), -1, 1); } }
     sleigh.update(dt, G.time, p, steer, inp.throttle, inp.boost || (G.auto && pl.goal?.dir.distanceTo(sleigh.p) * p.R > 50), G.cruise);
-    pl.target = pickTarget(sleigh); if (G.auto) draught.shoo(sleigh);
+    pl.target = pickTarget(sleigh); lostWay(pl, dt); if (G.auto) draught.shoo(sleigh);
     if (G.auto && pl.target && !G.gifts.some((g) => g.on && g.pl === pl && g.t < 0.8)) { const d = pl.target.dir.distanceTo(sleigh.p) * p.R; if (d < 10) throwGift(pl.target, pl); }
     for (let i = 0; i < Math.min(inp.throws, 2); i++) { if (draught.shoo(sleigh)) continue; const h = pickTarget(sleigh); if (h) throwGift(h, pl); else { snd('bells', 0, 0.9); } }
     if (sleigh.boost > 0.4 && Math.random() < 0.8) { v1.set((Math.random() - 0.5) * 1.6, 0.3, -2).applyMatrix4(sleigh.tilt.matrixWorld); fx.emit(v1.x, v1.y, v1.z, 0, 0, 0, GOLD, 0.7, 0.7); } }
