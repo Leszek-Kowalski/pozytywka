@@ -179,3 +179,4 @@ input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%
 @media(max-height:480px){#pausev .card{width:min(36rem,94vw);max-width:none;padding:1rem 1.6rem}#pausev h2{font-size:1.5rem}#pausev .opts{margin:.3rem 0 .6rem;gap:0}#pausev .opts label,#pausev .opts .row{padding-block:.15rem!important}#pausev .card>.row{flex-wrap:nowrap}}
 #home .brk{flex-basis:100%;height:0;margin:0}
 @media(max-height:480px) and (orientation:landscape){#home .copy{width:min(23rem,56vw)}#home .row{column-gap:.8rem}#home .row .link{white-space:nowrap;font-size:.88rem}}
+@media(max-width:480px) and (orientation:portrait){#home .row{column-gap:.7rem}#home .row .link{white-space:nowrap;font-size:min(1rem,3.7vw)}}

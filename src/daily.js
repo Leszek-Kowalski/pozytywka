@@ -4,7 +4,13 @@ import { t, code } from './i18n.js';
 
 export const barOf = (feel) => (feel === 'trot' ? 4 : 3);
 /** A tune with a shape: motif, answer, contrast, motif. The same random source gives the same tune. */
-export function inventTune(R, { mood, feel, bars }) {
+export function inventTune(R, o) { let t; for (let i = 0; i < 40; i++) if (sings(t = draft(R, o))) break; return t; }
+/** Easy to sing: no wide leaps, no long stay on one note, never squeezed against the top of the staff, and it does move about. */
+function sings(cells) {
+  const st = cells.map((c) => c[1]), d = st.slice(1).map((x, i) => Math.abs(x - st[i])), hi = Math.max(...st), lo = Math.min(...st);
+  return Math.max(...d) <= 6 && hi - lo <= 10 && hi - lo >= 5 && hi <= 12 && lo >= 0 && !d.some((x, i) => !x && !d[i + 1] && i + 1 < d.length) && d.filter((x) => x > 1).length >= d.length * 0.25;
+}
+function draft(R, { mood, feel, bars }) {
     const bar = barOf(feel), n = bars, tonicStep = { bright: 4, folk: 3, dusky: 1, deep: 2 }[mood];
     const rhythms = bar === 4 ? [[0, 2, 4, 6], [0, 2, 3, 4, 6], [0, 3, 4, 6], [0, 4], [0, 1, 2, 4, 6], [0, 2, 4]] : [[0, 2, 4], [0, 3, 4], [0, 1, 2, 4], [0, 2, 3, 4, 5], [0, 4], [0, 3, 4, 5]];
     const chordTones = [0, 2, 4, 7, 9, 11], phrase = (start) => { const out = []; let p = start; for (let b = 0; b < 2; b++) { const r = rhythms[Math.floor(R() * rhythms.length)]; for (const c of r) { if (c === 0) p = chordTones.reduce((a, q) => (Math.abs(q - p) < Math.abs(a - p) ? q : a), 99); out.push([b * bar * 2 + c, p]); const j = R(); p += j < 0.36 ? 1 : j < 0.7 ? -1 : j < 0.8 ? 2 : j < 0.9 ? -2 : 0; if (p > 9) p -= 2; if (p < -2) p += 2; } } return out; };
@@ -20,7 +26,7 @@ export function planetOfTheDay(now = new Date()) {
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), n = Math.round(Date.UTC(y, m, d) / 864e5), R = rng(n * 7919 + 11); R(); R();
   const lands = BIOMES.filter((b) => b !== 'stol'), feel = FEELS[Math.floor(R() * FEELS.length)], mood = MOOD_KEYS[Math.floor(R() * MOOD_KEYS.length)], [lo, hi] = PACE[feel];
   // step through lands and names so that two days in a row never look alike
-  const s = { bars: 8, bar: barOf(feel), feel, mood, biome: lands[(n * 3) % lands.length], bpm: Math.round((lo + R() * (hi - lo)) / 2) * 2 };
+  const s = { bars: 16, bar: barOf(feel), feel, mood, biome: lands[(n * 3) % lands.length], bpm: Math.round((lo + R() * (hi - lo)) / 2) * 2 };
   const song = buildCustom({ ...s, cells: inventTune(R, s) }), name = NAMES[(n * 12) % NAMES.length];
   song.daily = `${y}-${m + 1}-${d}`;
   Object.defineProperty(song, 'name', { enumerable: true, get: () => name[code() === 'pl' ? 1 : 0] });
