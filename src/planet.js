@@ -121,6 +121,7 @@ export class Planet {
           float wake = clamp(max(max(g.r,g.g),g.b)*1.2,0.,1.);
           snow *= 1.-mark*.42*(1.-.5*wake);
           vec3 c = snow*(light + g*2.5);
+          float pk = max(c.r,max(c.g,c.b)); if(pk>.8) c *= (.8+.75*(1.-exp(-(pk-.8)/.75)))/pk;   // lamplight stays warm, it never burns the snow white
           c += mark*uWarm*(.05+.55*wake + .35*uJoy);
           if(uGrid>.01){
             float cx = atan(d.x,d.z)/(2.*PI)*uCols; 
