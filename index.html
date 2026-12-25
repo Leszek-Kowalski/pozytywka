@@ -25,10 +25,37 @@
 <link rel="preload" href="fonts/bona-nova-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/audio.js">
+<link rel="modulepreload" href="src/card.js">
+<link rel="modulepreload" href="src/composer.js">
+<link rel="modulepreload" href="src/critters.js">
+<link rel="modulepreload" href="src/daily.js">
+<link rel="modulepreload" href="src/draught.js">
+<link rel="modulepreload" href="src/fx.js">
+<link rel="modulepreload" href="src/gfx.js">
+<link rel="modulepreload" href="src/globe.js">
+<link rel="modulepreload" href="src/guests.js">
+<link rel="modulepreload" href="src/i18n.js">
+<link rel="modulepreload" href="src/input.js">
+<link rel="modulepreload" href="src/models.js">
+<link rel="modulepreload" href="src/planet.js">
+<link rel="modulepreload" href="src/record.js">
+<link rel="modulepreload" href="src/sky.js">
+<link rel="modulepreload" href="src/sleigh.js">
+<link rel="modulepreload" href="src/songs.js">
+<link rel="modulepreload" href="src/star.js">
+<link rel="modulepreload" href="src/supper.js">
+<link rel="modulepreload" href="src/talk.js">
+<link rel="modulepreload" href="src/ui.js">
+<link rel="modulepreload" href="src/util.js">
+<link rel="modulepreload" href="src/wycinanka.js">
+<style>html,body{background:#0b1030}#wait{position:fixed;left:50%;top:44%;width:3.4rem;height:3.4rem;margin:-1.7rem;animation:wait 6s linear infinite}@keyframes wait{to{rotate:360deg}}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="ui"></div>
+<div id="ui"><svg id="wait" viewBox="-12 -12 24 24" aria-hidden="true"><path fill="#f0b93a" d="M0-11 2.3-5.5 7.8-7.8 5.5-2.3 11 0 5.5 2.3 7.8 7.8 2.3 5.5 0 11-2.3 5.5-7.8 7.8-5.5 2.3-11 0-5.5-2.3-7.8-7.8-2.3-5.5Z"/></svg></div>
 <noscript>Pozytywka needs JavaScript and WebGL 2.</noscript>
 <script type="module" src="src/main.js"></script>
 </body>
